@@ -65,11 +65,9 @@ services:
 
   mysql:
     profiles: ["infra"]
-    profiles: ["infra"]
     image: mysql:8.0
     container_name: essedum-mysql
     hostname: mysql
-    env_file: .env
     environment:
       - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
     volumes:
@@ -94,7 +92,6 @@ services:
         max-file: "3"
 
   qdrant:
-    profiles: ["infra"]
     profiles: ["infra"]
     image: qdrant/qdrant:latest
     container_name: essedum-qdrant
@@ -153,8 +150,7 @@ services:
 
   minio:
     profiles: ["infra"]
-    profiles: ["infra"]
-    image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
+    image: cgr.dev/chainguard/minio:latest
     container_name: essedum-minio
     hostname: minio
     command: server /data --console-address :9001
@@ -170,7 +166,7 @@ services:
     volumes:
       - minio-data:/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/9000' || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -294,7 +290,6 @@ services:
       - MYSQL_USER=${MYSQL_USER:-root}
       - MYSQL_PASSWORD=${MYSQL_PASSWORD}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
-      - SPRING_LIQUIBASE_ENABLED=false
     ports:
       - "${USM_SERVICE_PORT:-8081}:8081"
     depends_on:
@@ -907,7 +902,7 @@ services:
   essedum-frontend-shell:
     build:
       context: ..
-      dockerfile: essedum-ui/Dockerfile.shell.docker
+      dockerfile: essedum-ui/Dockerfile.shell
     image: essedum/frontend-shell:latest
     container_name: essedum-frontend-shell
     hostname: essedum-frontend-shell
@@ -948,7 +943,7 @@ services:
   essedum-frontend-agent:
     build:
       context: ..
-      dockerfile: essedum-ui/Dockerfile.agent.docker
+      dockerfile: essedum-ui/Dockerfile.agent
     image: essedum/frontend-agent:latest
     container_name: essedum-frontend-agent
     hostname: essedum-frontend-agent
@@ -970,7 +965,7 @@ services:
   essedum-frontend-data-ops:
     build:
       context: ..
-      dockerfile: essedum-ui/Dockerfile.data-ops.docker
+      dockerfile: essedum-ui/Dockerfile.data-ops
     image: essedum/frontend-data-ops:latest
     container_name: essedum-frontend-data-ops
     hostname: essedum-frontend-data-ops
@@ -992,7 +987,7 @@ services:
   essedum-frontend-integration:
     build:
       context: ..
-      dockerfile: essedum-ui/Dockerfile.integration.docker
+      dockerfile: essedum-ui/Dockerfile.integration
     image: essedum/frontend-integration:latest
     container_name: essedum-frontend-integration
     hostname: essedum-frontend-integration
@@ -1014,7 +1009,7 @@ services:
   essedum-frontend-vibe-studio:
     build:
       context: ..
-      dockerfile: essedum-ui/Dockerfile.vibe-studio.docker
+      dockerfile: essedum-ui/Dockerfile.vibe-studio
     image: essedum/frontend-vibe-studio:latest
     container_name: essedum-frontend-vibe-studio
     hostname: essedum-frontend-vibe-studio
