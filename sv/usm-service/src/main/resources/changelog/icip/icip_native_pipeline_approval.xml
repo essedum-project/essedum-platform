@@ -15,6 +15,37 @@
                    approval-status filtering queries.
          ================================================================ -->
 
+    <!-- Step 0: Ensure the approval-workflow columns exist on mlpipeline.
+         On a fresh install they are not created by any earlier included changelog,
+         so the steps below would fail with "Unknown column 'approval_status'". -->
+    <changeSet author="Essedum (generated)" id="2026111000-native-pipeline-approval-status-column">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="mlpipeline"/>
+            <not><columnExists tableName="mlpipeline" columnName="approval_status"/></not>
+        </preConditions>
+        <addColumn tableName="mlpipeline">
+            <column name="approval_status" type="varchar(50)" defaultValue="DRAFT"/>
+        </addColumn>
+    </changeSet>
+    <changeSet author="Essedum (generated)" id="2026111000-native-pipeline-project-id-column">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="mlpipeline"/>
+            <not><columnExists tableName="mlpipeline" columnName="project_id"/></not>
+        </preConditions>
+        <addColumn tableName="mlpipeline">
+            <column name="project_id" type="int"/>
+        </addColumn>
+    </changeSet>
+    <changeSet author="Essedum (generated)" id="2026111000-native-pipeline-approved-org-column">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="mlpipeline"/>
+            <not><columnExists tableName="mlpipeline" columnName="approved_organization_id"/></not>
+        </preConditions>
+        <addColumn tableName="mlpipeline">
+            <column name="approved_organization_id" type="int"/>
+        </addColumn>
+    </changeSet>
+
     <!-- Step 1: Set DRAFT as default approval_status for unset NativeScript pipelines -->
     <changeSet author="Essedum (generated)" id="2026111001-native-pipeline-approval-draft-default">
         <validCheckSum>any</validCheckSum>

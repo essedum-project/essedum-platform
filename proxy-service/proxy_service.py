@@ -301,7 +301,6 @@ def make_app():
 
     # HTTP routes (polling etc.)
     app.router.add_route("*", "/apps/{service}", apps_root_redirect)
-    app.router.add_route("*", "/apps/{service}", apps_root_redirect)
     app.router.add_route("*", "/apps/{service}/", http_proxy)
     app.router.add_route("*", "/apps/{service}/{subpath:.*}", http_proxy)
 
