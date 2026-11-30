@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "essedum-train"
+version = "0.1.0"
+description = "Checkpoints, metrics, typed steps, caching, evaluation and lineage for Essedum training runs"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2.5",
+    "fsspec>=2024.2",
+    "s3fs>=2024.2",
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+hf = ["transformers>=4.40"]
+test = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["essedum_train*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
