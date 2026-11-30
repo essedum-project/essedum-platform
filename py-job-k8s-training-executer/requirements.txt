@@ -1,0 +1,6 @@
+flask>=3.0
+kubernetes>=29.0
+requests>=2.31
+prometheus_client>=0.20
+pyjwt[crypto]>=2.8
+gunicorn>=22.0
