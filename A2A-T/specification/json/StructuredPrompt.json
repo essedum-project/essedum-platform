@@ -1,0 +1,94 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/StructuredPrompt",
+    "definitions": {
+        "StructuredPrompt": {
+            "properties": {
+                "instructions": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.Instruction"
+                    },
+                    "type": "array",
+                    "description": "The instructions forming the prompt skeleton. Each instruction corresponds to a ## heading in the prompt template."
+                },
+                "interactionMode": {
+                    "enum": [
+                        "INTERACTION_MODE_UNSPECIFIED",
+                        0,
+                        "INTERACTION_MODE_NATURAL_LANGUAGE",
+                        1,
+                        "INTERACTION_MODE_STRUCTURED",
+                        2,
+                        "INTERACTION_MODE_HYBRID",
+                        3
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Interaction Mode",
+                    "description": "Interaction mode for task content: natural language, structured, or hybrid."
+                },
+                "templateId": {
+                    "type": "string",
+                    "description": "Optional. The template identifier this prompt was instantiated from."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "=============================================================================\n Structured Prompt Framework (IG1453A)\n =============================================================================",
+            "description": "============================================================================= Structured Prompt Framework (IG1453A) =============================================================================  A structured prompt following the IG1453A syntax specification. Structured prompts balance natural language flexibility with the precision required for telecom operations."
+        },
+        "a2a.ext.telecom.v1.Instruction": {
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "The instruction name (e.g. \"Task Description\", \"Expected Output\")."
+                },
+                "required": {
+                    "type": "boolean",
+                    "description": "Whether this instruction is mandatory in the template."
+                },
+                "content": {
+                    "type": "string",
+                    "description": "The content of this instruction, which may contain resolved variables."
+                },
+                "variables": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.Variable"
+                    },
+                    "type": "array",
+                    "description": "Variables embedded within this instruction's content."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Instruction",
+            "description": "A single instruction block within a structured prompt. Instructions are the fixed structural elements (## headings) of the prompt."
+        },
+        "a2a.ext.telecom.v1.Variable": {
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "The variable name (e.g. \"Identifier\", \"Fault Occurrence Time\")."
+                },
+                "value": {
+                    "type": "string",
+                    "description": "The resolved value of this variable. Can be natural language text or a tag:value formatted string."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Optional. A description of what this variable represents."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Variable",
+            "description": "A variable slot within an instruction that is filled with specific data. Variables are declared with double curly braces {{variable_name}} in templates."
+        }
+    }
+}

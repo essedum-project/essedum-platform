@@ -1,0 +1,51 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/AssociatedObject",
+    "definitions": {
+        "AssociatedObject": {
+            "properties": {
+                "identifier": {
+                    "type": "string",
+                    "description": "Identifier of the monitored object."
+                },
+                "objectType": {
+                    "type": "string",
+                    "description": "Optional. Type of the monitored object (e.g. \"cell\", \"link\", \"node\")."
+                },
+                "domain": {
+                    "enum": [
+                        "NETWORK_DOMAIN_UNSPECIFIED",
+                        0,
+                        "NETWORK_DOMAIN_RAN",
+                        1,
+                        "NETWORK_DOMAIN_TRANSPORT",
+                        2,
+                        "NETWORK_DOMAIN_CORE",
+                        3,
+                        "NETWORK_DOMAIN_IP",
+                        4
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Network Domain",
+                    "description": "Network domain types for cross-domain operations."
+                },
+                "attributes": {
+                    "additionalProperties": true,
+                    "type": "object",
+                    "description": "Optional. Additional attributes."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Associated Object",
+            "description": "An object associated with an event subscription's monitoring scope."
+        }
+    }
+}

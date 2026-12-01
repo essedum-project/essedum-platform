@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package agentmanagement.extensions.trustedflow.v1;
+
+option go_package = "a2aprotocol.org/a2a/ext/trustedflow/v1";
+
+import "google/protobuf/timestamp.proto";
+
+// Represents the Catalyst BPMN process instance context
+message ProcessContext {
+  string id = 1;
+  string version = 2;
+  string execution_id = 3;
+}
+
+// Extension URI: urn:agentmanagement:extensions:trusted-flow:v1
+// Purpose: To cryptographically confirm that TrustedFlowSecurity has authorized a specific A2A request between agentFrom and agentTo.
+message TrustedFlow {
+  // TrustedFlowSecurity / identity/sign
+  string issuer = 1;
+
+  // Request initiator (agentFrom)
+  string subject = 2;
+
+  // Target agent (agentTo)
+  string audience = 3;
+
+  // Binding IDs (Optional in Pre-authorization mode)
+  optional string message_id = 4;
+  optional string task_id = 5;
+  optional string context_id = 6;
+  string template_key = 7;
+
+  // Audit and validity
+  string jti = 8;
+  google.protobuf.Timestamp issued_at = 9;
+  google.protobuf.Timestamp expires_at = 10;
+  
+  // AGP Correlation (added for Unified Discovery Flow)
+  string intent_hash = 11;
+
+  // Policy Routing (6-Tuple)
+  string template_version = 12;
+  string edge_id = 13;
+  string path_id = 14;
+  
+  // Execution Context
+  ProcessContext process = 15;
+}

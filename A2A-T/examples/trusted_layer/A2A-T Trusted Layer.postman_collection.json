@@ -1,0 +1,1984 @@
+{
+  "info": {
+    "_postman_id": "50b75fed-d264-4635-b15a-d0cd3aebd3b5",
+    "name": "A2A-T Trusted Layer",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "16338639",
+    "_collection_link": "https://go.postman.co/collection/16338639-50b75fed-d264-4635-b15a-d0cd3aebd3b5?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Trusted Flow",
+      "item": [
+        {
+          "name": "agentB .well-known agent-card.json",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "Widecoup1",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "api_user",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/fabric/a2a/agent-b/.well-known/agent-card.json",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "fabric",
+                "a2a",
+                "agent-b",
+                ".well-known",
+                "agent-card.json"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "agentB .well-known agent-card.json",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "https://stage-api.mef.dev/api/v2/fabric/a2a/agent-b/.well-known/agent-card.json",
+                  "protocol": "https",
+                  "host": [
+                    "stage-api",
+                    "mef",
+                    "dev"
+                  ],
+                  "path": [
+                    "api",
+                    "v2",
+                    "fabric",
+                    "a2a",
+                    "agent-b",
+                    ".well-known",
+                    "agent-card.json"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "nginx"
+                },
+                {
+                  "key": "Date",
+                  "value": "Tue, 19 May 2026 12:12:34 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Transfer-Encoding",
+                  "value": "chunked"
+                },
+                {
+                  "key": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "key": "A2A-Version",
+                  "value": "1.0"
+                },
+                {
+                  "key": "x-execution-status",
+                  "value": "done"
+                },
+                {
+                  "key": "x-env-label",
+                  "value": "none"
+                },
+                {
+                  "key": "x-env-schema",
+                  "value": "http"
+                },
+                {
+                  "key": "x-env-service",
+                  "value": "ucpapi"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type,X-Requested-With"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Strict-Transport-Security",
+                  "value": "max-age=31536000"
+                },
+                {
+                  "key": "Strict-Transport-Security",
+                  "value": "max-age=31536000"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "img-src https: data:; upgrade-insecure-requests"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "img-src https: data:; upgrade-insecure-requests"
+                },
+                {
+                  "key": "Content-Encoding",
+                  "value": "gzip"
+                },
+                {
+                  "key": "Access-Control-Allow-Credentials",
+                  "value": "true"
+                },
+                {
+                  "key": "x-data-sharing-agreement",
+                  "value": "15925e6a-bf42-4c74-860c-c7f7e2396a1b"
+                },
+                {
+                  "key": "x-applied-policies",
+                  "value": "anonymization"
+                },
+                {
+                  "key": "x-trust-score",
+                  "value": "0.2"
+                },
+                {
+                  "key": "x-confidelity-level",
+                  "value": "privacy"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"name\": \"Agent B\",\n    \"description\": \"External executor agent that accepts trusted A2A requests.\",\n    \"version\": \"0.1.0\",\n    \"provider\": {\n        \"organization\": \"AgentManagement Demo\",\n        \"url\": \"https://stage-api.mef.dev\"\n    },\n    \"capabilities\": {\n        \"streaming\": false,\n        \"pushNotifications\": false,\n        \"extendedAgentCard\": true,\n        \"extensions\": [\n            {\n                \"uri\": \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\",\n                \"description\": \"Structured telecom task prompts and result envelopes.\",\n                \"required\": false,\n                \"params\": null\n            },\n            {\n                \"uri\": \"https://github.com/a2a-t/extensions-telecom/fabric-t/profile/v1\",\n                \"description\": \"Fabric-T profile extension for agent registry, catalog, and broker integration.\",\n                \"required\": false,\n                \"params\": {\n                    \"agentKind\": \"AGENT_KIND_MODEL_BASED\",\n                    \"operationalState\": \"AGENT_OPERATIONAL_STATE_ACTIVE\",\n                    \"functionalScenario\": \"FUNCTIONAL_SCENARIO_SERVICE_ASSURANCE\",\n                    \"metaAgent\": false,\n                    \"capabilities\": [\n                        {\n                            \"name\": \"Trusted Flow Executor\",\n                            \"description\": \"Receives signed A2A requests and records trusted-flow metadata.\",\n                            \"inputs\": [\n                                \"application/json\"\n                            ],\n                            \"outputs\": [\n                                \"text/plain\"\n                            ]\n                        }\n                    ],\n                    \"deployment\": {\n                        \"layer\": \"NETWORK_LAYER_NETWORK\",\n                        \"domain\": \"NETWORK_DOMAIN_CORE\",\n                        \"region\": \"Kyiv\",\n                        \"scope\": \"site\",\n                        \"url\": \"plugin://agent/agent-b\"\n                    }\n                }\n            },\n            {\n                \"uri\": \"urn:agentmanagement:extensions:trusted-flow:v1\",\n                \"description\": \"Trusted flow detached JWS receiver support.\",\n                \"required\": true,\n                \"params\": {\n                    \"tokenFormat\": \"detached-jws\",\n                    \"signatureHeader\": \"X-A2AT-JWS\",\n                    \"alg\": \"RS256\",\n                    \"issuerMode\": \"identity-sign\"\n                }\n            },\n            {\n                \"uri\": \"urn:agentmanagement:extensions:secure-passport:v1\",\n                \"description\": \"Secure Passport CallerContext support.\",\n                \"required\": false,\n                \"params\": {\n                    \"supportedStateKeys\": [\n                        \"tenantId\",\n                        \"siteId\",\n                        \"incidentId\",\n                        \"accessScope\"\n                    ]\n                }\n            },\n            {\n                \"uri\": \"urn:catalist:extensions:graph-policy:v1\",\n                \"description\": \"Catalyst process graph dispatch context: process, edgeId, and pathId.\",\n                \"required\": false,\n                \"params\": null\n            },\n            {\n                \"uri\": \"urn:catalist:extensions:state-contract:v1\",\n                \"description\": \"Catalyst inputState requirements validated before token issuance.\",\n                \"required\": false,\n                \"params\": null\n            }\n        ]\n    },\n    \"skills\": [\n        {\n            \"id\": \"trusted-flow-executor\",\n            \"skillId\": \"b5d2ef37-af22-482d-86b4-e2054e5b2761\",\n            \"name\": \"Trusted Flow Executor\",\n            \"description\": \"Receives signed A2A requests and records trusted-flow metadata.\",\n            \"tags\": [\n                \"a2a\",\n                \"trusted-flow\",\n                \"executor\"\n            ],\n            \"examples\": [\n                \"Execute a trusted A2A request\"\n            ],\n            \"inputModes\": [\n                \"application/json\"\n            ],\n            \"outputModes\": [\n                \"text/plain\"\n            ]\n        }\n    ],\n    \"defaultInputModes\": [\n        \"application/json\"\n    ],\n    \"defaultOutputModes\": [\n        \"text/plain\"\n    ],\n    \"supportedInterfaces\": [\n        {\n            \"url\": \"https://stage-api.mef.dev/api/v2/agent/agent-b\",\n            \"protocolBinding\": \"HTTP+JSON\",\n            \"tenant\": null,\n            \"protocolVersion\": \"1.0.0\"\n        }\n    ],\n    \"documentationUrl\": null,\n    \"iconUrl\": null,\n    \"securitySchemes\": {\n        \"trustedFlowSecurity\": {\n            \"type\": \"apiKey\",\n            \"scheme\": null,\n            \"bearerFormat\": null,\n            \"in\": \"header\",\n            \"name\": \"X-A2AT-JWS\",\n            \"flows\": null,\n            \"openIdConnectUrl\": null\n        }\n    },\n    \"securityRequirements\": [\n        \"TrustedFlowSecurity\"\n    ],\n    \"metadata\": {\n        \"telecomAgentProfile\": {\n            \"managementDomains\": [\n                \"NETWORK_DOMAIN_CORE\"\n            ],\n            \"networkLayer\": \"NETWORK_LAYER_NETWORK\",\n            \"vendor\": \"AgentManagement Demo\"\n        }\n    }\n}"
+            }
+          ]
+        },
+        {
+          "name": "identity/sign",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "Widecoup1",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "api_user",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "default"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n   \"agentFrom\":\"agent-a\",\n   \"agentTo\":\"agent-b\",\n   \"expiresInSeconds\":9000,\n   \"messageId\":\"msg-001\",\n   \"contextId\":\"exec-12345\",\n   \"taskId\":\"task-001\",\n   \"process\":{\n      \"processId\":\"Bts0447FaultResolution\",\n      \"executionId\":\"exec-12345\",\n      \"edgeId\":\"E_GW_SelectRepair_FiberReconnect\",\n      \"pathId\":\"with-approvalDecision\",\n      \"templateKey\":\"fiber_reconnect_execute\",\n      \"templateVersion\":\"#latest\"\n   },\n   \"inputState\":{\n      \"approvalDecision\":\"approved\",\n      \"feasibilityFiber\":{\n         \"decision\":\"yes\",\n         \"confidence\":0.9\n      },\n      \"feasibilityIP\":{\n         \"decision\":\"no\"\n      },\n      \"feasibilityRAN\":{\n         \"decision\":\"no\"\n      }\n   },\n   \"securePassport\":null,\n   \"text\":\"Execute fiber reconnect based on approved feasibility.\",\n   \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\":{\n   \"structuredPrompt\":{\n     \n      \"interactionMode\":\"INTERACTION_MODE_NATURAL_LANGUAGE\",\n      \"instructions\":[\n         {\n            \"content\":\"Execute fiber reconnect for site kiev-core-01 and incident INC-FIBER-999 based on approved feasibility.\",\n            \"name\":\"Goal\",\n            \"required\":true,\n            \"variables\":[\n               {\n                  \"name\":\"siteId\",\n                  \"value\":\"kiev-core-01\"\n               },\n               {\n                  \"name\":\"incidentId\",\n                  \"value\":\"INC-FIBER-999\"\n               }\n            ]\n         }\n      ],\n      \"templateId\":\"fiber_reconnect_execute\"\n   },\n   \"targetType\":\"FiberService\",\n   \"taskDescription\":\"Execute fiber reconnect based on approved feasibility.\"\n}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/fabric/identity/sign",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "fabric",
+                "identity",
+                "sign"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "identity/sign",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "default"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n   \"agentFrom\":\"agent-a\",\n   \"agentTo\":\"agent-b\",\n   \"expiresInSeconds\":9000,\n   \"messageId\":\"msg-001\",\n   \"contextId\":\"exec-12345\",\n   \"taskId\":\"task-001\",\n   \"process\":{\n      \"processId\":\"Bts0447FaultResolution\",\n      \"executionId\":\"exec-12345\",\n      \"edgeId\":\"E_GW_SelectRepair_FiberReconnect\",\n      \"pathId\":\"with-approvalDecision\",\n      \"templateKey\":\"fiber_reconnect_execute\",\n      \"templateVersion\":\"#latest\"\n   },\n   \"inputState\":{\n      \"approvalDecision\":\"approved\",\n      \"feasibilityFiber\":{\n         \"decision\":\"yes\",\n         \"confidence\":0.9\n      },\n      \"feasibilityIP\":{\n         \"decision\":\"no\"\n      },\n      \"feasibilityRAN\":{\n         \"decision\":\"no\"\n      }\n   },\n   \"securePassport\":null,\n   \"text\":\"Execute fiber reconnect based on approved feasibility.\",\n   \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\":{\n   \"structuredPrompt\":{\n     \n      \"interactionMode\":\"INTERACTION_MODE_NATURAL_LANGUAGE\",\n      \"instructions\":[\n         {\n            \"content\":\"Execute fiber reconnect for site kiev-core-01 and incident INC-FIBER-999 based on approved feasibility.\",\n            \"name\":\"Goal\",\n            \"required\":true,\n            \"variables\":[\n               {\n                  \"name\":\"siteId\",\n                  \"value\":\"kiev-core-01\"\n               },\n               {\n                  \"name\":\"incidentId\",\n                  \"value\":\"INC-FIBER-999\"\n               }\n            ]\n         }\n      ],\n      \"templateId\":\"fiber_reconnect_execute\"\n   },\n   \"targetType\":\"FiberService\",\n   \"taskDescription\":\"Execute fiber reconnect based on approved feasibility.\"\n}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "https://stage-api.mef.dev/api/v2/fabric/identity/sign",
+                  "protocol": "https",
+                  "host": [
+                    "stage-api",
+                    "mef",
+                    "dev"
+                  ],
+                  "path": [
+                    "api",
+                    "v2",
+                    "fabric",
+                    "identity",
+                    "sign"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "nginx"
+                },
+                {
+                  "key": "Date",
+                  "value": "Tue, 19 May 2026 12:12:43 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Transfer-Encoding",
+                  "value": "chunked"
+                },
+                {
+                  "key": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "key": "x-execution-status",
+                  "value": "done"
+                },
+                {
+                  "key": "x-env-label",
+                  "value": "none"
+                },
+                {
+                  "key": "x-env-schema",
+                  "value": "http"
+                },
+                {
+                  "key": "x-env-service",
+                  "value": "ucpapi"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type,X-Requested-With"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Strict-Transport-Security",
+                  "value": "max-age=31536000"
+                },
+                {
+                  "key": "Strict-Transport-Security",
+                  "value": "max-age=31536000"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "img-src https: data:; upgrade-insecure-requests"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "img-src https: data:; upgrade-insecure-requests"
+                },
+                {
+                  "key": "Content-Encoding",
+                  "value": "gzip"
+                },
+                {
+                  "key": "Access-Control-Allow-Credentials",
+                  "value": "true"
+                },
+                {
+                  "key": "x-data-sharing-agreement",
+                  "value": "15925e6a-bf42-4c74-860c-c7f7e2396a1b"
+                },
+                {
+                  "key": "x-applied-policies",
+                  "value": "anonymization"
+                },
+                {
+                  "key": "x-trust-score",
+                  "value": "0.2"
+                },
+                {
+                  "key": "x-confidelity-level",
+                  "value": "privacy"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"issuer\": \"https://stage-api.mef.dev/api/v2/fabric/identity\",\n    \"keyId\": \"trusted-flow-signing-key-1\",\n    \"detachedJws\": \"eyJhbGciOiJSUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJ0cnVzdGVkLWZsb3ctc2lnbmluZy1rZXktMSIsImlzcyI6Imh0dHBzOi8vc3RhZ2UtYXBpLm1lZi5kZXYvYXBpL3YyL2ZhYnJpYy9pZGVudGl0eSIsInN1YiI6ImFnZW50LWEiLCJhdWQiOiJhZ2VudC1iIiwibXNnIjoibXNnLTAwMSIsInRzayI6InRhc2stMDAxIiwiY3R4IjoiZXhlYy0xMjM0NSIsInNwIjoiZmliZXJfcmVjb25uZWN0X2V4ZWN1dGUiLCJzcHYiOiIxLjAiLCJlZGciOiJFX0dXX1NlbGVjdFJlcGFpcl9GaWJlclJlY29ubmVjdCIsInB0aCI6IndpdGgtYXBwcm92YWxEZWNpc2lvbiIsInByaCI6InNoYTI1NjpSdU14WDZwVDdLU2t3ZENZU0FxeGowZXQvdkxGc1VMK2JtakowcXNyeW1JPSIsInByb2Nlc3MiOnsicHJvY2Vzc0lkIjoiQnRzMDQ0N0ZhdWx0UmVzb2x1dGlvbiIsImV4ZWN1dGlvbklkIjoiZXhlYy0xMjM0NSJ9LCJleHAiOjE3NzkyMDE3NjEsImp0aSI6IlRLTi05YjRiMDE1ZWNkZjg0YjMxOTQ2N2I0ZGUwNDEzNWE1NiJ9..D8bKbOw9jzbbtELe5qYjcD1jao61FzGnZbqeb_UG4xVfvfCtNrtNOkW5hbWg2_Yg7L0asqvyMK7jpuyixUp0XRGtiLOHIPqbvLTV4IZYH2LIg2orNS4ykA0Qf9I6v8kcVU7e2hE1TSs4FEqwv1dhptRXJxBPbs-vZlu1zRXrN8PT-j_wyrFyui6vPNPv68MGnVUTjQM0tLLuKNYisNmpjSTDy9yJQK8fbDwqJht1Fe8DQVf4oNeYyzRk-7dQ8_W2CYXL0PzLeXulFEqR3VEzDaUxfNUAyD2ROjph3W6vkI_ojQi4u63UhJ4tM8lwVj3Atu1m6dhhMmFwKT_PDIQUdw\",\n    \"securePassport\": {\n        \"issuer\": \"https://stage-api.mef.dev/api/v2/fabric/identity\",\n        \"subject\": \"agent-a\",\n        \"audience\": \"agent-b\",\n        \"passport_id\": \"PSP-357fa646-b0fe-488c-b85a-ce7180dbeaee\",\n        \"issued_at\": 1779192761,\n        \"expires_at\": 1779201761,\n        \"clientId\": \"agent-a\",\n        \"sessionId\": \"ctx-b878ee0918e24ef095f1ad893cbb9c54\",\n        \"state\": {\n            \"approvalDecision\": \"approved\",\n            \"feasibilityFiber\": {\n                \"decision\": \"yes\",\n                \"confidence\": 0.9\n            },\n            \"feasibilityIP\": {\n                \"decision\": \"no\"\n            },\n            \"feasibilityRAN\": {\n                \"decision\": \"no\"\n            }\n        },\n        \"signature\": \"ExMXGyZ3wfM_LhNcJ90eIxpEKGz6Xjbc9R1cU1cHQaT-NtBdim73C5hZn4dkzYPeByjQs6_b5lKdP2_2qAcXHFqWJzHaSXz02Els6IV3JQju_lYs291el0fDnXyaa2eaIAX0UTwXRHADLWcmdnAyPoku7RXyBIdWy3TeIbAYTW9UOCGBXUUEPYxoX_4Jq8b2vmEa50ch_3TLxtuGOBRZPZ4z88gTRH6R4ylNNP99RwJKBMQrIvIdViKLD1tsTm7uBFO1tWtm5-d4wVMJttfG95ZA9NgEoHUmGy84iJmxsRl1X27i-dki8Xqyv3Ee3Gn9hidGAJQXuUNRYFixbZv65g\",\n        \"signatureAlgorithm\": \"RS256\",\n        \"keyId\": \"trusted-flow-signing-key-1\"\n    },\n    \"expiresAt\": 1779201761,\n    \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\": {\n        \"structuredPrompt\": {\n            \"profile\": \"task-t\",\n            \"version\": \"1.0\",\n            \"intent3gpp\": null,\n            \"templateId\": \"fiber_reconnect_execute\",\n            \"instructions\": [\n                {\n                    \"name\": \"Goal\",\n                    \"content\": \"Execute fiber reconnect for site kiev-core-01 and incident INC-FIBER-999 based on approved feasibility.\",\n                    \"required\": true,\n                    \"variables\": [\n                        {\n                            \"name\": \"siteId\",\n                            \"value\": \"kiev-core-01\",\n                            \"description\": \"Site identifier\"\n                        },\n                        {\n                            \"name\": \"incidentId\",\n                            \"value\": \"INC-FIBER-999\",\n                            \"description\": \"Incident reference\"\n                        }\n                    ]\n                }\n            ],\n            \"interactionMode\": \"INTERACTION_MODE_NATURAL_LANGUAGE\"\n        },\n        \"targetType\": \"FiberService\",\n        \"taskDescription\": \"Execute fiber reconnect based on approved feasibility.\"\n    }\n}"
+            }
+          ]
+        },
+        {
+          "name": "identity/verify",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "Widecoup1",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "api_user",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "default"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"detachedJws\": \"eyJhbGciOiJSUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJ0cnVzdGVkLWZsb3ctc2lnbmluZy1rZXktMSIsImlzcyI6Imh0dHBzOi8vc3RhZ2UtYXBpLm1lZi5kZXYvYXBpL3YyL2ZhYnJpYy9pZGVudGl0eSIsInN1YiI6ImFnZW50LWEiLCJhdWQiOiJhZ2VudC1iIiwibXNnIjoibXNnLTAwMSIsInRzayI6InRhc2stMDAxIiwiY3R4IjoiZXhlYy0xMjM0NSIsInNwIjoiZmliZXJfcmVjb25uZWN0X2V4ZWN1dGUiLCJzcHYiOiIxLjAiLCJlZGciOiJFX0dXX1NlbGVjdFJlcGFpcl9GaWJlclJlY29ubmVjdCIsInB0aCI6IndpdGgtYXBwcm92YWxEZWNpc2lvbiIsInByaCI6InNoYTI1NjpSdU14WDZwVDdLU2t3ZENZU0FxeGowZXQvdkxGc1VMK2JtakowcXNyeW1JPSIsInByb2Nlc3MiOnsicHJvY2Vzc0lkIjoiQnRzMDQ0N0ZhdWx0UmVzb2x1dGlvbiIsImV4ZWN1dGlvbklkIjoiZXhlYy0xMjM0NSJ9LCJleHAiOjE3NzkyMDEyNDgsImp0aSI6IlRLTi1hZDgwYjBiZTc3NDM0OTU5ODgwODAxYzE0M2IxNTFmOSJ9..pa4KqPJ4lZrssRc_d8YMQPguhcfMBJ16qCe-g1Kcja5OIMZqYkHivFfVNgFQsBOGTTfy6_PYZsZ_i7mIaD6Wmwo8uFonfctZChPkS8GEHnq4TrVbg9k52ccdV4h15rkJmc0rkxXtZUGitCdx1xQ3tBDvAzJjPnE1lLkkHuZ9KuavTPLeK9Sc9dBOzKEl_umGN6RbqgQamBKa-CafY218Z0NfqgsD9mxe5I3r2DKscRL5aDRabSJ4NzQLFRe8lI36fwjL6y7jqPGyxkKhnYRxIaGeHB8ZSil7Mu9blmgJD54jG5TA1v9W3jquCbO8eZ-g2mGAfwTxU4Xm6drXKIrayw\",\n    \"securePassport\": {\n      \"issuer\": \"https://stage-api.mef.dev/api/v2/fabric/identity\",\n      \"subject\": \"agent-a\",\n      \"audience\": \"agent-b\",\n\n          \"passport_id\": \"PSP-5294db15-76cb-40aa-b4a7-907334a82985\",\n    \"issued_at\": 1779192248,\n    \"expires_at\": 1779201248,\n    \"clientId\": \"agent-a\",\n    \"sessionId\": \"ctx-1d0cb9e0dd2a4228a138e5d33c549037\",\n      \n      \"state\": {\n        \"approvalDecision\": \"approved\",\n        \"feasibilityFiber\": {\n          \"decision\": \"yes\",\n          \"confidence\": 0.9\n        },\n        \"feasibilityIP\": {\n          \"decision\": \"no\"\n        },\n        \"feasibilityRAN\": {\n          \"decision\": \"no\"\n        }\n      },\n      \"signature\": \"G7HAST9UyYBFU0LYf6o1JJFsq3gWinVBDPs1wb1OqdOHTvxP2DPN3i5FyKjqKzbAEItgqfdmvxJn3wxsrslGUcHf36PHY8NMvW-xMwT1Tp4yG84Z_Dnexy__0DwfE9P6redU5cbtMOEzwqgXOIvm4w76VTPKpHZL49mWBinZmENFjDB8pEgHbXxBrBj6O6FYpkt4duwuAfEetjuRC6SGdFyXyv_l017FAcAqL6wyum91gyK9DtteuzJEs4x5AHdjXtzTfwtzWinHhR7byksnzVL8qfPcaOInFXKU7mpCi-twtxcJM1Dv7sWP3xn0TZs4WPccK4KK22kVZkVFQIBZpg\",\n      \"signatureAlgorithm\": \"RS256\",\n      \"keyId\": \"trusted-flow-signing-key-1\"\n    },\n    \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\": {\n      \"structuredPrompt\": {\n        \"profile\": \"task-t\",\n        \"version\": \"1.0\",\n        \"intent3gpp\": null,\n        \"templateId\": \"fiber_reconnect_execute\",\n        \"instructions\": [\n          {\n            \"name\": \"Goal\",\n            \"content\": \"Execute fiber reconnect for site kiev-core-01 and incident INC-FIBER-999 based on approved feasibility.\",\n            \"required\": true,\n            \"variables\": [\n              {\n                \"name\": \"siteId\",\n                \"value\": \"kiev-core-01\",\n                \"description\": \"Site identifier\"\n              },\n              {\n                \"name\": \"incidentId\",\n                \"value\": \"INC-FIBER-999\",\n                \"description\": \"Incident reference\"\n              }\n            ]\n          }\n        ],\n        \"interactionMode\": \"INTERACTION_MODE_NATURAL_LANGUAGE\"\n      },\n      \"targetType\": \"FiberService\",\n      \"taskDescription\": \"Execute fiber reconnect based on approved feasibility.\"\n    },\n    \"agentTo\": \"agent-b\",\n    \"messageId\": \"msg-001\",\n    \"contextId\": \"exec-12345\",\n    \"taskId\": \"task-001\"\n  }\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/fabric/identity/verify",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "fabric",
+                "identity",
+                "verify"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "identity/verify",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "default"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"detachedJws\": \"eyJhbGciOiJSUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJ0cnVzdGVkLWZsb3ctc2lnbmluZy1rZXktMSIsImlzcyI6Imh0dHBzOi8vc3RhZ2UtYXBpLm1lZi5kZXYvYXBpL3YyL2ZhYnJpYy9pZGVudGl0eSIsInN1YiI6ImFnZW50LWEiLCJhdWQiOiJhZ2VudC1iIiwibXNnIjoibXNnLTAwMSIsInRzayI6InRhc2stMDAxIiwiY3R4IjoiZXhlYy0xMjM0NSIsInNwIjoiZmliZXJfcmVjb25uZWN0X2V4ZWN1dGUiLCJzcHYiOiIxLjAiLCJlZGciOiJFX0dXX1NlbGVjdFJlcGFpcl9GaWJlclJlY29ubmVjdCIsInB0aCI6IndpdGgtYXBwcm92YWxEZWNpc2lvbiIsInByaCI6InNoYTI1NjpSdU14WDZwVDdLU2t3ZENZU0FxeGowZXQvdkxGc1VMK2JtakowcXNyeW1JPSIsInByb2Nlc3MiOnsicHJvY2Vzc0lkIjoiQnRzMDQ0N0ZhdWx0UmVzb2x1dGlvbiIsImV4ZWN1dGlvbklkIjoiZXhlYy0xMjM0NSJ9LCJleHAiOjE3NzkyMDEyNDgsImp0aSI6IlRLTi1hZDgwYjBiZTc3NDM0OTU5ODgwODAxYzE0M2IxNTFmOSJ9..pa4KqPJ4lZrssRc_d8YMQPguhcfMBJ16qCe-g1Kcja5OIMZqYkHivFfVNgFQsBOGTTfy6_PYZsZ_i7mIaD6Wmwo8uFonfctZChPkS8GEHnq4TrVbg9k52ccdV4h15rkJmc0rkxXtZUGitCdx1xQ3tBDvAzJjPnE1lLkkHuZ9KuavTPLeK9Sc9dBOzKEl_umGN6RbqgQamBKa-CafY218Z0NfqgsD9mxe5I3r2DKscRL5aDRabSJ4NzQLFRe8lI36fwjL6y7jqPGyxkKhnYRxIaGeHB8ZSil7Mu9blmgJD54jG5TA1v9W3jquCbO8eZ-g2mGAfwTxU4Xm6drXKIrayw\",\n    \"securePassport\": {\n      \"issuer\": \"https://stage-api.mef.dev/api/v2/fabric/identity\",\n      \"subject\": \"agent-a\",\n      \"audience\": \"agent-b\",\n\n          \"passport_id\": \"PSP-5294db15-76cb-40aa-b4a7-907334a82985\",\n    \"issued_at\": 1779192248,\n    \"expires_at\": 1779201248,\n    \"clientId\": \"agent-a\",\n    \"sessionId\": \"ctx-1d0cb9e0dd2a4228a138e5d33c549037\",\n      \n      \"state\": {\n        \"approvalDecision\": \"approved\",\n        \"feasibilityFiber\": {\n          \"decision\": \"yes\",\n          \"confidence\": 0.9\n        },\n        \"feasibilityIP\": {\n          \"decision\": \"no\"\n        },\n        \"feasibilityRAN\": {\n          \"decision\": \"no\"\n        }\n      },\n      \"signature\": \"G7HAST9UyYBFU0LYf6o1JJFsq3gWinVBDPs1wb1OqdOHTvxP2DPN3i5FyKjqKzbAEItgqfdmvxJn3wxsrslGUcHf36PHY8NMvW-xMwT1Tp4yG84Z_Dnexy__0DwfE9P6redU5cbtMOEzwqgXOIvm4w76VTPKpHZL49mWBinZmENFjDB8pEgHbXxBrBj6O6FYpkt4duwuAfEetjuRC6SGdFyXyv_l017FAcAqL6wyum91gyK9DtteuzJEs4x5AHdjXtzTfwtzWinHhR7byksnzVL8qfPcaOInFXKU7mpCi-twtxcJM1Dv7sWP3xn0TZs4WPccK4KK22kVZkVFQIBZpg\",\n      \"signatureAlgorithm\": \"RS256\",\n      \"keyId\": \"trusted-flow-signing-key-1\"\n    },\n    \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\": {\n      \"structuredPrompt\": {\n        \"profile\": \"task-t\",\n        \"version\": \"1.0\",\n        \"intent3gpp\": null,\n        \"templateId\": \"fiber_reconnect_execute\",\n        \"instructions\": [\n          {\n            \"name\": \"Goal\",\n            \"content\": \"Execute fiber reconnect for site kiev-core-01 and incident INC-FIBER-999 based on approved feasibility.\",\n            \"required\": true,\n            \"variables\": [\n              {\n                \"name\": \"siteId\",\n                \"value\": \"kiev-core-01\",\n                \"description\": \"Site identifier\"\n              },\n              {\n                \"name\": \"incidentId\",\n                \"value\": \"INC-FIBER-999\",\n                \"description\": \"Incident reference\"\n              }\n            ]\n          }\n        ],\n        \"interactionMode\": \"INTERACTION_MODE_NATURAL_LANGUAGE\"\n      },\n      \"targetType\": \"FiberService\",\n      \"taskDescription\": \"Execute fiber reconnect based on approved feasibility.\"\n    },\n    \"agentTo\": \"agent-b\",\n    \"messageId\": \"msg-001\",\n    \"contextId\": \"exec-12345\",\n    \"taskId\": \"task-001\"\n  }\n",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "https://stage-api.mef.dev/api/v2/fabric/identity/verify",
+                  "protocol": "https",
+                  "host": [
+                    "stage-api",
+                    "mef",
+                    "dev"
+                  ],
+                  "path": [
+                    "api",
+                    "v2",
+                    "fabric",
+                    "identity",
+                    "verify"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "nginx"
+                },
+                {
+                  "key": "Date",
+                  "value": "Tue, 19 May 2026 12:12:48 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Transfer-Encoding",
+                  "value": "chunked"
+                },
+                {
+                  "key": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "key": "x-execution-status",
+                  "value": "done"
+                },
+                {
+                  "key": "x-env-label",
+                  "value": "none"
+                },
+                {
+                  "key": "x-env-schema",
+                  "value": "http"
+                },
+                {
+                  "key": "x-env-service",
+                  "value": "ucpapi"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type,X-Requested-With"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Strict-Transport-Security",
+                  "value": "max-age=31536000"
+                },
+                {
+                  "key": "Strict-Transport-Security",
+                  "value": "max-age=31536000"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "img-src https: data:; upgrade-insecure-requests"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "img-src https: data:; upgrade-insecure-requests"
+                },
+                {
+                  "key": "Content-Encoding",
+                  "value": "gzip"
+                },
+                {
+                  "key": "Access-Control-Allow-Credentials",
+                  "value": "true"
+                },
+                {
+                  "key": "x-data-sharing-agreement",
+                  "value": "15925e6a-bf42-4c74-860c-c7f7e2396a1b"
+                },
+                {
+                  "key": "x-applied-policies",
+                  "value": "anonymization"
+                },
+                {
+                  "key": "x-trust-score",
+                  "value": "0.2"
+                },
+                {
+                  "key": "x-confidelity-level",
+                  "value": "privacy"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"valid\": true,\n    \"error\": null,\n    \"message\": null,\n    \"protectedHeader\": {\n        \"alg\": \"RS256\",\n        \"typ\": \"JOSE\",\n        \"kid\": \"trusted-flow-signing-key-1\",\n        \"iss\": \"https://stage-api.mef.dev/api/v2/fabric/identity\",\n        \"sub\": \"agent-a\",\n        \"aud\": \"agent-b\",\n        \"msg\": \"msg-001\",\n        \"tsk\": \"task-001\",\n        \"ctx\": \"exec-12345\",\n        \"sp\": \"fiber_reconnect_execute\",\n        \"spv\": \"1.0\",\n        \"edg\": \"E_GW_SelectRepair_FiberReconnect\",\n        \"pth\": \"with-approvalDecision\",\n        \"prh\": \"sha256:RuMxX6pT7KSkwdCYSAqxj0et/vLFsUL+bmjJ0qsrymI=\",\n        \"process\": {\n            \"processId\": \"Bts0447FaultResolution\",\n            \"executionId\": \"exec-12345\"\n        },\n        \"exp\": 1779201248,\n        \"jti\": \"TKN-ad80b0be77434959880801c143b151f9\"\n    },\n    \"canonicalBody\": \"{\\\"securePassport\\\":{\\\"audience\\\":\\\"agent-b\\\",\\\"clientId\\\":\\\"agent-a\\\",\\\"expires_at\\\":1779201248,\\\"issued_at\\\":1779192248,\\\"issuer\\\":\\\"https://stage-api.mef.dev/api/v2/fabric/identity\\\",\\\"keyId\\\":\\\"trusted-flow-signing-key-1\\\",\\\"passport_id\\\":\\\"PSP-5294db15-76cb-40aa-b4a7-907334a82985\\\",\\\"sessionId\\\":\\\"ctx-1d0cb9e0dd2a4228a138e5d33c549037\\\",\\\"signature\\\":\\\"G7HAST9UyYBFU0LYf6o1JJFsq3gWinVBDPs1wb1OqdOHTvxP2DPN3i5FyKjqKzbAEItgqfdmvxJn3wxsrslGUcHf36PHY8NMvW-xMwT1Tp4yG84Z_Dnexy__0DwfE9P6redU5cbtMOEzwqgXOIvm4w76VTPKpHZL49mWBinZmENFjDB8pEgHbXxBrBj6O6FYpkt4duwuAfEetjuRC6SGdFyXyv_l017FAcAqL6wyum91gyK9DtteuzJEs4x5AHdjXtzTfwtzWinHhR7byksnzVL8qfPcaOInFXKU7mpCi-twtxcJM1Dv7sWP3xn0TZs4WPccK4KK22kVZkVFQIBZpg\\\",\\\"signatureAlgorithm\\\":\\\"RS256\\\",\\\"state\\\":{\\\"approvalDecision\\\":\\\"approved\\\",\\\"feasibilityFiber\\\":{\\\"confidence\\\":0.9,\\\"decision\\\":\\\"yes\\\"},\\\"feasibilityIP\\\":{\\\"decision\\\":\\\"no\\\"},\\\"feasibilityRAN\\\":{\\\"decision\\\":\\\"no\\\"}},\\\"subject\\\":\\\"agent-a\\\"}}\",\n    \"expected\": null,\n    \"computed\": \"sha256:RuMxX6pT7KSkwdCYSAqxj0et/vLFsUL+bmjJ0qsrymI=\",\n    \"canonicalString\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "agent-b message:send a2a",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "Widecoup1",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "api_user",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "default"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "default"
+              },
+              {
+                "key": "A2A-Version",
+                "value": "1.0",
+                "type": "default"
+              },
+              {
+                "key": "A2A-Extensions",
+                "value": "urn:agentmanagement:extensions:trusted-flow:v1,https://github.com/a2a-t/extensions-telecom/task-t/nl/v1",
+                "type": "default"
+              },
+              {
+                "key": "X-A2AT-JWS",
+                "value": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJ0cnVzdGVkLWZsb3ctc2lnbmluZy1rZXktMSIsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6NTAwMC9hcGkvdjIvZmFicmljL2lkZW50aXR5Iiwic3ViIjoiYWdlbnQtYSIsImF1ZCI6ImFnZW50LWIiLCJtc2ciOiJtc2ctMDAxIiwidHNrIjoidGFzay0wMDEiLCJjdHgiOiJleGVjLTEyMzQ1Iiwic3AiOiJmaWJlcl9yZWNvbm5lY3RfZXhlY3V0ZSIsInNwdiI6IjEuMCIsImVkZyI6IkVfR1dfU2VsZWN0UmVwYWlyX0ZpYmVyUmVjb25uZWN0IiwicHRoIjoid2l0aC1hcHByb3ZhbERlY2lzaW9uIiwicHJoIjoic2hhMjU2OlJ1TXhYNnBUN0tTa3dkQ1lTQXF4ajBldC92TEZzVUwrYm1qSjBxc3J5bUk9IiwicHJvY2VzcyI6eyJwcm9jZXNzSWQiOiJCdHMwNDQ3RmF1bHRSZXNvbHV0aW9uIiwiZXhlY3V0aW9uSWQiOiJleGVjLTEyMzQ1In0sImV4cCI6MTc3ODgzNTI0MCwianRpIjoiVEtOLTY5YWI4YWM4YWY0NTQxODhiNjAwMDJiNGQ0ZDBlZTFiIn0..AyRVWTPjBG1xJtgAwMxy7uVarPZomCle0qSLCzsB8u_-RciEvMf8SpfZ8YQ1To_NXGoIya6SsX6JUKyA2EkCAvAIGX5tF187vCsWm9NyYSoZCO_yHNajyziAr0_cPmuVmbyD7cB8lZRsLDc5tDKwePVYJAfpg3LfMtZJ12ChRRLl-eTjXfS5ukuipZ_PdCaUbSn_c14-K8xZqZyo2tW18so8jppvA--B2GSRRsNr7Ja-AwiEli9K_CdnsiYDf4_HM6hNDIY1fpdbN1B7-x22uOg-h1iwFksTPqZ4fCkTbqYMxVzji4hfWQ5K0ZoOYKN9pWbWU6_Si1rBKG_SFskISA",
+                "type": "default"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"message\": {\n      \"role\": \"ROLE_USER\",\n      \"messageId\": \"msg-001\",\n      \"contextId\": \"exec-12345\",\n      \"taskId\": \"task-001\",\n      \"extensions\": [\n        \"urn:agentmanagement:extensions:trusted-flow:v1\",\n        \"urn:agentmanagement:extensions:secure-passport:v1\",\n        \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\"\n      ],\n      \"metadata\": {\n        \"urn:agentmanagement:extensions:secure-passport:v1\": {\n    \"issuer\": \"http://localhost:5000/api/v2/fabric/identity\",\n          \n          \"subject\": \"agent-a\",\n          \"audience\": \"agent-b\",\n\n          \n    \"passport_id\": \"PSP-7691167f-5985-49e4-9212-174707844790\",\n    \"issued_at\": 1778826240,\n    \"expires_at\": 1778835240,\n    \"clientId\": \"agent-a\",\n    \"sessionId\": \"ctx-562c39cdf172482d9909b35e4c1f9e33\",\n\n          \"state\": {\n            \"approvalDecision\": \"approved\",\n            \"feasibilityFiber\": {\n              \"decision\": \"yes\",\n              \"confidence\": 0.9\n            },\n            \"feasibilityIP\": {\n              \"decision\": \"no\"\n            },\n            \"feasibilityRAN\": {\n              \"decision\": \"no\"\n            }\n          },\n          \n    \"signature\": \"OnGLPDBS74MShq3Fqzlk1GIH9VsnIOJuLjo3IDaZjwXsiAFf_Q_gFZx_NuWYbB6-SofyvoxE1SEf1G7M4BWol-w2s4x6mV4eFj-44DERlnA5ElAxsjUDehRpdryT9Xvw9ps8NNSFWgyJW5_y5-uEzuFa78fvHpKWEKUhJ0maY0i-bDGqK6bMp7rhTykXRPmKzOAyawCLW12aNRNbtsT_97X4D0zzvY-ZmSkjBXjNCUd9E3ZEsiIdJ59JKRI-BpEF_olyZQOvVhKYqzLBENit9Qf8CUerkgHLvDDFtashD8cISQKWWLrBmrnQ-WZmc_Q1ebWLS-n1YwBrb76FD3yN0Q\",\n\n          \"signatureAlgorithm\": \"RS256\",\n          \"keyId\": \"trusted-flow-signing-key-1\"\n        }\n      },\n      \"parts\": [\n        {\n          \"text\": \"Execute fiber reconnect based on approved feasibility.\",\n          \"mediaType\": \"text/plain\",\n          \"filename\": null,\n          \"metadata\": {\n            \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\": {\n    \"structuredPrompt\": {\n      \"profile\": \"task-t\",\n      \"version\": \"1.0\",\n      \"intent3gpp\": null,\n      \"templateId\": \"fiber_reconnect_execute\",\n      \"instructions\": [\n        {\n          \"name\": \"Goal\",\n          \"content\": \"Execute fiber reconnect for site kiev-core-01 and incident INC-FIBER-999 based on approved feasibility.\",\n          \"required\": true,\n          \"variables\": [\n            {\n              \"name\": \"siteId\",\n              \"value\": \"kiev-core-01\",\n              \"description\": \"Site identifier\"\n            },\n            {\n              \"name\": \"incidentId\",\n              \"value\": \"INC-FIBER-999\",\n              \"description\": \"Incident reference\"\n            }\n          ]\n        }\n      ],\n      \"interactionMode\": \"INTERACTION_MODE_NATURAL_LANGUAGE\"\n    },\n    \"targetType\": \"FiberService\",\n    \"taskDescription\": \"Execute fiber reconnect based on approved feasibility.\"\n  }\n\n          }\n        }\n      ]\n    }\n  }\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/fabric/a2a/agent-b/message:send",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "fabric",
+                "a2a",
+                "agent-b",
+                "message:send"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "agent-b message:send a2a",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "default"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "default"
+                  },
+                  {
+                    "key": "A2A-Version",
+                    "value": "1.0",
+                    "type": "default"
+                  },
+                  {
+                    "key": "A2A-Extensions",
+                    "value": "urn:agentmanagement:extensions:trusted-flow:v1,https://github.com/a2a-t/extensions-telecom/task-t/nl/v1",
+                    "type": "default"
+                  },
+                  {
+                    "key": "X-A2AT-JWS",
+                    "value": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJ0cnVzdGVkLWZsb3ctc2lnbmluZy1rZXktMSIsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6NTAwMC9hcGkvdjIvZmFicmljL2lkZW50aXR5Iiwic3ViIjoiYWdlbnQtYSIsImF1ZCI6ImFnZW50LWIiLCJtc2ciOiJtc2ctMDAxIiwidHNrIjoidGFzay0wMDEiLCJjdHgiOiJleGVjLTEyMzQ1Iiwic3AiOiJmaWJlcl9yZWNvbm5lY3RfZXhlY3V0ZSIsInNwdiI6IjEuMCIsImVkZyI6IkVfR1dfU2VsZWN0UmVwYWlyX0ZpYmVyUmVjb25uZWN0IiwicHRoIjoid2l0aC1hcHByb3ZhbERlY2lzaW9uIiwicHJoIjoic2hhMjU2OlJ1TXhYNnBUN0tTa3dkQ1lTQXF4ajBldC92TEZzVUwrYm1qSjBxc3J5bUk9IiwicHJvY2VzcyI6eyJwcm9jZXNzSWQiOiJCdHMwNDQ3RmF1bHRSZXNvbHV0aW9uIiwiZXhlY3V0aW9uSWQiOiJleGVjLTEyMzQ1In0sImV4cCI6MTc3ODgzNTI0MCwianRpIjoiVEtOLTY5YWI4YWM4YWY0NTQxODhiNjAwMDJiNGQ0ZDBlZTFiIn0..AyRVWTPjBG1xJtgAwMxy7uVarPZomCle0qSLCzsB8u_-RciEvMf8SpfZ8YQ1To_NXGoIya6SsX6JUKyA2EkCAvAIGX5tF187vCsWm9NyYSoZCO_yHNajyziAr0_cPmuVmbyD7cB8lZRsLDc5tDKwePVYJAfpg3LfMtZJ12ChRRLl-eTjXfS5ukuipZ_PdCaUbSn_c14-K8xZqZyo2tW18so8jppvA--B2GSRRsNr7Ja-AwiEli9K_CdnsiYDf4_HM6hNDIY1fpdbN1B7-x22uOg-h1iwFksTPqZ4fCkTbqYMxVzji4hfWQ5K0ZoOYKN9pWbWU6_Si1rBKG_SFskISA",
+                    "type": "default"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"message\": {\n      \"role\": \"ROLE_USER\",\n      \"messageId\": \"msg-001\",\n      \"contextId\": \"exec-12345\",\n      \"taskId\": \"task-001\",\n      \"extensions\": [\n        \"urn:agentmanagement:extensions:trusted-flow:v1\",\n        \"urn:agentmanagement:extensions:secure-passport:v1\",\n        \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\"\n      ],\n      \"metadata\": {\n        \"urn:agentmanagement:extensions:secure-passport:v1\": {\n    \"issuer\": \"http://localhost:5000/api/v2/fabric/identity\",\n          \n          \"subject\": \"agent-a\",\n          \"audience\": \"agent-b\",\n\n          \n    \"passport_id\": \"PSP-7691167f-5985-49e4-9212-174707844790\",\n    \"issued_at\": 1778826240,\n    \"expires_at\": 1778835240,\n    \"clientId\": \"agent-a\",\n    \"sessionId\": \"ctx-562c39cdf172482d9909b35e4c1f9e33\",\n\n          \"state\": {\n            \"approvalDecision\": \"approved\",\n            \"feasibilityFiber\": {\n              \"decision\": \"yes\",\n              \"confidence\": 0.9\n            },\n            \"feasibilityIP\": {\n              \"decision\": \"no\"\n            },\n            \"feasibilityRAN\": {\n              \"decision\": \"no\"\n            }\n          },\n          \n    \"signature\": \"OnGLPDBS74MShq3Fqzlk1GIH9VsnIOJuLjo3IDaZjwXsiAFf_Q_gFZx_NuWYbB6-SofyvoxE1SEf1G7M4BWol-w2s4x6mV4eFj-44DERlnA5ElAxsjUDehRpdryT9Xvw9ps8NNSFWgyJW5_y5-uEzuFa78fvHpKWEKUhJ0maY0i-bDGqK6bMp7rhTykXRPmKzOAyawCLW12aNRNbtsT_97X4D0zzvY-ZmSkjBXjNCUd9E3ZEsiIdJ59JKRI-BpEF_olyZQOvVhKYqzLBENit9Qf8CUerkgHLvDDFtashD8cISQKWWLrBmrnQ-WZmc_Q1ebWLS-n1YwBrb76FD3yN0Q\",\n\n          \"signatureAlgorithm\": \"RS256\",\n          \"keyId\": \"trusted-flow-signing-key-1\"\n        }\n      },\n      \"parts\": [\n        {\n          \"text\": \"Execute fiber reconnect based on approved feasibility.\",\n          \"mediaType\": \"text/plain\",\n          \"filename\": null,\n          \"metadata\": {\n            \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\": {\n    \"structuredPrompt\": {\n      \"profile\": \"task-t\",\n      \"version\": \"1.0\",\n      \"intent3gpp\": null,\n      \"templateId\": \"fiber_reconnect_execute\",\n      \"instructions\": [\n        {\n          \"name\": \"Goal\",\n          \"content\": \"Execute fiber reconnect for site kiev-core-01 and incident INC-FIBER-999 based on approved feasibility.\",\n          \"required\": true,\n          \"variables\": [\n            {\n              \"name\": \"siteId\",\n              \"value\": \"kiev-core-01\",\n              \"description\": \"Site identifier\"\n            },\n            {\n              \"name\": \"incidentId\",\n              \"value\": \"INC-FIBER-999\",\n              \"description\": \"Incident reference\"\n            }\n          ]\n        }\n      ],\n      \"interactionMode\": \"INTERACTION_MODE_NATURAL_LANGUAGE\"\n    },\n    \"targetType\": \"FiberService\",\n    \"taskDescription\": \"Execute fiber reconnect based on approved feasibility.\"\n  }\n\n          }\n        }\n      ]\n    }\n  }\n",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "https://stage-api.mef.dev/api/v2/fabric/a2a/agent-b/message:send",
+                  "protocol": "https",
+                  "host": [
+                    "stage-api",
+                    "mef",
+                    "dev"
+                  ],
+                  "path": [
+                    "api",
+                    "v2",
+                    "fabric",
+                    "a2a",
+                    "agent-b",
+                    "message:send"
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "nginx"
+                },
+                {
+                  "key": "Date",
+                  "value": "Tue, 19 May 2026 12:12:54 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Transfer-Encoding",
+                  "value": "chunked"
+                },
+                {
+                  "key": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "key": "A2A-Version",
+                  "value": "1.0"
+                },
+                {
+                  "key": "x-execution-status",
+                  "value": "done"
+                },
+                {
+                  "key": "x-env-label",
+                  "value": "none"
+                },
+                {
+                  "key": "x-env-schema",
+                  "value": "http"
+                },
+                {
+                  "key": "x-env-service",
+                  "value": "ucpapi"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type,X-Requested-With"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Content-Encoding",
+                  "value": "gzip"
+                },
+                {
+                  "key": "Access-Control-Allow-Credentials",
+                  "value": "true"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"error\": \"TRUSTED_FLOW_VERIFICATION_FAILED\",\n    \"message\": \"Trusted Flow JWS is expired.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "agent-a message:send",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "Widecoup1",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "api_user",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "default"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"message\": {\n      \"role\": \"ROLE_USER\",\n      \"messageId\": \"msg-001\",\n      \"taskId\": \"task-001\",\n      \"contextId\": \"exec-12345\",\n      \"extensions\": [\n        \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\"\n      ],\n      \"parts\": [\n        {\n          \"text\": \"Execute fiber reconnect based on approved feasibility.\",\n          \"mediaType\": \"text/plain\",\n          \"metadata\": {\n            \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\": {\n   \"interactionMode\":\"INTERACTION_MODE_NATURAL_LANGUAGE\",\n   \"structuredPrompt\":{\n      \"instructions\":[\n         {\n            \"content\":\"Execute fiber reconnect based on approved feasibility.\",\n            \"name\":\"Goal\",\n            \"required\":true,\n            \"variables\":[\n               {\n                  \"name\":\"siteId\",\n                  \"value\":\"kiev-core-01\"\n               },\n               {\n                  \"name\":\"incidentId\",\n                  \"value\":\"INC-FIBER-999\"\n               }\n            ]\n         }\n      ],\n      \"interactionMode\":\"INTERACTION_MODE_NATURAL_LANGUAGE\",\n      \"templateId\":\"fiber_reconnect_execute\"\n   },\n   \"targetType\":\"FiberService\",\n   \"taskDescription\":\"Execute fiber reconnect based on approved feasibility.\"\n}\n          }\n        }\n      ],\n      \"metadata\": {\n        \"agentFrom\": \"agent-a\",\n        \"agentTo\": \"agent-b\",\n        \"expiresInSeconds\": 900,\n        \"processId\": \"Bts0447FaultResolution\",\n        \"executionId\": \"exec-12345\",\n        \"edgeId\": \"E_GW_SelectRepair_FiberReconnect\",\n        \"pathId\": \"with-approvalDecision\",\n        \"templateKey\": \"fiber_reconnect_execute\",\n        \"templateVersion\": \"#latest\",\n        \"inputState\": {\n          \"approvalDecision\": \"approved\",\n          \"feasibilityFiber\": {\n            \"decision\": \"yes\",\n            \"confidence\": 0.9\n          },\n          \"feasibilityIP\": {\n            \"decision\": \"no\"\n          },\n          \"feasibilityRAN\": {\n            \"decision\": \"no\"\n          }\n        }\n      }\n    }\n  }\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/agent/agent-a/message:send",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "agent",
+                "agent-a",
+                "message:send"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "agent-a message:send",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "default"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"message\": {\n      \"role\": \"ROLE_USER\",\n      \"messageId\": \"msg-001\",\n      \"taskId\": \"task-001\",\n      \"contextId\": \"exec-12345\",\n      \"extensions\": [\n        \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\"\n      ],\n      \"parts\": [\n        {\n          \"text\": \"Execute fiber reconnect based on approved feasibility.\",\n          \"mediaType\": \"text/plain\",\n          \"metadata\": {\n            \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\": {\n   \"interactionMode\":\"INTERACTION_MODE_NATURAL_LANGUAGE\",\n   \"structuredPrompt\":{\n      \"instructions\":[\n         {\n            \"content\":\"Execute fiber reconnect based on approved feasibility.\",\n            \"name\":\"Goal\",\n            \"required\":true,\n            \"variables\":[\n               {\n                  \"name\":\"siteId\",\n                  \"value\":\"kiev-core-01\"\n               },\n               {\n                  \"name\":\"incidentId\",\n                  \"value\":\"INC-FIBER-999\"\n               }\n            ]\n         }\n      ],\n      \"interactionMode\":\"INTERACTION_MODE_NATURAL_LANGUAGE\",\n      \"templateId\":\"fiber_reconnect_execute\"\n   },\n   \"targetType\":\"FiberService\",\n   \"taskDescription\":\"Execute fiber reconnect based on approved feasibility.\"\n}\n          }\n        }\n      ],\n      \"metadata\": {\n        \"agentFrom\": \"agent-a\",\n        \"agentTo\": \"agent-b\",\n        \"expiresInSeconds\": 900,\n        \"processId\": \"Bts0447FaultResolution\",\n        \"executionId\": \"exec-12345\",\n        \"edgeId\": \"E_GW_SelectRepair_FiberReconnect\",\n        \"pathId\": \"with-approvalDecision\",\n        \"templateKey\": \"fiber_reconnect_execute\",\n        \"templateVersion\": \"#latest\",\n        \"inputState\": {\n          \"approvalDecision\": \"approved\",\n          \"feasibilityFiber\": {\n            \"decision\": \"yes\",\n            \"confidence\": 0.9\n          },\n          \"feasibilityIP\": {\n            \"decision\": \"no\"\n          },\n          \"feasibilityRAN\": {\n            \"decision\": \"no\"\n          }\n        }\n      }\n    }\n  }\n",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "https://stage-api.mef.dev/api/v2/agent/agent-a/message:send",
+                  "protocol": "https",
+                  "host": [
+                    "stage-api",
+                    "mef",
+                    "dev"
+                  ],
+                  "path": [
+                    "api",
+                    "v2",
+                    "agent",
+                    "agent-a",
+                    "message:send"
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "nginx"
+                },
+                {
+                  "key": "Date",
+                  "value": "Tue, 19 May 2026 12:13:08 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Transfer-Encoding",
+                  "value": "chunked"
+                },
+                {
+                  "key": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "key": "x-execution-status",
+                  "value": "done"
+                },
+                {
+                  "key": "x-env-label",
+                  "value": "none"
+                },
+                {
+                  "key": "x-env-schema",
+                  "value": "http"
+                },
+                {
+                  "key": "x-env-service",
+                  "value": "ucpapi"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type,X-Requested-With"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Content-Encoding",
+                  "value": "gzip"
+                },
+                {
+                  "key": "Access-Control-Allow-Credentials",
+                  "value": "true"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"valid\": false,\n    \"error\": \"TRUSTED_FLOW_PROMPT_HASH_MISMATCH\",\n    \"message\": \"Trusted Flow prompt hash (prh) mismatch.\",\n    \"protectedHeader\": {\n        \"alg\": \"RS256\",\n        \"typ\": \"JOSE\",\n        \"kid\": \"trusted-flow-signing-key-1\",\n        \"iss\": \"https://stage-api.mef.dev/api/v2/fabric/identity\",\n        \"sub\": \"agent-a\",\n        \"aud\": \"agent-b\",\n        \"msg\": \"msg-001\",\n        \"tsk\": \"task-001\",\n        \"ctx\": \"exec-12345\",\n        \"sp\": \"fiber_reconnect_execute\",\n        \"spv\": \"1.0\",\n        \"edg\": \"E_GW_SelectRepair_FiberReconnect\",\n        \"pth\": \"with-approvalDecision\",\n        \"prh\": \"sha256:q7kyVYVF4MicRGkt/se51/gaQmD54crytEvwq9pwphc=\",\n        \"process\": {\n            \"processId\": \"Bts0447FaultResolution\",\n            \"executionId\": \"exec-12345\"\n        },\n        \"exp\": 1779193684,\n        \"jti\": \"TKN-07cae79be24242d38d3a1c5b74cf2184\"\n    },\n    \"canonicalBody\": null,\n    \"expected\": \"sha256:q7kyVYVF4MicRGkt/se51/gaQmD54crytEvwq9pwphc=\",\n    \"computed\": \"sha256:vFPqU/dKJM0AseNPBTovgZz5DNYmTj0h9SaHixnq09A=\",\n    \"canonicalString\": \"{\\\"interactionMode\\\":\\\"INTERACTION_MODE_NATURAL_LANGUAGE\\\",\\\"structuredPrompt\\\":{\\\"instructions\\\":[{\\\"content\\\":\\\"Execute fiber reconnect based on approved feasibility.\\\",\\\"name\\\":\\\"Goal\\\",\\\"required\\\":true,\\\"variables\\\":[{\\\"name\\\":\\\"siteId\\\",\\\"value\\\":\\\"kiev-core-01\\\"},{\\\"name\\\":\\\"incidentId\\\",\\\"value\\\":\\\"INC-FIBER-999\\\"}]}],\\\"interactionMode\\\":\\\"INTERACTION_MODE_NATURAL_LANGUAGE\\\",\\\"templateId\\\":\\\"fiber_reconnect_execute\\\"},\\\"targetType\\\":\\\"FiberService\\\",\\\"taskDescription\\\":\\\"Execute fiber reconnect based on approved feasibility.\\\"}\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "agent-b message:send",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "Widecoup1",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "api_user",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "default"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "default"
+              },
+              {
+                "key": "A2A-Version",
+                "value": "1.0",
+                "type": "default"
+              },
+              {
+                "key": "A2A-Extensions",
+                "value": "urn:agentmanagement:extensions:trusted-flow:v1,https://github.com/a2a-t/extensions-telecom/task-t/nl/v1",
+                "type": "default"
+              },
+              {
+                "key": "X-A2AT-JWS",
+                "value": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJ0cnVzdGVkLWZsb3ctc2lnbmluZy1rZXktMSIsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6NTAwMC9hcGkvdjIvZmFicmljL2lkZW50aXR5Iiwic3ViIjoiYWdlbnQtYSIsImF1ZCI6ImFnZW50LWIiLCJtc2ciOiJtc2ctMDAxIiwidHNrIjoidGFzay0wMDEiLCJjdHgiOiJleGVjLTEyMzQ1Iiwic3AiOiJmaWJlcl9yZWNvbm5lY3RfZXhlY3V0ZSIsInNwdiI6IjEuMCIsImVkZyI6IkVfR1dfU2VsZWN0UmVwYWlyX0ZpYmVyUmVjb25uZWN0IiwicHRoIjoid2l0aC1hcHByb3ZhbERlY2lzaW9uIiwicHJoIjoic2hhMjU2OlJ1TXhYNnBUN0tTa3dkQ1lTQXF4ajBldC92TEZzVUwrYm1qSjBxc3J5bUk9IiwicHJvY2VzcyI6eyJwcm9jZXNzSWQiOiJCdHMwNDQ3RmF1bHRSZXNvbHV0aW9uIiwiZXhlY3V0aW9uSWQiOiJleGVjLTEyMzQ1In0sImV4cCI6MTc3ODgzNTI0MCwianRpIjoiVEtOLTY5YWI4YWM4YWY0NTQxODhiNjAwMDJiNGQ0ZDBlZTFiIn0..AyRVWTPjBG1xJtgAwMxy7uVarPZomCle0qSLCzsB8u_-RciEvMf8SpfZ8YQ1To_NXGoIya6SsX6JUKyA2EkCAvAIGX5tF187vCsWm9NyYSoZCO_yHNajyziAr0_cPmuVmbyD7cB8lZRsLDc5tDKwePVYJAfpg3LfMtZJ12ChRRLl-eTjXfS5ukuipZ_PdCaUbSn_c14-K8xZqZyo2tW18so8jppvA--B2GSRRsNr7Ja-AwiEli9K_CdnsiYDf4_HM6hNDIY1fpdbN1B7-x22uOg-h1iwFksTPqZ4fCkTbqYMxVzji4hfWQ5K0ZoOYKN9pWbWU6_Si1rBKG_SFskISA",
+                "type": "default"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"message\": {\n      \"role\": \"ROLE_USER\",\n      \"messageId\": \"msg-001\",\n      \"contextId\": \"exec-12345\",\n      \"taskId\": \"task-001\",\n      \"extensions\": [\n        \"urn:agentmanagement:extensions:trusted-flow:v1\",\n        \"urn:agentmanagement:extensions:secure-passport:v1\",\n        \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\"\n      ],\n      \"metadata\": {\n        \"urn:agentmanagement:extensions:secure-passport:v1\": {\n    \"issuer\": \"http://localhost:5000/api/v2/fabric/identity\",\n          \n          \"subject\": \"agent-a\",\n          \"audience\": \"agent-b\",\n\n          \n    \"passport_id\": \"PSP-7691167f-5985-49e4-9212-174707844790\",\n    \"issued_at\": 1778826240,\n    \"expires_at\": 1778835240,\n    \"clientId\": \"agent-a\",\n    \"sessionId\": \"ctx-562c39cdf172482d9909b35e4c1f9e33\",\n\n          \"state\": {\n            \"approvalDecision\": \"approved\",\n            \"feasibilityFiber\": {\n              \"decision\": \"yes\",\n              \"confidence\": 0.9\n            },\n            \"feasibilityIP\": {\n              \"decision\": \"no\"\n            },\n            \"feasibilityRAN\": {\n              \"decision\": \"no\"\n            }\n          },\n          \n    \"signature\": \"OnGLPDBS74MShq3Fqzlk1GIH9VsnIOJuLjo3IDaZjwXsiAFf_Q_gFZx_NuWYbB6-SofyvoxE1SEf1G7M4BWol-w2s4x6mV4eFj-44DERlnA5ElAxsjUDehRpdryT9Xvw9ps8NNSFWgyJW5_y5-uEzuFa78fvHpKWEKUhJ0maY0i-bDGqK6bMp7rhTykXRPmKzOAyawCLW12aNRNbtsT_97X4D0zzvY-ZmSkjBXjNCUd9E3ZEsiIdJ59JKRI-BpEF_olyZQOvVhKYqzLBENit9Qf8CUerkgHLvDDFtashD8cISQKWWLrBmrnQ-WZmc_Q1ebWLS-n1YwBrb76FD3yN0Q\",\n\n          \"signatureAlgorithm\": \"RS256\",\n          \"keyId\": \"trusted-flow-signing-key-1\"\n        }\n      },\n      \"parts\": [\n        {\n          \"text\": \"Execute fiber reconnect based on approved feasibility.\",\n          \"mediaType\": \"text/plain\",\n          \"filename\": null,\n          \"metadata\": {\n            \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\": {\n    \"structuredPrompt\": {\n      \"profile\": \"task-t\",\n      \"version\": \"1.0\",\n      \"intent3gpp\": null,\n      \"templateId\": \"fiber_reconnect_execute\",\n      \"instructions\": [\n        {\n          \"name\": \"Goal\",\n          \"content\": \"Execute fiber reconnect for site kiev-core-01 and incident INC-FIBER-999 based on approved feasibility.\",\n          \"required\": true,\n          \"variables\": [\n            {\n              \"name\": \"siteId\",\n              \"value\": \"kiev-core-01\",\n              \"description\": \"Site identifier\"\n            },\n            {\n              \"name\": \"incidentId\",\n              \"value\": \"INC-FIBER-999\",\n              \"description\": \"Incident reference\"\n            }\n          ]\n        }\n      ],\n      \"interactionMode\": \"INTERACTION_MODE_NATURAL_LANGUAGE\"\n    },\n    \"targetType\": \"FiberService\",\n    \"taskDescription\": \"Execute fiber reconnect based on approved feasibility.\"\n  }\n\n          }\n        }\n      ]\n    }\n  }\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/agent/agent-b/message:send",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "agent",
+                "agent-b",
+                "message:send"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "agent-b message:send",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "default"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "default"
+                  },
+                  {
+                    "key": "A2A-Version",
+                    "value": "1.0",
+                    "type": "default"
+                  },
+                  {
+                    "key": "A2A-Extensions",
+                    "value": "urn:agentmanagement:extensions:trusted-flow:v1,https://github.com/a2a-t/extensions-telecom/task-t/nl/v1",
+                    "type": "default"
+                  },
+                  {
+                    "key": "X-A2AT-JWS",
+                    "value": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJ0cnVzdGVkLWZsb3ctc2lnbmluZy1rZXktMSIsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6NTAwMC9hcGkvdjIvZmFicmljL2lkZW50aXR5Iiwic3ViIjoiYWdlbnQtYSIsImF1ZCI6ImFnZW50LWIiLCJtc2ciOiJtc2ctMDAxIiwidHNrIjoidGFzay0wMDEiLCJjdHgiOiJleGVjLTEyMzQ1Iiwic3AiOiJmaWJlcl9yZWNvbm5lY3RfZXhlY3V0ZSIsInNwdiI6IjEuMCIsImVkZyI6IkVfR1dfU2VsZWN0UmVwYWlyX0ZpYmVyUmVjb25uZWN0IiwicHRoIjoid2l0aC1hcHByb3ZhbERlY2lzaW9uIiwicHJoIjoic2hhMjU2OlJ1TXhYNnBUN0tTa3dkQ1lTQXF4ajBldC92TEZzVUwrYm1qSjBxc3J5bUk9IiwicHJvY2VzcyI6eyJwcm9jZXNzSWQiOiJCdHMwNDQ3RmF1bHRSZXNvbHV0aW9uIiwiZXhlY3V0aW9uSWQiOiJleGVjLTEyMzQ1In0sImV4cCI6MTc3ODgzNTI0MCwianRpIjoiVEtOLTY5YWI4YWM4YWY0NTQxODhiNjAwMDJiNGQ0ZDBlZTFiIn0..AyRVWTPjBG1xJtgAwMxy7uVarPZomCle0qSLCzsB8u_-RciEvMf8SpfZ8YQ1To_NXGoIya6SsX6JUKyA2EkCAvAIGX5tF187vCsWm9NyYSoZCO_yHNajyziAr0_cPmuVmbyD7cB8lZRsLDc5tDKwePVYJAfpg3LfMtZJ12ChRRLl-eTjXfS5ukuipZ_PdCaUbSn_c14-K8xZqZyo2tW18so8jppvA--B2GSRRsNr7Ja-AwiEli9K_CdnsiYDf4_HM6hNDIY1fpdbN1B7-x22uOg-h1iwFksTPqZ4fCkTbqYMxVzji4hfWQ5K0ZoOYKN9pWbWU6_Si1rBKG_SFskISA",
+                    "type": "default"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"message\": {\n      \"role\": \"ROLE_USER\",\n      \"messageId\": \"msg-001\",\n      \"contextId\": \"exec-12345\",\n      \"taskId\": \"task-001\",\n      \"extensions\": [\n        \"urn:agentmanagement:extensions:trusted-flow:v1\",\n        \"urn:agentmanagement:extensions:secure-passport:v1\",\n        \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\"\n      ],\n      \"metadata\": {\n        \"urn:agentmanagement:extensions:secure-passport:v1\": {\n    \"issuer\": \"http://localhost:5000/api/v2/fabric/identity\",\n          \n          \"subject\": \"agent-a\",\n          \"audience\": \"agent-b\",\n\n          \n    \"passport_id\": \"PSP-7691167f-5985-49e4-9212-174707844790\",\n    \"issued_at\": 1778826240,\n    \"expires_at\": 1778835240,\n    \"clientId\": \"agent-a\",\n    \"sessionId\": \"ctx-562c39cdf172482d9909b35e4c1f9e33\",\n\n          \"state\": {\n            \"approvalDecision\": \"approved\",\n            \"feasibilityFiber\": {\n              \"decision\": \"yes\",\n              \"confidence\": 0.9\n            },\n            \"feasibilityIP\": {\n              \"decision\": \"no\"\n            },\n            \"feasibilityRAN\": {\n              \"decision\": \"no\"\n            }\n          },\n          \n    \"signature\": \"OnGLPDBS74MShq3Fqzlk1GIH9VsnIOJuLjo3IDaZjwXsiAFf_Q_gFZx_NuWYbB6-SofyvoxE1SEf1G7M4BWol-w2s4x6mV4eFj-44DERlnA5ElAxsjUDehRpdryT9Xvw9ps8NNSFWgyJW5_y5-uEzuFa78fvHpKWEKUhJ0maY0i-bDGqK6bMp7rhTykXRPmKzOAyawCLW12aNRNbtsT_97X4D0zzvY-ZmSkjBXjNCUd9E3ZEsiIdJ59JKRI-BpEF_olyZQOvVhKYqzLBENit9Qf8CUerkgHLvDDFtashD8cISQKWWLrBmrnQ-WZmc_Q1ebWLS-n1YwBrb76FD3yN0Q\",\n\n          \"signatureAlgorithm\": \"RS256\",\n          \"keyId\": \"trusted-flow-signing-key-1\"\n        }\n      },\n      \"parts\": [\n        {\n          \"text\": \"Execute fiber reconnect based on approved feasibility.\",\n          \"mediaType\": \"text/plain\",\n          \"filename\": null,\n          \"metadata\": {\n            \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\": {\n    \"structuredPrompt\": {\n      \"profile\": \"task-t\",\n      \"version\": \"1.0\",\n      \"intent3gpp\": null,\n      \"templateId\": \"fiber_reconnect_execute\",\n      \"instructions\": [\n        {\n          \"name\": \"Goal\",\n          \"content\": \"Execute fiber reconnect for site kiev-core-01 and incident INC-FIBER-999 based on approved feasibility.\",\n          \"required\": true,\n          \"variables\": [\n            {\n              \"name\": \"siteId\",\n              \"value\": \"kiev-core-01\",\n              \"description\": \"Site identifier\"\n            },\n            {\n              \"name\": \"incidentId\",\n              \"value\": \"INC-FIBER-999\",\n              \"description\": \"Incident reference\"\n            }\n          ]\n        }\n      ],\n      \"interactionMode\": \"INTERACTION_MODE_NATURAL_LANGUAGE\"\n    },\n    \"targetType\": \"FiberService\",\n    \"taskDescription\": \"Execute fiber reconnect based on approved feasibility.\"\n  }\n\n          }\n        }\n      ]\n    }\n  }\n",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "https://stage-api.mef.dev/api/v2/agent/agent-b/message:send",
+                  "protocol": "https",
+                  "host": [
+                    "stage-api",
+                    "mef",
+                    "dev"
+                  ],
+                  "path": [
+                    "api",
+                    "v2",
+                    "agent",
+                    "agent-b",
+                    "message:send"
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "nginx"
+                },
+                {
+                  "key": "Date",
+                  "value": "Tue, 19 May 2026 12:13:16 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Transfer-Encoding",
+                  "value": "chunked"
+                },
+                {
+                  "key": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "key": "A2A-Version",
+                  "value": "1.0"
+                },
+                {
+                  "key": "A2A-Extensions",
+                  "value": "urn:agentmanagement:extensions:trusted-flow:v1,https://github.com/a2a-t/extensions-telecom/task-t/nl/v1"
+                },
+                {
+                  "key": "x-execution-status",
+                  "value": "done"
+                },
+                {
+                  "key": "x-env-label",
+                  "value": "none"
+                },
+                {
+                  "key": "x-env-schema",
+                  "value": "http"
+                },
+                {
+                  "key": "x-env-service",
+                  "value": "ucpapi"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type,X-Requested-With"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Content-Encoding",
+                  "value": "gzip"
+                },
+                {
+                  "key": "Access-Control-Allow-Credentials",
+                  "value": "true"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"valid\": false,\n    \"error\": \"TRUSTED_FLOW_ISSUER_UNTRUSTED\",\n    \"message\": \"JWS issuer is not in the trusted issuers list.\",\n    \"protectedHeader\": {\n        \"alg\": \"RS256\",\n        \"typ\": \"JOSE\",\n        \"kid\": \"trusted-flow-signing-key-1\",\n        \"iss\": \"http://localhost:5000/api/v2/fabric/identity\",\n        \"sub\": \"agent-a\",\n        \"aud\": \"agent-b\",\n        \"msg\": \"msg-001\",\n        \"tsk\": \"task-001\",\n        \"ctx\": \"exec-12345\",\n        \"sp\": \"fiber_reconnect_execute\",\n        \"spv\": \"1.0\",\n        \"edg\": \"E_GW_SelectRepair_FiberReconnect\",\n        \"pth\": \"with-approvalDecision\",\n        \"prh\": \"sha256:RuMxX6pT7KSkwdCYSAqxj0et/vLFsUL+bmjJ0qsrymI=\",\n        \"process\": {\n            \"processId\": \"Bts0447FaultResolution\",\n            \"executionId\": \"exec-12345\"\n        },\n        \"exp\": 1778835240,\n        \"jti\": \"TKN-69ab8ac8af454188b60002b4d4d0ee1b\"\n    },\n    \"canonicalBody\": null,\n    \"expected\": null,\n    \"computed\": null,\n    \"canonicalString\": null\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Fabric-T",
+      "item": [
+        {
+          "name": "registry get",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "Widecoup1",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "api_user",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "default"
+              }
+            ],
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/fabric/agents",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "fabric",
+                "agents"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "registry get",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "default"
+                  }
+                ],
+                "url": {
+                  "raw": "https://stage-api.mef.dev/api/v2/fabric/agents",
+                  "protocol": "https",
+                  "host": [
+                    "stage-api",
+                    "mef",
+                    "dev"
+                  ],
+                  "path": [
+                    "api",
+                    "v2",
+                    "fabric",
+                    "agents"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "nginx"
+                },
+                {
+                  "key": "Date",
+                  "value": "Tue, 19 May 2026 12:13:25 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Transfer-Encoding",
+                  "value": "chunked"
+                },
+                {
+                  "key": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "key": "x-execution-status",
+                  "value": "done"
+                },
+                {
+                  "key": "x-env-label",
+                  "value": "none"
+                },
+                {
+                  "key": "x-env-schema",
+                  "value": "http"
+                },
+                {
+                  "key": "x-env-service",
+                  "value": "ucpapi"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type,X-Requested-With"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Strict-Transport-Security",
+                  "value": "max-age=31536000"
+                },
+                {
+                  "key": "Strict-Transport-Security",
+                  "value": "max-age=31536000"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "img-src https: data:; upgrade-insecure-requests"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "img-src https: data:; upgrade-insecure-requests"
+                },
+                {
+                  "key": "Content-Encoding",
+                  "value": "gzip"
+                },
+                {
+                  "key": "Access-Control-Allow-Credentials",
+                  "value": "true"
+                },
+                {
+                  "key": "x-data-sharing-agreement",
+                  "value": "15925e6a-bf42-4c74-860c-c7f7e2396a1b"
+                },
+                {
+                  "key": "x-applied-policies",
+                  "value": "anonymization"
+                },
+                {
+                  "key": "x-trust-score",
+                  "value": "0.2"
+                },
+                {
+                  "key": "x-confidelity-level",
+                  "value": "privacy"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"agents\": [\n        {\n            \"id\": \"1a7d03e3-0342-40ae-adfb-2580b43f7572\",\n            \"name\": \"RAN Agent\",\n            \"description\": \"Domain agent responsible for radio access network (RAN) feasibility evaluation and replan execution within the BTS-0447 fault-resolution process. Receives inbound A2A calls from the orchestrator after Token Authority validation.\",\n            \"hostingType\": 0,\n            \"agentKey\": \"ran-agent\",\n            \"wellKnownUri\": \"https://stage-api.mef.dev/api/v2/agent/ran-agent/.well-known/agent-card.json\",\n            \"provider\": {\n                \"organization\": \"Catalist\",\n                \"url\": \"https://mef.dev\"\n            },\n            \"version\": \"1.0.0\",\n            \"functionalScenario\": \"FUNCTIONAL_SCENARIO_FAULT_MANAGEMENT\",\n            \"aiModel\": {\n                \"models\": [],\n                \"model_name\": null,\n                \"algorithm\": null\n            },\n            \"kind\": \"AGENT_KIND_MODEL_BASED\",\n            \"metaAgent\": false,\n            \"deployment\": {\n                \"layer\": \"NETWORK_LAYER_NETWORK\",\n                \"domain\": \"NETWORK_DOMAIN_RAN\",\n                \"region\": \"\",\n                \"scope\": \"site\",\n                \"url\": \"plugin://agent/ran\"\n            },\n            \"securitySchemes\": {\n                \"trustedFlowSecurity\": {\n                    \"type\": \"apiKey\",\n                    \"scheme\": null,\n                    \"bearerFormat\": null,\n                    \"in\": \"header\",\n                    \"name\": \"X-A2AT-JWS\",\n                    \"flows\": null,\n                    \"openIdConnectUrl\": null\n                }\n            },\n            \"securityRequirements\": [\n                \"TrustedFlowSecurity\"\n            ],\n            \"extensions\": [\n                {\n                    \"uri\": \"urn:agentmanagement:extensions:trusted-flow:v1\",\n                    \"description\": \"Trusted flow detached JWS receiver support.\",\n                    \"required\": true,\n                    \"params\": {\n                        \"alg\": \"RS256\",\n                        \"issuerMode\": \"identity-sign\",\n                        \"tokenFormat\": \"detached-jws\",\n                        \"signatureHeader\": \"X-A2AT-JWS\"\n                    }\n                },\n                {\n                    \"uri\": \"urn:agentmanagement:extensions:secure-passport:v1\",\n                    \"description\": \"Secure Passport CallerContext support.\",\n                    \"required\": false,\n                    \"params\": {\n                        \"supportedStateKeys\": [\n                            \"tenantId\",\n                            \"siteId\",\n                            \"incidentId\",\n                            \"accessScope\"\n                        ]\n                    }\n                }\n            ],\n            \"skills\": [\n                {\n                    \"id\": \"ran_replan_execute\",\n                    \"skillId\": \"922270b7-a69f-4b8c-b533-e066afc99baa\",\n                    \"name\": \"RAN replan execution\",\n                    \"description\": \"Executes a RAN replan repair action; emits boundary error on failure.\",\n                    \"tags\": [\n                        \"a2a\",\n                        \"fault-management\",\n                        \"ran\",\n                        \"repair\"\n                    ],\n                    \"examples\": [\n                        \"Execute RAN replan for fault FT-0447\"\n                    ],\n                    \"inputModes\": [\n                        \"application/json\"\n                    ],\n                    \"outputModes\": [\n                        \"application/json\"\n                    ]\n                },\n                {\n                    \"id\": \"ran_feasibility_eval\",\n                    \"skillId\": \"de47ef56-a527-4ba0-a50a-f21236537edd\",\n                    \"name\": \"RAN feasibility evaluation\",\n                    \"description\": \"Evaluates whether a RAN replan repair is feasible for the given fault context. Produces a FeasibilityEvaluation DSR.\",\n                    \"tags\": [\n                        \"a2a\",\n                        \"fault-management\",\n                        \"ran\",\n                        \"feasibility\"\n                    ],\n                    \"examples\": [\n                        \"Evaluate RAN replan feasibility for BTS-KV-0447\"\n                    ],\n                    \"inputModes\": [\n                        \"application/json\"\n                    ],\n                    \"outputModes\": [\n                        \"application/json\"\n                    ]\n                }\n            ],\n            \"memories\": [],\n            \"state\": \"AGENT_OPERATIONAL_STATE_ACTIVE\"\n        },\n        {\n            \"id\": \"1c705e10-829a-4a38-a38d-a4274c33940e\",\n            \"name\": \"Agent A\",\n            \"description\": \"Trigger agent that starts the trusted-flow scenario.\",\n            \"hostingType\": 0,\n            \"agentKey\": \"agent-a\",\n            \"wellKnownUri\": \"https://stage-api.mef.dev/api/v2/agent/agent-a/.well-known/agent-card.json\",\n            \"provider\": {\n                \"organization\": \"MEF.DEV\",\n                \"url\": \"https://mef.dev\"\n            },\n            \"version\": \"0.1.0\",\n            \"functionalScenario\": \"FUNCTIONAL_SCENARIO_UNSPECIFIED\",\n            \"aiModel\": {\n                \"models\": [],\n                \"model_name\": null,\n                \"algorithm\": null\n            },\n            \"kind\": \"AGENT_KIND_SIMPLE_REFLEX\",\n            \"metaAgent\": false,\n            \"deployment\": {\n                \"layer\": null,\n                \"domain\": null,\n                \"region\": null,\n                \"scope\": null,\n                \"url\": \"plugin://agent/agent-a\"\n            },\n            \"securitySchemes\": {},\n            \"securityRequirements\": [],\n            \"extensions\": [],\n            \"skills\": [\n                {\n                    \"id\": \"trusted-flow-trigger\",\n                    \"skillId\": \"1388954a-fb49-4fc8-b3d9-4cd1d3c84f67\",\n                    \"name\": \"Trusted Flow Trigger\",\n                    \"description\": \"Starts the trusted-flow scenario for Agent B.\",\n                    \"tags\": [\n                        \"a2a\",\n                        \"trusted-flow\",\n                        \"trigger\"\n                    ],\n                    \"examples\": [\n                        \"Start a trusted-flow network diagnosis\"\n                    ],\n                    \"inputModes\": [\n                        \"application/json\"\n                    ],\n                    \"outputModes\": [\n                        \"application/json\"\n                    ]\n                }\n            ],\n            \"memories\": [],\n            \"state\": \"AGENT_OPERATIONAL_STATE_ACTIVE\"\n        },\n        {\n            \"id\": \"1f17651d-a66b-456f-acc1-bc955ec38faf\",\n            \"name\": \"Agent B\",\n            \"description\": \"External executor agent that accepts trusted A2A requests.\",\n            \"hostingType\": 0,\n            \"agentKey\": \"agent-b\",\n            \"wellKnownUri\": \"https://stage-api.mef.dev/api/v2/agent/agent-b/.well-known/agent-card.json\",\n            \"provider\": {\n                \"organization\": \"AgentManagement Demo\",\n                \"url\": \"https://mef.dev\"\n            },\n            \"version\": \"0.1.0\",\n            \"functionalScenario\": \"FUNCTIONAL_SCENARIO_SERVICE_ASSURANCE\",\n            \"aiModel\": {\n                \"models\": [],\n                \"model_name\": null,\n                \"algorithm\": null\n            },\n            \"kind\": \"AGENT_KIND_MODEL_BASED\",\n            \"metaAgent\": false,\n            \"deployment\": {\n                \"layer\": \"NETWORK_LAYER_NETWORK\",\n                \"domain\": \"NETWORK_DOMAIN_CORE\",\n                \"region\": \"Kyiv\",\n                \"scope\": \"site\",\n                \"url\": \"plugin://agent/agent-b\"\n            },\n            \"securitySchemes\": {\n                \"trustedFlowSecurity\": {\n                    \"type\": \"apiKey\",\n                    \"scheme\": null,\n                    \"bearerFormat\": null,\n                    \"in\": \"header\",\n                    \"name\": \"X-A2AT-JWS\",\n                    \"flows\": null,\n                    \"openIdConnectUrl\": null\n                }\n            },\n            \"securityRequirements\": [\n                \"TrustedFlowSecurity\"\n            ],\n            \"extensions\": [\n                {\n                    \"uri\": \"urn:agentmanagement:extensions:trusted-flow:v1\",\n                    \"description\": \"Trusted flow detached JWS receiver support.\",\n                    \"required\": true,\n                    \"params\": {\n                        \"alg\": \"RS256\",\n                        \"issuerMode\": \"identity-sign\",\n                        \"tokenFormat\": \"detached-jws\",\n                        \"signatureHeader\": \"X-A2AT-JWS\"\n                    }\n                },\n                {\n                    \"uri\": \"urn:agentmanagement:extensions:secure-passport:v1\",\n                    \"description\": \"Secure Passport CallerContext support.\",\n                    \"required\": false,\n                    \"params\": {\n                        \"supportedStateKeys\": [\n                            \"tenantId\",\n                            \"siteId\",\n                            \"incidentId\",\n                            \"accessScope\"\n                        ]\n                    }\n                }\n            ],\n            \"skills\": [\n                {\n                    \"id\": \"trusted-flow-executor\",\n                    \"skillId\": \"b5d2ef37-af22-482d-86b4-e2054e5b2761\",\n                    \"name\": \"Trusted Flow Executor\",\n                    \"description\": \"Receives signed A2A requests and records trusted-flow metadata.\",\n                    \"tags\": [\n                        \"a2a\",\n                        \"trusted-flow\",\n                        \"executor\"\n                    ],\n                    \"examples\": [\n                        \"Execute a trusted A2A request\"\n                    ],\n                    \"inputModes\": [\n                        \"application/json\"\n                    ],\n                    \"outputModes\": [\n                        \"text/plain\"\n                    ]\n                }\n            ],\n            \"memories\": [],\n            \"state\": \"AGENT_OPERATIONAL_STATE_ACTIVE\"\n        },\n        {\n            \"id\": \"6d6246b2-7044-4f74-bc8f-b6bb6ac4a7f1\",\n            \"name\": \"Evaluation A2A Agent 2\",\n            \"description\": \"Internal hosted A2A agent backed by EvaluationMcp plugin\",\n            \"hostingType\": 0,\n            \"agentKey\": \"evaluation-a2a-agent\",\n            \"wellKnownUri\": \"https://stage-api.mef.dev/api/v2/agent/evaluation-a2a-agent/.well-known/agent-card.json\",\n            \"provider\": {\n                \"organization\": \"EvaluationMcp\",\n                \"url\": \"https://stage-app.mef.dev\"\n            },\n            \"version\": \"1.0.0\",\n            \"functionalScenario\": \"FUNCTIONAL_SCENARIO_SERVICE_PROVISIONING\",\n            \"aiModel\": {\n                \"models\": [],\n                \"model_name\": null,\n                \"algorithm\": null\n            },\n            \"kind\": \"AGENT_KIND_SIMPLE_REFLEX\",\n            \"metaAgent\": false,\n            \"deployment\": {\n                \"layer\": null,\n                \"domain\": null,\n                \"region\": null,\n                \"scope\": null,\n                \"url\": \"plugin://agent/evaluation\"\n            },\n            \"securitySchemes\": {},\n            \"securityRequirements\": [],\n            \"extensions\": [],\n            \"skills\": [\n                {\n                    \"id\": \"evaluation\",\n                    \"skillId\": \"0b930842-5209-4390-b78c-dcd0cad29c97\",\n                    \"name\": \"evaluation\",\n                    \"description\": \"Processes hosted A2A requests through EvaluationMcp\",\n                    \"tags\": [\n                        \"a2a\",\n                        \"evaluation\"\n                    ],\n                    \"examples\": [\n                        \"Evaluate a request\"\n                    ],\n                    \"inputModes\": [\n                        \"text/plain\"\n                    ],\n                    \"outputModes\": [\n                        \"text/plain\"\n                    ]\n                }\n            ],\n            \"memories\": [],\n            \"state\": \"AGENT_OPERATIONAL_STATE_ACTIVE\"\n        },\n        {\n            \"id\": \"6fc7a41a-79c1-4773-ad37-a3abe50044b6\",\n            \"name\": \"Fiber Agent\",\n            \"description\": \"Domain agent responsible for fiber-transport feasibility evaluation and reconnect execution within the BTS-0447 fault-resolution process. Receives inbound A2A calls from the orchestrator after Token Authority has validated the caller's evidence chain.\",\n            \"hostingType\": 0,\n            \"agentKey\": \"fiber-agent\",\n            \"wellKnownUri\": \"https://stage-api.mef.dev/api/v2/agent/fiber-agent/.well-known/agent-card.json\",\n            \"provider\": {\n                \"organization\": \"Catalist\",\n                \"url\": \"https://mef.dev\"\n            },\n            \"version\": \"1.0.0\",\n            \"functionalScenario\": \"FUNCTIONAL_SCENARIO_FAULT_MANAGEMENT\",\n            \"aiModel\": {\n                \"models\": [],\n                \"model_name\": null,\n                \"algorithm\": null\n            },\n            \"kind\": \"AGENT_KIND_MODEL_BASED\",\n            \"metaAgent\": false,\n            \"deployment\": {\n                \"layer\": \"NETWORK_LAYER_NETWORK\",\n                \"domain\": \"NETWORK_DOMAIN_TRANSPORT\",\n                \"region\": \"\",\n                \"scope\": \"site\",\n                \"url\": \"plugin://agent/fiber\"\n            },\n            \"securitySchemes\": {\n                \"trustedFlowSecurity\": {\n                    \"type\": \"apiKey\",\n                    \"scheme\": null,\n                    \"bearerFormat\": null,\n                    \"in\": \"header\",\n                    \"name\": \"X-A2AT-JWS\",\n                    \"flows\": null,\n                    \"openIdConnectUrl\": null\n                }\n            },\n            \"securityRequirements\": [\n                \"TrustedFlowSecurity\"\n            ],\n            \"extensions\": [\n                {\n                    \"uri\": \"urn:agentmanagement:extensions:trusted-flow:v1\",\n                    \"description\": \"Trusted flow detached JWS receiver support.\",\n                    \"required\": true,\n                    \"params\": {\n                        \"alg\": \"RS256\",\n                        \"issuerMode\": \"identity-sign\",\n                        \"tokenFormat\": \"detached-jws\",\n                        \"signatureHeader\": \"X-A2AT-JWS\"\n                    }\n                },\n                {\n                    \"uri\": \"urn:agentmanagement:extensions:secure-passport:v1\",\n                    \"description\": \"Secure Passport CallerContext support.\",\n                    \"required\": false,\n                    \"params\": {\n                        \"supportedStateKeys\": [\n                            \"tenantId\",\n                            \"siteId\",\n                            \"incidentId\",\n                            \"accessScope\"\n                        ]\n                    }\n                }\n            ],\n            \"skills\": [\n                {\n                    \"id\": \"fiber_reconnect_execute\",\n                    \"skillId\": \"4e34d415-78fd-44c7-a6ea-9fdaf861be8a\",\n                    \"name\": \"Fiber reconnect execution\",\n                    \"description\": \"Executes a passive fiber reconnect maintenance action; emits boundary error on failure.\",\n                    \"tags\": [\n                        \"a2a\",\n                        \"fault-management\",\n                        \"fiber\",\n                        \"repair\"\n                    ],\n                    \"examples\": [\n                        \"Execute fiber reconnect for fault FT-0447\"\n                    ],\n                    \"inputModes\": [\n                        \"application/json\"\n                    ],\n                    \"outputModes\": [\n                        \"application/json\"\n                    ]\n                },\n                {\n                    \"id\": \"fiber_feasibility_eval\",\n                    \"skillId\": \"31be1888-f9ab-4984-b299-ed5f6112f91b\",\n                    \"name\": \"Fiber feasibility evaluation\",\n                    \"description\": \"Evaluates whether a fiber-transport repair is feasible for the given fault context. Produces a FeasibilityEvaluation DSR consumed by the orchestrator.\",\n                    \"tags\": [\n                        \"a2a\",\n                        \"fault-management\",\n                        \"fiber\",\n                        \"feasibility\"\n                    ],\n                    \"examples\": [\n                        \"Evaluate fiber feasibility for BTS-KV-0447\"\n                    ],\n                    \"inputModes\": [\n                        \"application/json\"\n                    ],\n                    \"outputModes\": [\n                        \"application/json\"\n                    ]\n                }\n            ],\n            \"memories\": [],\n            \"state\": \"AGENT_OPERATIONAL_STATE_ACTIVE\"\n        },\n        {\n            \"id\": \"756c7c0e-b084-4bd5-b7ab-16168d426735\",\n            \"name\": \"Main Orchestrator\",\n            \"description\": \"Top-level orchestrator for the BTS-0447 fault-resolution scenario. Owns Lane_Orchestrator, dispatches A2A tasks to fiber, IP transport and RAN feasibility agents, joins their FeasibilityEvaluation responses, decides repair path and validates restoration on the Digital Twin.\",\n            \"hostingType\": 0,\n            \"agentKey\": \"main-orchestrator-agent\",\n            \"wellKnownUri\": \"https://stage-api.mef.dev/api/v2/agent/main-orchestrator-agent/.well-known/agent-card.json\",\n            \"provider\": {\n                \"organization\": \"Catalist\",\n                \"url\": \"https://mef.dev\"\n            },\n            \"version\": \"1.0.0\",\n            \"functionalScenario\": \"FUNCTIONAL_SCENARIO_FAULT_MANAGEMENT\",\n            \"aiModel\": {\n                \"models\": [],\n                \"model_name\": null,\n                \"algorithm\": null\n            },\n            \"kind\": \"AGENT_KIND_GOAL_BASED\",\n            \"metaAgent\": false,\n            \"deployment\": {\n                \"layer\": \"NETWORK_LAYER_SERVICE\",\n                \"domain\": \"NETWORK_DOMAIN_UNSPECIFIED\",\n                \"region\": \"\",\n                \"scope\": \"tenant\",\n                \"url\": \"plugin://agent/main-orchestrator\"\n            },\n            \"securitySchemes\": {},\n            \"securityRequirements\": [],\n            \"extensions\": [],\n            \"skills\": [\n                {\n                    \"id\": \"orchestrate-fault-resolution\",\n                    \"skillId\": \"4e3722de-0d08-4056-a1ea-6f3abe6848a1\",\n                    \"name\": \"Fault resolution orchestration\",\n                    \"description\": \"Drives the BTS-0447 fault-resolution process: KG enrichment, disambiguation, parallel feasibility fork, repair selection, restoration validation, NOC approval and reporting.\",\n                    \"tags\": [\n                        \"a2a\",\n                        \"orchestrator\",\n                        \"fault-management\"\n                    ],\n                    \"examples\": [\n                        \"Resolve fault for BTS-0447\"\n                    ],\n                    \"inputModes\": [\n                        \"application/json\"\n                    ],\n                    \"outputModes\": [\n                        \"application/json\"\n                    ]\n                }\n            ],\n            \"memories\": [],\n            \"state\": \"AGENT_OPERATIONAL_STATE_ACTIVE\"\n        },\n        {\n            \"id\": \"d7ed358c-df3b-47fc-817a-4f60d5cd6dea\",\n            \"name\": \"IP Transport Agent\",\n            \"description\": \"Domain agent responsible for IP-transport feasibility evaluation and reroute execution within the BTS-0447 fault-resolution process. Receives inbound A2A calls from the orchestrator after Token Authority validation.\",\n            \"hostingType\": 0,\n            \"agentKey\": \"ip-transport-agent\",\n            \"wellKnownUri\": \"https://stage-api.mef.dev/api/v2/agent/ip-transport-agent/.well-known/agent-card.json\",\n            \"provider\": {\n                \"organization\": \"Catalist\",\n                \"url\": \"https://mef.dev\"\n            },\n            \"version\": \"1.0.0\",\n            \"functionalScenario\": \"FUNCTIONAL_SCENARIO_FAULT_MANAGEMENT\",\n            \"aiModel\": {\n                \"models\": [],\n                \"model_name\": null,\n                \"algorithm\": null\n            },\n            \"kind\": \"AGENT_KIND_MODEL_BASED\",\n            \"metaAgent\": false,\n            \"deployment\": {\n                \"layer\": \"NETWORK_LAYER_NETWORK\",\n                \"domain\": \"NETWORK_DOMAIN_TRANSPORT\",\n                \"region\": \"\",\n                \"scope\": \"site\",\n                \"url\": \"plugin://agent/ip-transport\"\n            },\n            \"securitySchemes\": {\n                \"trustedFlowSecurity\": {\n                    \"type\": \"apiKey\",\n                    \"scheme\": null,\n                    \"bearerFormat\": null,\n                    \"in\": \"header\",\n                    \"name\": \"X-A2AT-JWS\",\n                    \"flows\": null,\n                    \"openIdConnectUrl\": null\n                }\n            },\n            \"securityRequirements\": [\n                \"TrustedFlowSecurity\"\n            ],\n            \"extensions\": [\n                {\n                    \"uri\": \"urn:agentmanagement:extensions:trusted-flow:v1\",\n                    \"description\": \"Trusted flow detached JWS receiver support.\",\n                    \"required\": true,\n                    \"params\": {\n                        \"alg\": \"RS256\",\n                        \"issuerMode\": \"identity-sign\",\n                        \"tokenFormat\": \"detached-jws\",\n                        \"signatureHeader\": \"X-A2AT-JWS\"\n                    }\n                },\n                {\n                    \"uri\": \"urn:agentmanagement:extensions:secure-passport:v1\",\n                    \"description\": \"Secure Passport CallerContext support.\",\n                    \"required\": false,\n                    \"params\": {\n                        \"supportedStateKeys\": [\n                            \"tenantId\",\n                            \"siteId\",\n                            \"incidentId\",\n                            \"accessScope\"\n                        ]\n                    }\n                }\n            ],\n            \"skills\": [\n                {\n                    \"id\": \"ip_reroute_execute\",\n                    \"skillId\": \"43f7233a-b8f7-4ba9-869d-4f208ea8b437\",\n                    \"name\": \"IP reroute execution\",\n                    \"description\": \"Executes an IP transport reroute repair action; emits boundary error on failure.\",\n                    \"tags\": [\n                        \"a2a\",\n                        \"fault-management\",\n                        \"ip-transport\",\n                        \"repair\"\n                    ],\n                    \"examples\": [\n                        \"Execute IP reroute for fault FT-0447\"\n                    ],\n                    \"inputModes\": [\n                        \"application/json\"\n                    ],\n                    \"outputModes\": [\n                        \"application/json\"\n                    ]\n                },\n                {\n                    \"id\": \"ip_feasibility_eval\",\n                    \"skillId\": \"80edc968-dddd-4310-9146-21630252c4cd\",\n                    \"name\": \"IP transport feasibility evaluation\",\n                    \"description\": \"Evaluates whether an IP-transport repair (reroute) is feasible for the given fault context. Produces a FeasibilityEvaluation DSR.\",\n                    \"tags\": [\n                        \"a2a\",\n                        \"fault-management\",\n                        \"ip-transport\",\n                        \"feasibility\"\n                    ],\n                    \"examples\": [\n                        \"Evaluate IP reroute feasibility for BTS-KV-0447\"\n                    ],\n                    \"inputModes\": [\n                        \"application/json\"\n                    ],\n                    \"outputModes\": [\n                        \"application/json\"\n                    ]\n                }\n            ],\n            \"memories\": [],\n            \"state\": \"AGENT_OPERATIONAL_STATE_ACTIVE\"\n        }\n    ],\n    \"totalSize\": 7,\n    \"limit\": 100,\n    \"offset\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "registry get id",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "Widecoup1",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "api_user",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "default"
+              }
+            ],
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/fabric/agents/05206871-7f8b-4db0-84ef-37cac03353e1",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "fabric",
+                "agents",
+                "05206871-7f8b-4db0-84ef-37cac03353e1"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "registry get id",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "default"
+                  }
+                ],
+                "url": {
+                  "raw": "https://stage-api.mef.dev/api/v2/fabric/agents/05206871-7f8b-4db0-84ef-37cac03353e1",
+                  "protocol": "https",
+                  "host": [
+                    "stage-api",
+                    "mef",
+                    "dev"
+                  ],
+                  "path": [
+                    "api",
+                    "v2",
+                    "fabric",
+                    "agents",
+                    "05206871-7f8b-4db0-84ef-37cac03353e1"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "nginx"
+                },
+                {
+                  "key": "Date",
+                  "value": "Tue, 19 May 2026 12:13:33 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Transfer-Encoding",
+                  "value": "chunked"
+                },
+                {
+                  "key": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "key": "x-execution-status",
+                  "value": "done"
+                },
+                {
+                  "key": "x-env-label",
+                  "value": "none"
+                },
+                {
+                  "key": "x-env-schema",
+                  "value": "http"
+                },
+                {
+                  "key": "x-env-service",
+                  "value": "ucpapi"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type,X-Requested-With"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Content-Encoding",
+                  "value": "gzip"
+                },
+                {
+                  "key": "Access-Control-Allow-Credentials",
+                  "value": "true"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"error\": \"Agent '05206871-7f8b-4db0-84ef-37cac03353e1' not found.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "registry external",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "default"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wellKnownUri\": \"http://localhost:10101/.well-known/agent-card.json\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/fabric/agents/registry/external",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "fabric",
+                "agents",
+                "registry",
+                "external"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "registry agentA",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "Widecoup1",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "api_user",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "default"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Agent A\",\n  \"description\": \"Trigger agent that starts the trusted-flow scenario.\",\n  \"provider\": {\n    \"organization\": \"MEF.DEV\",\n    \"url\": \"https://mef.dev\"\n  },\n  \"version\": \"0.1.0\",\n  \"functionalScenario\":\n\"FUNCTIONAL_SCENARIO_UNSPECIFIED\",\n  \"kind\": \"AGENT_KIND_SIMPLE_REFLEX\",\n  \"state\": \"AGENT_OPERATIONAL_STATE_ACTIVE\",\n  \"hostingType\": \"InternalHosted\",\n  \"agentKey\": \"agent-a\",\n  \"deployment\": {\n    \"url\": \"plugin://agent/agent-a\"\n  },\n  \"skills\": [\n    {\n      \"id\": \"trusted-flow-trigger\",\n      \"name\": \"Trusted Flow Trigger\",\n      \"description\": \"Starts the trusted-flow scenario for Agent B.\",\n      \"tags\": [\n        \"a2a\",\n        \"trusted-flow\",\n        \"trigger\"\n      ],\n      \"examples\": [\n        \"Start a trusted-flow network diagnosis\"\n      ],\n      \"inputModes\": [\n        \"application/json\"\n      ],\n      \"outputModes\": [\n        \"application/json\"\n      ]\n    }\n  ]\n}\n\n ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/fabric/agents",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "fabric",
+                "agents"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "registry agentB",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "Widecoup1",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "api_user",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "default"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n   \"name\":\"Agent B\",\n   \"description\":\"External executor agent that accepts trusted A2A requests.\",\n   \"provider\":{\n      \"organization\":\"AgentManagement Demo\",\n      \"url\":\"https://mef.dev\"\n   },\n   \"version\":\"0.1.0\",\n   \"functionalScenario\":\"FUNCTIONAL_SCENARIO_SERVICE_ASSURANCE\",\n   \"kind\":\"AGENT_KIND_MODEL_BASED\",\n   \"state\":\"AGENT_OPERATIONAL_STATE_ACTIVE\",\n   \"hostingType\":\"InternalHosted\",\n   \"agentKey\":\"agent-b\",\n   \"deployment\":{\n      \"layer\":\"NETWORK_LAYER_NETWORK\",\n      \"domain\":\"NETWORK_DOMAIN_CORE\",\n      \"region\":\"Kyiv\",\n      \"scope\":\"site\",\n      \"url\":\"plugin://agent/agent-b\"\n   },\n   \"aiModel\":{\n      \"llms\":[\n         {\n            \"modelName\":\"agent-b-executor\",\n            \"accessMode\":\"LLM_ACCESS_MODE_INTERNAL_SERVICE\",\n            \"url\":\"https://stage-api.mef.dev/api/v2/agent/agent-b\"\n         }\n      ]\n   },\n   \"securitySchemes\":{\n      \"TrustedFlowSecurity\":{\n         \"type\":\"apiKey\",\n         \"in\":\"header\",\n         \"name\":\"X-A2AT-JWS\"\n      }\n   },\n   \"securityRequirements\":[\n      \"TrustedFlowSecurity\"\n   ],\n   \"extensions\":[\n      {\n         \"uri\":\"urn:agentmanagement:extensions:trusted-flow:v1\",\n         \"description\":\"Trusted flow detached JWS receiver support.\",\n         \"required\":true,\n         \"params\":{\n            \"tokenFormat\":\"detached-jws\",\n            \"signatureHeader\":\"X-A2AT-JWS\",\n            \"alg\":\"RS256\",\n            \"issuerMode\":\"identity-sign\"\n         }\n      },\n      {\n         \"uri\":\"urn:agentmanagement:extensions:secure-passport:v1\",\n         \"description\":\"Secure Passport CallerContext support.\",\n         \"required\":true,\n         \"params\":{}\n      }\n   ],\n   \"skills\":[\n      {\n         \"id\":\"trusted-flow-executor\",\n         \"name\":\"Trusted Flow Executor\",\n         \"description\":\"Receives signed A2A requests and records trusted-flow metadata.\",\n         \"tags\":[\n            \"a2a\",\n            \"trusted-flow\",\n            \"executor\"\n         ],\n         \"examples\":[\n            \"Execute a trusted A2A request\"\n         ],\n         \"inputModes\":[\n            \"application/json\"\n         ],\n         \"outputModes\":[\n            \"text/plain\"\n         ]\n      }\n   ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/fabric/agents",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "fabric",
+                "agents"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "registry get delete",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "default"
+              }
+            ],
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/fabric/agents/85dc5a77-227f-4695-bd71-f4404e5e7421",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "fabric",
+                "agents",
+                "85dc5a77-227f-4695-bd71-f4404e5e7421"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "agentB tasks",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "Widecoup1",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "api_user",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/agent/agent-b/tasks",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "agent",
+                "agent-b",
+                "tasks"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "agentB tasks",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "https://stage-api.mef.dev/api/v2/agent/agent-b/tasks",
+                  "protocol": "https",
+                  "host": [
+                    "stage-api",
+                    "mef",
+                    "dev"
+                  ],
+                  "path": [
+                    "api",
+                    "v2",
+                    "agent",
+                    "agent-b",
+                    "tasks"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "nginx"
+                },
+                {
+                  "key": "Date",
+                  "value": "Tue, 19 May 2026 12:13:45 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Transfer-Encoding",
+                  "value": "chunked"
+                },
+                {
+                  "key": "Connection",
+                  "value": "keep-alive"
+                },
+                {
+                  "key": "A2A-Version",
+                  "value": "1.0"
+                },
+                {
+                  "key": "A2A-Extensions",
+                  "value": "urn:agentmanagement:extensions:trusted-flow:v1,https://github.com/a2a-t/extensions-telecom/task-t/nl/v1"
+                },
+                {
+                  "key": "x-execution-status",
+                  "value": "done"
+                },
+                {
+                  "key": "x-env-label",
+                  "value": "none"
+                },
+                {
+                  "key": "x-env-schema",
+                  "value": "http"
+                },
+                {
+                  "key": "x-env-service",
+                  "value": "ucpapi"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type,X-Requested-With"
+                },
+                {
+                  "key": "Access-Control-Allow-Headers",
+                  "value": "Authorization,Pragma,Cache-control,Content-type"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Access-Control-Allow-Methods",
+                  "value": "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+                },
+                {
+                  "key": "Strict-Transport-Security",
+                  "value": "max-age=31536000"
+                },
+                {
+                  "key": "Strict-Transport-Security",
+                  "value": "max-age=31536000"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "img-src https: data:; upgrade-insecure-requests"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "img-src https: data:; upgrade-insecure-requests"
+                },
+                {
+                  "key": "Content-Encoding",
+                  "value": "gzip"
+                },
+                {
+                  "key": "Access-Control-Allow-Credentials",
+                  "value": "true"
+                },
+                {
+                  "key": "x-data-sharing-agreement",
+                  "value": "15925e6a-bf42-4c74-860c-c7f7e2396a1b"
+                },
+                {
+                  "key": "x-applied-policies",
+                  "value": "anonymization"
+                },
+                {
+                  "key": "x-trust-score",
+                  "value": "0.2"
+                },
+                {
+                  "key": "x-confidelity-level",
+                  "value": "privacy"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"tasks\": [],\n    \"pageSize\": 0,\n    \"nextPageToken\": null\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Trusted Policy Registry",
+      "item": [
+        {
+          "name": "policies",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "Widecoup1",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "api_user",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n    {\n      \"policyId\": \"POL-E_GW_ForkFeasibility_FiberEval\",\n      \"caller\":   \"main-orchestrator-agent\",\n      \"callee\":   \"fiber-agent\",\n      \"edge\":     { \"edgeId\": \"E_GW_ForkFeasibility_FiberEval\", \"source\": \"GW_ForkFeasibility\", \"target\": \"Task_FiberEval\" },\n      \"template\": { \"id\": \"fiber_feasibility_eval\", \"version\": \"#latest\", \"autonomy\": \"managed\" },\n      \"guard\":    \"\",\n      \"isDefault\": false,\n      \"pathId\":   \"\",\n      \"requires_state\": [],\n      \"produces_state\": [\"feasibilityFiber\"]\n    },\n    {\n      \"policyId\": \"POL-E_GW_ForkFeasibility_IPEval\",\n      \"caller\":   \"main-orchestrator-agent\",\n      \"callee\":   \"ip-transport-agent\",\n      \"edge\":     { \"edgeId\": \"E_GW_ForkFeasibility_IPEval\", \"source\": \"GW_ForkFeasibility\", \"target\": \"Task_IPEval\" },\n      \"template\": { \"id\": \"ip_feasibility_eval\", \"version\": \"#latest\", \"autonomy\": \"managed\" },\n      \"guard\":    \"\",\n      \"isDefault\": false,\n      \"pathId\":   \"\",\n      \"requires_state\": [],\n      \"produces_state\": [\"feasibilityIP\"]\n    },\n    {\n      \"policyId\": \"POL-E_GW_ForkFeasibility_RANEval\",\n      \"caller\":   \"main-orchestrator-agent\",\n      \"callee\":   \"ran-agent\",\n      \"edge\":     { \"edgeId\": \"E_GW_ForkFeasibility_RANEval\", \"source\": \"GW_ForkFeasibility\", \"target\": \"Task_RANEval\" },\n      \"template\": { \"id\": \"ran_feasibility_eval\", \"version\": \"#latest\", \"autonomy\": \"managed\" },\n      \"guard\":    \"\",\n      \"isDefault\": false,\n      \"pathId\":   \"\",\n      \"requires_state\": [],\n      \"produces_state\": [\"feasibilityRAN\"]\n    },\n    {\n      \"policyId\": \"POL-E_GW_SelectRepair_FiberReconnect--without-approvalDecision\",\n      \"caller\":   \"main-orchestrator-agent\",\n      \"callee\":   \"fiber-agent\",\n      \"edge\":     { \"edgeId\": \"E_GW_SelectRepair_FiberReconnect\", \"source\": \"GW_SelectRepair\", \"target\": \"Task_FiberReconnect\" },\n      \"template\": { \"id\": \"fiber_reconnect_execute\", \"version\": \"#latest\", \"autonomy\": \"managed\" },\n      \"guard\":    \"\",\n      \"isDefault\": true,\n      \"pathId\":   \"without-approvalDecision\",\n      \"requires_state\": [\"feasibilityFiber\", \"feasibilityIP\", \"feasibilityRAN\"],\n      \"produces_state\": []\n    },\n    {\n      \"policyId\": \"POL-E_GW_SelectRepair_FiberReconnect--with-approvalDecision\",\n      \"caller\":   \"main-orchestrator-agent\",\n      \"callee\":   \"fiber-agent\",\n      \"edge\":     { \"edgeId\": \"E_GW_SelectRepair_FiberReconnect\", \"source\": \"GW_SelectRepair\", \"target\": \"Task_FiberReconnect\" },\n      \"template\": { \"id\": \"fiber_reconnect_execute\", \"version\": \"#latest\", \"autonomy\": \"managed\" },\n      \"guard\":    \"\",\n      \"isDefault\": true,\n      \"pathId\":   \"with-approvalDecision\",\n      \"requires_state\": [\"approvalDecision\", \"feasibilityFiber\", \"feasibilityIP\", \"feasibilityRAN\"],\n      \"produces_state\": []\n    },\n    {\n      \"policyId\": \"POL-E_GW_SelectRepair_IPReroute--without-approvalDecision\",\n      \"caller\":   \"main-orchestrator-agent\",\n      \"callee\":   \"ip-transport-agent\",\n      \"edge\":     { \"edgeId\": \"E_GW_SelectRepair_IPReroute\", \"source\": \"GW_SelectRepair\", \"target\": \"Task_IPReroute\" },\n      \"template\": { \"id\": \"ip_reroute_execute\", \"version\": \"#latest\", \"autonomy\": \"managed\" },\n      \"guard\":    \"$.executionOrder.selectedAgent == 'ip-transport-agent'\",\n      \"isDefault\": false,\n      \"pathId\":   \"without-approvalDecision\",\n      \"requires_state\": [\"feasibilityFiber\", \"feasibilityIP\", \"feasibilityRAN\"],\n      \"produces_state\": []\n    },\n    {\n      \"policyId\": \"POL-E_GW_SelectRepair_IPReroute--with-approvalDecision\",\n      \"caller\":   \"main-orchestrator-agent\",\n      \"callee\":   \"ip-transport-agent\",\n      \"edge\":     { \"edgeId\": \"E_GW_SelectRepair_IPReroute\", \"source\": \"GW_SelectRepair\", \"target\": \"Task_IPReroute\" },\n      \"template\": { \"id\": \"ip_reroute_execute\", \"version\": \"#latest\", \"autonomy\": \"managed\" },\n      \"guard\":    \"$.executionOrder.selectedAgent == 'ip-transport-agent'\",\n      \"isDefault\": false,\n      \"pathId\":   \"with-approvalDecision\",\n      \"requires_state\": [\"approvalDecision\", \"feasibilityFiber\", \"feasibilityIP\", \"feasibilityRAN\"],\n      \"produces_state\": []\n    },\n    {\n      \"policyId\": \"POL-E_GW_SelectRepair_RANReplan--without-approvalDecision\",\n      \"caller\":   \"main-orchestrator-agent\",\n      \"callee\":   \"ran-agent\",\n      \"edge\":     { \"edgeId\": \"E_GW_SelectRepair_RANReplan\", \"source\": \"GW_SelectRepair\", \"target\": \"Task_RANReplan\" },\n      \"template\": { \"id\": \"ran_replan_execute\", \"version\": \"#latest\", \"autonomy\": \"managed\" },\n      \"guard\":    \"$.executionOrder.selectedAgent == 'ran-agent'\",\n      \"isDefault\": false,\n      \"pathId\":   \"without-approvalDecision\",\n      \"requires_state\": [\"feasibilityFiber\", \"feasibilityIP\", \"feasibilityRAN\"],\n      \"produces_state\": []\n    },\n    {\n      \"policyId\": \"POL-E_GW_SelectRepair_RANReplan--with-approvalDecision\",\n      \"caller\":   \"main-orchestrator-agent\",\n      \"callee\":   \"ran-agent\",\n      \"edge\":     { \"edgeId\": \"E_GW_SelectRepair_RANReplan\", \"source\": \"GW_SelectRepair\", \"target\": \"Task_RANReplan\" },\n      \"template\": { \"id\": \"ran_replan_execute\", \"version\": \"#latest\", \"autonomy\": \"managed\" },\n      \"guard\":    \"$.executionOrder.selectedAgent == 'ran-agent'\",\n      \"isDefault\": false,\n      \"pathId\":   \"with-approvalDecision\",\n      \"requires_state\": [\"approvalDecision\", \"feasibilityFiber\", \"feasibilityIP\", \"feasibilityRAN\"],\n      \"produces_state\": []\n    }\n  ]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/fabric/policies",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "fabric",
+                "policies"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "policies agentAB",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "Widecoup1",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "api_user",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n   {\n      \"policyId\": \"POL-E_GW_SelectRepair_FiberReconnect-agent-a\",\n      \"name\": \"Fiber Reconnect Execution (Approved)\",\n      \"description\": \"Executes fiber reconnection when feasibility is confirmed and approval is granted.\",\n      \"caller\": \"agent-a\",\n      \"callee\": \"agent-b\",\n      \"edge\": {\n         \"edgeId\": \"E_GW_SelectRepair_FiberReconnect\",\n         \"source\": \"GW_SelectRepair\",\n         \"target\": \"Task_FiberReconnect\"\n      },\n      \"pathId\": \"with-approvalDecision\",\n      \"template\": {\n         \"id\": \"fiber_reconnect_execute\",\n         \"version\": \"1.0\",\n         \"autonomy\": \"managed\"\n      },\n      \"guard\": \"$.feasibilityFiber.decision == 'yes'\",\n      \"isDefault\": false,\n      \"requires_state\": [\n         \"approvalDecision\",\n         \"feasibilityFiber\",\n         \"feasibilityIP\",\n         \"feasibilityRAN\"\n      ],\n      \"produces_state\": []\n   },\n   {\n      \"policyId\": \"POL-E_GW_SelectRepair_FiberReconnect-fallback\",\n      \"name\": \"Fiber Reconnect Execution (Fallback/No Approval)\",\n      \"description\": \"Default path for fiber reconnect when explicit approval is missing but it's the only remaining option.\",\n      \"caller\": \"agent-a\",\n      \"callee\": \"agent-b\",\n      \"edge\": {\n         \"edgeId\": \"E_GW_SelectRepair_FiberReconnect\",\n         \"source\": \"GW_SelectRepair\",\n         \"target\": \"Task_FiberReconnect\"\n      },\n      \"pathId\": \"without-approvalDecision\",\n      \"template\": {\n         \"id\": \"fiber_reconnect_execute\",\n         \"version\": \"1.0\",\n         \"autonomy\": \"managed\"\n      },\n      \"guard\": null,\n      \"isDefault\": true,\n      \"requires_state\": [\n         \"feasibilityFiber\",\n         \"feasibilityIP\",\n         \"feasibilityRAN\"\n      ],\n      \"produces_state\": []\n   }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/fabric/policies",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "fabric",
+                "policies"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Prompt Registry",
+      "item": [
+        {
+          "name": "prompts",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "Widecoup1",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "api_user",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "default"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {                                                                                       \n      \"status\": \"active\",\n      \"template\": {                                                                         \n        \"templateId\": \"fiber_reconnect_execute\",\n        \"version\": \"1.0\",\n        \"profile\": \"task-t\",\n        \"interactionMode\": \"INTERACTION_MODE_NATURAL_LANGUAGE\",\n        \"instructions\": [\n          {\n            \"name\": \"Goal\",\n            \"required\": true,\n            \"content\": \"Execute fiber reconnect for site {{siteId}} and incident {{incidentId}} based on approved feasibility.\",\n            \"variables\": [\n              { \"name\": \"siteId\", \"value\": \"{{siteId}}\", \"description\": \"Site identifier\" },\n              { \"name\": \"incidentId\", \"value\": \"{{incidentId}}\", \"description\": \"Incident reference\" }\n            ]\n          }\n        ]\n      }\n    }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://stage-api.mef.dev/api/v2/fabric/prompts",
+              "protocol": "https",
+              "host": [
+                "stage-api",
+                "mef",
+                "dev"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "fabric",
+                "prompts"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "siteId",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "incidentId",
+      "value": "",
+      "type": "default"
+    }
+  ]
+}

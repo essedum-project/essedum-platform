@@ -1,0 +1,45 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/InformationNegotiation",
+    "definitions": {
+        "InformationNegotiation": {
+            "properties": {
+                "informationSupplementRequest": {
+                    "type": "string",
+                    "description": "The executor's request for additional data."
+                },
+                "requiredInformationItems": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Optional. Specific information items needed."
+                },
+                "outputFormatSpecification": {
+                    "type": "string",
+                    "description": "Optional. Expected format for the requested information."
+                },
+                "dataReturnConfirmation": {
+                    "type": "string",
+                    "description": "Optional. Requester's confirmation that data can be provided."
+                },
+                "dataRequestRejection": {
+                    "type": "string",
+                    "description": "Optional. Requester's indication that data cannot be provided."
+                },
+                "reasonForRejection": {
+                    "type": "string",
+                    "description": "Optional. Explanation for why data cannot be provided."
+                },
+                "alternativeSolutionProposal": {
+                    "type": "string",
+                    "description": "Optional. Alternative approach when requested data is unavailable."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Information Negotiation",
+            "description": "Information negotiation: supplementary data exchange during execution. Used when the executor needs additional data from the requester to proceed."
+        }
+    }
+}

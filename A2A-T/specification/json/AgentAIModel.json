@@ -1,0 +1,94 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/AgentAIModel",
+    "definitions": {
+        "AgentAIModel": {
+            "properties": {
+                "llms": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.LLMLocator"
+                    },
+                    "type": "array",
+                    "description": "LLM configurations."
+                },
+                "mlModels": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.MLModel"
+                    },
+                    "type": "array",
+                    "description": "ML model configurations."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Agent AI Model",
+            "description": "AI model configuration (LLM and/or ML)."
+        },
+        "a2a.ext.telecom.v1.LLMLocator": {
+            "properties": {
+                "modelName": {
+                    "type": "string",
+                    "description": "Model name/identifier (e.g., \"ollama/qwen3:32b\")."
+                },
+                "accessMode": {
+                    "enum": [
+                        "LLM_ACCESS_MODE_UNSPECIFIED",
+                        0,
+                        "LLM_ACCESS_MODE_DIRECT",
+                        1,
+                        "LLM_ACCESS_MODE_INTERNAL_SERVICE",
+                        2,
+                        "LLM_ACCESS_MODE_EXTERNAL_SERVICE",
+                        3
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "LLM Access Mode",
+                    "description": "Access mode for LLM endpoints."
+                },
+                "url": {
+                    "type": "string",
+                    "description": "URL of the LLM endpoint."
+                },
+                "apiKeyRef": {
+                    "type": "string",
+                    "description": "Optional. API key reference (not the key itself)."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "LLM Locator",
+            "description": "LLM endpoint and access configuration."
+        },
+        "a2a.ext.telecom.v1.MLModel": {
+            "properties": {
+                "modelName": {
+                    "type": "string",
+                    "description": "Model name."
+                },
+                "framework": {
+                    "type": "string",
+                    "description": "ML framework (e.g., \"TensorFlow\", \"PyTorch\")."
+                },
+                "version": {
+                    "type": "string",
+                    "description": "Model version."
+                },
+                "url": {
+                    "type": "string",
+                    "description": "Optional. Model endpoint URL."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "ML Model",
+            "description": "Machine learning model configuration."
+        }
+    }
+}

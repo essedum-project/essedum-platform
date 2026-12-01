@@ -1,0 +1,30 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/Rule",
+    "definitions": {
+        "Rule": {
+            "properties": {
+                "ruleId": {
+                    "type": "string",
+                    "description": "Rule identifier."
+                },
+                "condition": {
+                    "type": "string",
+                    "description": "Condition expression."
+                },
+                "action": {
+                    "type": "string",
+                    "description": "Action to take when condition is met."
+                },
+                "priority": {
+                    "type": "integer",
+                    "description": "Priority for conflict resolution."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Rule",
+            "description": "A condition-action rule for simple reflex agents."
+        }
+    }
+}

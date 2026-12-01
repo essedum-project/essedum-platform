@@ -1,0 +1,56 @@
+name: "negotiation_information"
+version: "1.0"
+profile: "negotiation-t"
+interaction_mode: "NL"
+
+instructions:
+  - name: "Negotiation Type"
+    required: true
+    content: >-
+      This is an INFORMATION negotiation for supplementary data exchange.
+      The executor needs additional data from the requester to proceed
+      with task execution.
+    variables: []
+
+  - name: "Information Request"
+    required: true
+    content: >-
+      {{Information Supplement Request}}
+    variables:
+      - name: "Information Supplement Request"
+        description: "The executor's request for additional data"
+        required: true
+
+  - name: "Required Items"
+    required: false
+    content: >-
+      Specific information items needed: {{Required Information Items}}.
+      Format specification: {{Output Format Specification}}.
+    variables:
+      - name: "Required Information Items"
+        description: "List of specific information items needed"
+        required: false
+      - name: "Output Format Specification"
+        description: "Expected format for the requested information"
+        required: false
+
+  - name: "Response"
+    required: false
+    content: >-
+      Data confirmation: {{Data Return Confirmation}}.
+      Data rejection: {{Data Request Rejection}}.
+      Rejection reason: {{Reason For Rejection}}.
+      Alternative proposal: {{Alternative Solution Proposal}}.
+    variables:
+      - name: "Data Return Confirmation"
+        description: "Requester's confirmation that data can be provided"
+        required: false
+      - name: "Data Request Rejection"
+        description: "Requester's indication that data cannot be provided"
+        required: false
+      - name: "Reason For Rejection"
+        description: "Explanation for why data cannot be provided"
+        required: false
+      - name: "Alternative Solution Proposal"
+        description: "Alternative approach when requested data is unavailable"
+        required: false

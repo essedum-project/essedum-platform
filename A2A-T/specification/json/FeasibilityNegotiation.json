@@ -1,0 +1,30 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/FeasibilityNegotiation",
+    "definitions": {
+        "FeasibilityNegotiation": {
+            "properties": {
+                "feasibilityConfirmation": {
+                    "type": "string",
+                    "description": "The requester's request for feasibility assessment."
+                },
+                "taskInformation": {
+                    "type": "string",
+                    "description": "Description of the task requirements."
+                },
+                "constraints": {
+                    "type": "string",
+                    "description": "Desired execution constraints (timing, resources, etc.)."
+                },
+                "outputFormat": {
+                    "type": "string",
+                    "description": "Expected response format (feasible/not, alternatives, additional resources)."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Feasibility Negotiation",
+            "description": "Feasibility negotiation: assessing whether a task can be executed. Used when the requester wants to verify the executor's capability."
+        }
+    }
+}

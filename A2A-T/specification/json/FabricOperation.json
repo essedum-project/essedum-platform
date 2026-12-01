@@ -1,0 +1,283 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/FabricOperation",
+    "definitions": {
+        "FabricOperation": {
+            "properties": {
+                "operationType": {
+                    "enum": [
+                        "FABRIC_OPERATION_TYPE_UNSPECIFIED",
+                        0,
+                        "FABRIC_OPERATION_TYPE_REGISTER",
+                        1,
+                        "FABRIC_OPERATION_TYPE_UPDATE",
+                        2,
+                        "FABRIC_OPERATION_TYPE_DEREGISTER",
+                        3,
+                        "FABRIC_OPERATION_TYPE_DISCOVER",
+                        4,
+                        "FABRIC_OPERATION_TYPE_STATUS_QUERY",
+                        5
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Fabric Operation Type",
+                    "description": "Types of Fabric operations."
+                },
+                "agentRegistration": {
+                    "$ref": "#/definitions/a2a.ext.telecom.v1.AgentRegistration",
+                    "additionalProperties": true,
+                    "description": "Agent registration data."
+                },
+                "agentDiscoveryFilter": {
+                    "$ref": "#/definitions/a2a.ext.telecom.v1.AgentDiscoveryFilter",
+                    "additionalProperties": true,
+                    "description": "Agent discovery filter."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "=============================================================================\n Fabric Operation Messages (#46)\n =============================================================================",
+            "description": "============================================================================= Fabric Operation Messages (#46) =============================================================================  Envelope for registry and catalog operations via A2A metadata."
+        },
+        "a2a.ext.telecom.v1.AgentDiscoveryFilter": {
+            "properties": {
+                "domain": {
+                    "enum": [
+                        "NETWORK_DOMAIN_UNSPECIFIED",
+                        0,
+                        "NETWORK_DOMAIN_RAN",
+                        1,
+                        "NETWORK_DOMAIN_TRANSPORT",
+                        2,
+                        "NETWORK_DOMAIN_CORE",
+                        3,
+                        "NETWORK_DOMAIN_IP",
+                        4
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Network Domain",
+                    "description": "Network domain types for cross-domain operations."
+                },
+                "layer": {
+                    "enum": [
+                        "NETWORK_LAYER_UNSPECIFIED",
+                        0,
+                        "NETWORK_LAYER_BUSINESS",
+                        1,
+                        "NETWORK_LAYER_SERVICE",
+                        2,
+                        "NETWORK_LAYER_NETWORK",
+                        3
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Network Layer",
+                    "description": "Network layer in the telecom architecture hierarchy."
+                },
+                "agentKind": {
+                    "enum": [
+                        "AGENT_KIND_UNSPECIFIED",
+                        0,
+                        "AGENT_KIND_SIMPLE_REFLEX",
+                        1,
+                        "AGENT_KIND_MODEL_BASED",
+                        2,
+                        "AGENT_KIND_GOAL_BASED",
+                        3,
+                        "AGENT_KIND_UTILITY_BASED",
+                        4,
+                        "AGENT_KIND_COPILOT",
+                        5
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "=============================================================================\n Fabric-T Enumerations\n =============================================================================",
+                    "description": "============================================================================= Fabric-T Enumerations =============================================================================  Agent kind classification based on AI agent taxonomy."
+                },
+                "functionalScenario": {
+                    "enum": [
+                        "FUNCTIONAL_SCENARIO_UNSPECIFIED",
+                        0,
+                        "FUNCTIONAL_SCENARIO_SERVICE_MARKETING",
+                        1,
+                        "FUNCTIONAL_SCENARIO_SERVICE_PROVISIONING",
+                        2,
+                        "FUNCTIONAL_SCENARIO_SERVICE_ASSURANCE",
+                        3,
+                        "FUNCTIONAL_SCENARIO_COMPLAINT_HANDLING",
+                        4,
+                        "FUNCTIONAL_SCENARIO_NETWORK_PLANNING",
+                        5,
+                        "FUNCTIONAL_SCENARIO_NETWORK_DEPLOYMENT",
+                        6,
+                        "FUNCTIONAL_SCENARIO_FAULT_MANAGEMENT",
+                        7,
+                        "FUNCTIONAL_SCENARIO_NETWORK_CHANGE",
+                        8,
+                        "FUNCTIONAL_SCENARIO_QUALITY_OPTIMIZATION",
+                        9,
+                        "FUNCTIONAL_SCENARIO_ENERGY_EFFICIENCY",
+                        10,
+                        "FUNCTIONAL_SCENARIO_RESOURCE_MANAGEMENT",
+                        11
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Functional Scenario",
+                    "description": "Functional scenario categories aligned with telecom operations."
+                },
+                "capabilityTags": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Filter by capability tags."
+                },
+                "query": {
+                    "type": "string",
+                    "description": "Free-text search query."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Agent Discovery Filter",
+            "description": "Filter criteria for agent discovery."
+        },
+        "a2a.ext.telecom.v1.AgentRegistration": {
+            "properties": {
+                "agentId": {
+                    "type": "string",
+                    "description": "Agent identifier (assigned by Fabric on registration)."
+                },
+                "agentCardUrl": {
+                    "type": "string",
+                    "description": "URL of the agent's Agent Card."
+                },
+                "requestedTopics": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Requested broker topics."
+                },
+                "registeredAt": {
+                    "type": "string",
+                    "description": "Registration timestamp.",
+                    "format": "date-time"
+                },
+                "fabricConfig": {
+                    "$ref": "#/definitions/a2a.ext.telecom.v1.FabricConfig",
+                    "additionalProperties": true,
+                    "description": "Fabric configuration returned on successful registration."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Agent Registration",
+            "description": "Registration request/response data."
+        },
+        "a2a.ext.telecom.v1.BrokerTopic": {
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "description": "Topic label/path (e.g., \"fabric.agent\")."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Human-readable topic name."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Topic description."
+                },
+                "isRequired": {
+                    "type": "boolean",
+                    "description": "Whether subscription is required."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Broker Topic",
+            "description": "Broker topic definition."
+        },
+        "a2a.ext.telecom.v1.FabricConfig": {
+            "properties": {
+                "brokerHost": {
+                    "type": "string",
+                    "description": "Broker host."
+                },
+                "brokerPort": {
+                    "type": "integer",
+                    "description": "Broker port."
+                },
+                "brokerProtocol": {
+                    "enum": [
+                        "BROKER_PROTOCOL_UNSPECIFIED",
+                        0,
+                        "BROKER_PROTOCOL_KAFKA",
+                        1,
+                        "BROKER_PROTOCOL_MQTT",
+                        2
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Broker Protocol",
+                    "description": "Protocol for broker communication."
+                },
+                "brokerTopics": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.BrokerTopic"
+                    },
+                    "type": "array",
+                    "description": "Assigned broker topics."
+                },
+                "fabricId": {
+                    "type": "string",
+                    "description": "Fabric identifier."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Fabric Config",
+            "description": "Broker configuration returned upon successful registration."
+        }
+    }
+}

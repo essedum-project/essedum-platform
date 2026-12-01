@@ -1,0 +1,118 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/TelecomEvent",
+    "definitions": {
+        "TelecomEvent": {
+            "properties": {
+                "eventId": {
+                    "type": "string",
+                    "description": "Unique identifier for this event."
+                },
+                "subject": {
+                    "enum": [
+                        "TELECOM_EVENT_SUBJECT_UNSPECIFIED",
+                        0,
+                        "TELECOM_EVENT_SUBJECT_INCIDENT",
+                        1,
+                        "TELECOM_EVENT_SUBJECT_ENERGY_EFFICIENCY",
+                        2,
+                        "TELECOM_EVENT_SUBJECT_PERFORMANCE",
+                        3,
+                        "TELECOM_EVENT_SUBJECT_SECURITY",
+                        4,
+                        "TELECOM_EVENT_SUBJECT_CONFIGURATION",
+                        5
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "=============================================================================\n Extension Profile 2: Event-T (Event Subscription Extension)\n =============================================================================\n Carried in message.parts[].metadata with key = Event-T extension URI.\n Enables proactive (bottom-up) and reactive (top-down) event notification.",
+                    "description": "============================================================================= Extension Profile 2: Event-T (Event Subscription Extension) ============================================================================= Carried in message.parts[].metadata with key = Event-T extension URI. Enables proactive (bottom-up) and reactive (top-down) event notification.  Telecom event types for subscription filtering."
+                },
+                "eventTime": {
+                    "type": "string",
+                    "description": "Timestamp when the event occurred.",
+                    "format": "date-time"
+                },
+                "summary": {
+                    "type": "string",
+                    "description": "Human-readable event summary."
+                },
+                "severity": {
+                    "type": "string",
+                    "description": "Optional. Severity of the event."
+                },
+                "affectedObjects": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.AssociatedObject"
+                    },
+                    "type": "array",
+                    "description": "Optional. The affected network objects."
+                },
+                "eventData": {
+                    "additionalProperties": true,
+                    "type": "object",
+                    "description": "Optional. Structured event data."
+                },
+                "subscriptionId": {
+                    "type": "string",
+                    "description": "Optional. Reference to the subscription that triggered this notification."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Telecom Event",
+            "description": "An event notification payload sent from a subscribed agent."
+        },
+        "a2a.ext.telecom.v1.AssociatedObject": {
+            "properties": {
+                "identifier": {
+                    "type": "string",
+                    "description": "Identifier of the monitored object."
+                },
+                "objectType": {
+                    "type": "string",
+                    "description": "Optional. Type of the monitored object (e.g. \"cell\", \"link\", \"node\")."
+                },
+                "domain": {
+                    "enum": [
+                        "NETWORK_DOMAIN_UNSPECIFIED",
+                        0,
+                        "NETWORK_DOMAIN_RAN",
+                        1,
+                        "NETWORK_DOMAIN_TRANSPORT",
+                        2,
+                        "NETWORK_DOMAIN_CORE",
+                        3,
+                        "NETWORK_DOMAIN_IP",
+                        4
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Network Domain",
+                    "description": "Network domain types for cross-domain operations."
+                },
+                "attributes": {
+                    "additionalProperties": true,
+                    "type": "object",
+                    "description": "Optional. Additional attributes."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Associated Object",
+            "description": "An object associated with an event subscription's monitoring scope."
+        }
+    }
+}

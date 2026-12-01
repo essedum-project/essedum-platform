@@ -1,0 +1,23 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/ExpectedOutput",
+    "definitions": {
+        "ExpectedOutput": {
+            "properties": {
+                "formatDescription": {
+                    "type": "string",
+                    "description": "Optional. Description of the anticipated output format. Examples: \"success/failure status\", \"operation records\", \"manual intervention suggestions\""
+                },
+                "outputSchema": {
+                    "additionalProperties": true,
+                    "type": "object",
+                    "description": "Optional. Structured schema for the expected output."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Expected Output",
+            "description": "Specification of expected task output."
+        }
+    }
+}

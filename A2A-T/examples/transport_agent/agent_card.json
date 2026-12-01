@@ -1,0 +1,66 @@
+{
+  "name": "Transport Domain Agent",
+  "description": "Agent responsible for managing transport/backhaul network operations including path computation and capacity management",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "NetPath Systems",
+    "url": "https://netpath.example.com"
+  },
+  "supportedInterfaces": [
+    {
+      "url": "https://transport-agent.example.com/a2a",
+      "protocolBinding": "HTTP+JSON",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": true,
+    "extensions": [
+      {
+        "uri": "https://github.com/a2a-t/extensions-telecom/task-t/nl/v1",
+        "description": "A2A-T Task-T profile (natural language mode)"
+      },
+      {
+        "uri": "https://github.com/a2a-t/extensions-telecom/negotiation-t/nl/v1",
+        "description": "A2A-T Negotiation-T profile (natural language mode)"
+      },
+      {
+        "uri": "https://github.com/a2a-t/extensions-telecom/fabric-t/profile/v1",
+        "description": "Fabric-T agent profile extension",
+        "params": {
+          "agentKind": "AGENT_KIND_MODEL_BASED",
+          "operationalState": "AGENT_OPERATIONAL_STATE_ACTIVE",
+          "functionalScenario": "FUNCTIONAL_SCENARIO_SERVICE_PROVISIONING",
+          "deployment": {
+            "layer": "NETWORK_LAYER_NETWORK",
+            "domain": "NETWORK_DOMAIN_TRANSPORT",
+            "region": "Dublin",
+            "url": "https://transport-agent.example.com/a2a"
+          },
+          "supportedPatterns": ["COLLABORATION_PATTERN_HIERARCHICAL"]
+        }
+      }
+    ]
+  },
+  "skills": [
+    {
+      "id": "path-computation",
+      "name": "Transport Path Computation",
+      "description": "Compute optimal transport paths across the backhaul network",
+      "tags": ["transport", "path", "routing"]
+    },
+    {
+      "id": "capacity-management",
+      "name": "Capacity Management",
+      "description": "Monitor and manage transport link capacity",
+      "tags": ["transport", "capacity", "bandwidth"]
+    }
+  ],
+  "metadata": {
+    "telecomAgentProfile": {
+      "managementDomains": ["NETWORK_DOMAIN_TRANSPORT"],
+      "networkLayer": "NETWORK_LAYER_NETWORK",
+      "vendor": "NetPath Systems"
+    }
+  }
+}

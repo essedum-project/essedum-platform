@@ -1,0 +1,1046 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gp="http://some-company/schema/bpmn/qa" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:ep="http://some-company/schema/bpmn/ep" targetNamespace="" xsi:schemaLocation="http://www.omg.org/spec/BPMN/20100524/MODEL http://www.omg.org/spec/BPMN/2.0/20100501/BPMN20.xsd">
+  <extensionElements>
+    <gp:globalParameter name="CodeActionsTypes">["Action","Function"]</gp:globalParameter>
+    <gp:globalParameter name="InnerTypes">[{"name":"Incident","definition":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"$ref\":\"#/definitions/Incident\",\"definitions\":{\"Incident\":{\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"incidentId\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"priority\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"category\":{\"type\":\"string\"},\"affectedService\":{\"type\":\"string\"},\"reportedTime\":{\"type\":\"string\",\"format\":\"date-time\"},\"sourceFormat\":{\"type\":\"string\"},\"rawPayload\":{\"type\":\"object\"}},\"title\":\"Incident\"}}}","isNativeDefinition":false},{"name":"DiagnoseIncident","definition":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"$ref\":\"#/definitions/DiagnoseIncident\",\"definitions\":{\"DiagnoseIncident\":{\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"incidentId\":{\"type\":\"string\"},\"diagnosisResult\":{\"type\":\"string\"},\"confidence\":{\"type\":\"number\"},\"domain\":{\"type\":\"string\"},\"evidence\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"title\":\"DiagnoseIncident\"}}}","isNativeDefinition":false},{"name":"ResolveIncident","definition":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"$ref\":\"#/definitions/ResolveIncident\",\"definitions\":{\"ResolveIncident\":{\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"incidentId\":{\"type\":\"string\"},\"resolution\":{\"type\":\"string\"},\"repairStatus\":{\"type\":\"string\"},\"repairDuration\":{\"type\":\"string\"},\"agentId\":{\"type\":\"string\"}},\"title\":\"ResolveIncident\"}}}","isNativeDefinition":false},{"name":"ContextEnrichment","definition":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"$ref\":\"#/definitions/ContextEnrichment\",\"definitions\":{\"Entity\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"},\"href\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"},\"modifiedAt\":{\"type\":\"string\",\"format\":\"date-time\"}}},\"ContextEnrichment\":{\"allOf\":[{\"$ref\":\"#/definitions/Entity\"},{\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"topology\":{\"type\":\"string\"},\"slaContracts\":{\"type\":\"string\"},\"history\":{\"type\":\"string\"},\"confidence\":{\"type\":\"number\"}},\"title\":\"ContextEnrichment\"}]}}}","isNativeDefinition":false},{"name":"StateAssessment","definition":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"$ref\":\"#/definitions/StateAssessment\",\"definitions\":{\"Entity\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"},\"href\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"},\"modifiedAt\":{\"type\":\"string\",\"format\":\"date-time\"}}},\"StateAssessment\":{\"allOf\":[{\"$ref\":\"#/definitions/Entity\"},{\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"siteId\":{\"type\":\"string\"},\"siteStatus\":{\"type\":\"string\"},\"liveMetrics\":{\"type\":\"object\"},\"timestamp\":{\"type\":\"string\",\"format\":\"date-time\"}},\"title\":\"StateAssessment\"}]}}}","isNativeDefinition":false},{"name":"FeasibilityEvaluation","definition":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"$ref\":\"#/definitions/FeasibilityEvaluation\",\"definitions\":{\"Entity\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"},\"href\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"},\"modifiedAt\":{\"type\":\"string\",\"format\":\"date-time\"}}},\"FeasibilityEvaluation\":{\"allOf\":[{\"$ref\":\"#/definitions/Entity\"},{\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"agentId\":{\"type\":\"string\"},\"strategy\":{\"type\":\"string\"},\"feasible\":{\"type\":\"boolean\"},\"latency\":{\"type\":\"string\"},\"risk\":{\"type\":\"string\"},\"rationale\":{\"type\":\"string\"}},\"title\":\"FeasibilityEvaluation\"}]}}}","isNativeDefinition":false},{"name":"ExecutionOrder","definition":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"$ref\":\"#/definitions/ExecutionOrder\",\"definitions\":{\"Entity\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"},\"href\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"},\"modifiedAt\":{\"type\":\"string\",\"format\":\"date-time\"}}},\"ExecutionOrder\":{\"allOf\":[{\"$ref\":\"#/definitions/Entity\"},{\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"selectedAgent\":{\"type\":\"string\"},\"selectedStrategy\":{\"type\":\"string\"},\"rationale\":{\"type\":\"string\"},\"riskLevel\":{\"type\":\"string\"},\"rejectedOptions\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"title\":\"ExecutionOrder\"}]}}}","isNativeDefinition":false},{"name":"ApprovalRequest","definition":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"$ref\":\"#/definitions/ApprovalRequest\",\"definitions\":{\"Entity\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"},\"href\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"},\"modifiedAt\":{\"type\":\"string\",\"format\":\"date-time\"}}},\"ApprovalRequest\":{\"allOf\":[{\"$ref\":\"#/definitions/Entity\"},{\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"requestId\":{\"type\":\"string\"},\"action\":{\"type\":\"string\"},\"impactSummary\":{\"type\":\"string\"},\"riskLevel\":{\"type\":\"string\"},\"requester\":{\"type\":\"string\"}},\"title\":\"ApprovalRequest\"}]}}}","isNativeDefinition":false},{"name":"ApprovalDecision","definition":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"$ref\":\"#/definitions/ApprovalDecision\",\"definitions\":{\"Entity\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"},\"href\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"},\"modifiedAt\":{\"type\":\"string\",\"format\":\"date-time\"}}},\"ApprovalDecision\":{\"allOf\":[{\"$ref\":\"#/definitions/Entity\"},{\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"requestId\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"reviewer\":{\"type\":\"string\"},\"note\":{\"type\":\"string\"},\"timestamp\":{\"type\":\"string\",\"format\":\"date-time\"}},\"title\":\"ApprovalDecision\"}]}}}","isNativeDefinition":false},{"name":"ProcessReport","definition":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"$ref\":\"#/definitions/ProcessReport\",\"definitions\":{\"Entity\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"},\"href\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\",\"format\":\"date-time\"},\"modifiedAt\":{\"type\":\"string\",\"format\":\"date-time\"}}},\"ProcessReport\":{\"allOf\":[{\"$ref\":\"#/definitions/Entity\"},{\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"faultCause\":{\"type\":\"string\"},\"repairApplied\":{\"type\":\"string\"},\"timeToRepair\":{\"type\":\"string\"},\"impactSummary\":{\"type\":\"string\"},\"agentsInvolved\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"title\":\"ProcessReport\"}]}}}","isNativeDefinition":false},{"name":"StructuredPrompt","definition":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"$ref\":\"#/definitions/StructuredPrompt\",\"definitions\":{\"StructuredPrompt\":{\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"templateId\":{\"type\":\"string\"},\"interactionMode\":{\"type\":\"string\"},\"instructions\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instruction\"}}},\"title\":\"StructuredPrompt\"},\"Instruction\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"required\":{\"type\":\"boolean\"},\"content\":{\"type\":\"string\"},\"variables\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Variable\"}}}},\"Variable\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"}}}}}","isNativeDefinition":false}]</gp:globalParameter>
+    <gp:globalParameter name="ExternalTypes">[{"name":"ChatCompletionsRequestMessageViewModel","definition":"types://external/ai/UCP.Common.AI.ChatCompletionsRequestMessageViewModel"}]</gp:globalParameter>
+    <gp:globalParameter name="CodeActions">[{"name":"CompareOutcomes","initCode":"FeasibilityEvaluation CompareOutcomes(object resultsJson)\n{\n    var results = (IDictionary&lt;string, Natec.Workflow.WorkflowPassingNodeResult&gt;)resultsJson;\n    FeasibilityEvaluation best = null;\n    foreach(var kv in results)\n    {\n        var r = new JSON(kv.Value.Result).Cast&lt;FeasibilityEvaluation&gt;();\n        if(r != null &amp;&amp; r.feasible)\n        {\n            if(best == null) best = r;\n        }\n    }\n    return best;\n}","initParameters":[{"name":"Result","type":"FeasibilityEvaluation"},{"name":"resultsJson","type":"object","required":true}]}]</gp:globalParameter>
+    <gp:globalParameter name="UsedLibs">[{"name":"bll","link":"libs://common/bll","version":"","entities":[]},{"name":"ai","link":"libs://common/ai","version":"","entities":[]},{"name":"Platform","link":"libs://common/platform","version":"","entities":[]}]</gp:globalParameter>
+    <gp:globalParameter name="Functions">[{"name":"RestApi","initCode":"functions://default/RestApi","initParameters":[{"name":"Uri","type":"Uri","required":true,"defaultValue":"http://servername:port/resource"},{"name":"Method","type":"String","required":true,"defaultValue":"POST"},{"name":"Login","type":"String","required":false,"defaultValue":null},{"name":"Password","type":"String","required":false,"defaultValue":null},{"name":"Headers","type":"StringDictionary","required":false,"defaultValue":"{\"Content-Type\":\"application/json\"}"},{"name":"Body","type":"String","required":false,"defaultValue":"{}"},{"name":"Encoding","type":"String","required":false,"defaultValue":"utf-8"},{"name":"Timeout","type":"int","required":false,"defaultValue":"30000"},{"name":"Result","type":"HttpResponse","required":false}]},{"name":"RestApi/GET","initCode":"functions://default/RestApi/Get","initParameters":[{"name":"Uri","type":"Uri","required":true,"defaultValue":"http://servername:port/resource"},{"name":"Login","type":"String","required":false,"defaultValue":null},{"name":"Password","type":"String","required":false,"defaultValue":null},{"name":"Headers","type":"StringDictionary","required":false,"defaultValue":"{\"Content-Type\":\"application/json\"}"},{"name":"Encoding","type":"String","required":false,"defaultValue":"utf-8"},{"name":"Timeout","type":"int","required":false,"defaultValue":"30000"},{"name":"Result","type":"HttpResponse","required":false}]}]</gp:globalParameter>
+    <gp:globalParameter name="Parameters">[]</gp:globalParameter>
+    <gp:globalParameter name="DebugParamas">{"id":"EVT-BTS0447-001","source":"NMS-Regional-North","format":"application/json","payload":{"siteId":"BTS-0447","severity":"critical","signal":"base-station-down","detectedAt":"2026-04-06T09:15:00+01:00"}}</gp:globalParameter>
+    <gp:globalParameter name="ExternalDefinitionLib">[]</gp:globalParameter>
+  </extensionElements>
+  <collaboration id="Collaboration_BTS0447" name="BTS-0447 Fault Resolution">
+    <participant id="Participant_Fabric" processRef="Process_BTS0447" />
+    <participant id="Participant_0onsw09" name="MCP Tools" />
+    <messageFlow id="Flow_1p0uamx" name="KG Lookup - Topology SLA" sourceRef="Task_QueryKG" targetRef="Participant_0onsw09" />
+    <messageFlow id="Flow_0nfgli1" name="Get Impact from Digital Twin" sourceRef="Task_CompareOutcomes" targetRef="Participant_0onsw09" />
+    <messageFlow id="Flow_1fu9vu6" name="Do Diagnose Incident" sourceRef="Task_Disambiguate" targetRef="Participant_0onsw09" />
+    <textAnnotation id="Ann_Feasibility">
+      <text>NEGOTIATION-T (Feasibility): AND gateway, outcome conflict</text>
+    </textAnnotation>
+    <textAnnotation id="Ann_SubPubT">
+      <text>SUB-PUB-T: eventBasedGateway, first event wins</text>
+    </textAnnotation>
+    <textAnnotation id="Ann_Ownership">
+      <text>BPMN authority: ownership designed out</text>
+    </textAnnotation>
+    <textAnnotation id="Ann_MCPTools">
+      <text>Agents use KG via MCP tools (see playbook)</text>
+    </textAnnotation>
+    <textAnnotation id="Ann_CallActivity">
+      <text>callActivity: cross-process delegation (ExternalDefinitionLink)</text>
+    </textAnnotation>
+    <textAnnotation id="Ann_EventT">
+      <text>Incident Object</text>
+    </textAnnotation>
+    <association id="Assoc_EventT" sourceRef="StartEvent_Fault" targetRef="Ann_EventT" />
+    <association id="Association_095pfgl" associationDirection="None" sourceRef="Ann_MCPTools" targetRef="Task_QueryKG" />
+    <association id="Assoc_Feasibility" sourceRef="GW_ForkFeasibility" targetRef="Ann_Feasibility" />
+    <association id="Assoc_Ownership" sourceRef="GW_SelectRepair" targetRef="Ann_Ownership" />
+    <association id="Assoc_SubPubT" sourceRef="GW_WaitRepairResult" targetRef="Ann_SubPubT" />
+    <association id="Assoc_CallActivity" sourceRef="CallActivity_Escalate" targetRef="Ann_CallActivity" />
+    <textAnnotation id="TextAnnotation_0foi4s4">
+      <text>Agents use KG via MCP tools (see playbook)</text>
+    </textAnnotation>
+    <association id="Association_1igpnr4" associationDirection="None" sourceRef="Task_RecognizeNormalize" targetRef="TextAnnotation_0foi4s4" />
+    <textAnnotation id="TextAnnotation_1pe2edl">
+      <text>Agents use KG via MCP tools (see playbook)</text>
+    </textAnnotation>
+    <association id="Association_1wmue9w" associationDirection="None" sourceRef="Task_Disambiguate" targetRef="TextAnnotation_1pe2edl" />
+    <textAnnotation id="TextAnnotation_0rhr3fl">
+      <text>Agents use DT via MCP tools (see playbook)</text>
+    </textAnnotation>
+    <association id="Association_1wl937u" associationDirection="None" sourceRef="Task_CompareOutcomes" targetRef="TextAnnotation_0rhr3fl" />
+  </collaboration>
+  <process id="Process_BTS0447" name="bts0447-fault-resolution">
+    <laneSet id="LaneSet_1">
+      <lane id="Lane_RAN" name="ran-agent">
+        <flowNodeRef>Task_RANEval</flowNodeRef>
+        <flowNodeRef>Task_RANReplan</flowNodeRef>
+        <flowNodeRef>BE_RANError</flowNodeRef>
+      </lane>
+      <lane id="Lane_IP" name="ip-transport-agent">
+        <flowNodeRef>Task_IPEval</flowNodeRef>
+        <flowNodeRef>Task_IPReroute</flowNodeRef>
+        <flowNodeRef>BE_IPError</flowNodeRef>
+      </lane>
+      <lane id="Lane_Fiber" name="fiber-agent">
+        <flowNodeRef>Task_FiberEval</flowNodeRef>
+        <flowNodeRef>Task_FiberReconnect</flowNodeRef>
+        <flowNodeRef>BE_FiberError</flowNodeRef>
+      </lane>
+      <lane id="Lane_Orchestrator" name="main-orchestrator-agent">
+        <flowNodeRef>Task_RecognizeNormalize</flowNodeRef>
+        <flowNodeRef>Task_QueryKG</flowNodeRef>
+        <flowNodeRef>GW_DomainClear</flowNodeRef>
+        <flowNodeRef>Task_Disambiguate</flowNodeRef>
+        <flowNodeRef>GW_ForkFeasibility</flowNodeRef>
+        <flowNodeRef>GW_JoinFeasibility</flowNodeRef>
+        <flowNodeRef>Task_CompareOutcomes</flowNodeRef>
+        <flowNodeRef>GW_HighRisk</flowNodeRef>
+        <flowNodeRef>GW_SelectRepair</flowNodeRef>
+        <flowNodeRef>GW_WaitRepairResult</flowNodeRef>
+        <flowNodeRef>Event_RepairTimeout</flowNodeRef>
+        <flowNodeRef>Event_RepairCompleted</flowNodeRef>
+        <flowNodeRef>Task_ValidateRestoration</flowNodeRef>
+        <flowNodeRef>Task_ReportResolution</flowNodeRef>
+        <flowNodeRef>Task_HumanApproval</flowNodeRef>
+      </lane>
+      <lane id="Lane_FMS" name="incident-mgmt-system">
+        <flowNodeRef>StartEvent_Fault</flowNodeRef>
+        <flowNodeRef>Task_CloseTicket</flowNodeRef>
+        <flowNodeRef>CallActivity_Escalate</flowNodeRef>
+        <flowNodeRef>EndEvent_Escalated</flowNodeRef>
+        <flowNodeRef>EndEvent_Closed</flowNodeRef>
+      </lane>
+    </laneSet>
+    <sequenceFlow id="SF_StartToRecognize" sourceRef="StartEvent_Fault" targetRef="Task_RecognizeNormalize" />
+    <sequenceFlow id="SF_RecognizeToQueryKG" sourceRef="Task_RecognizeNormalize" targetRef="Task_QueryKG" />
+    <sequenceFlow id="SF_KGToGW" sourceRef="Task_QueryKG" targetRef="GW_DomainClear" />
+    <sequenceFlow id="SF_DomainNo" sourceRef="GW_DomainClear" targetRef="Task_Disambiguate" />
+    <sequenceFlow id="SF_DisambBack" sourceRef="Task_Disambiguate" targetRef="GW_DomainClear" />
+    <sequenceFlow id="SF_DomainYes" sourceRef="GW_DomainClear" targetRef="GW_ForkFeasibility">
+      <conditionExpression xsi:type="tFormalExpression">#Previous != null</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="SF_ForkToFiber" sourceRef="GW_ForkFeasibility" targetRef="Task_FiberEval" />
+    <sequenceFlow id="SF_ForkToIP" sourceRef="GW_ForkFeasibility" targetRef="Task_IPEval" />
+    <sequenceFlow id="SF_ForkToRAN" sourceRef="GW_ForkFeasibility" targetRef="Task_RANEval" />
+    <sequenceFlow id="SF_FiberToJoin" sourceRef="Task_FiberEval" targetRef="GW_JoinFeasibility" />
+    <sequenceFlow id="SF_IPToJoin" sourceRef="Task_IPEval" targetRef="GW_JoinFeasibility" />
+    <sequenceFlow id="SF_RANToJoin" sourceRef="Task_RANEval" targetRef="GW_JoinFeasibility" />
+    <sequenceFlow id="SF_JoinToCompare" sourceRef="GW_JoinFeasibility" targetRef="Task_CompareOutcomes" />
+    <sequenceFlow id="SF_CompareToRisk" sourceRef="Task_CompareOutcomes" targetRef="GW_HighRisk" />
+    <sequenceFlow id="SF_RiskYes" sourceRef="GW_HighRisk" targetRef="Task_HumanApproval">
+      <conditionExpression xsi:type="tFormalExpression">$.executionOrder.riskLevel == 'medium' || $.executionOrder.riskLevel == 'high'</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="SF_RiskNo" sourceRef="GW_HighRisk" targetRef="GW_SelectRepair" />
+    <sequenceFlow id="SF_ApprovalToSelect" sourceRef="Task_HumanApproval" targetRef="GW_SelectRepair" />
+    <sequenceFlow id="SF_SelectFiber" sourceRef="GW_SelectRepair" targetRef="Task_FiberReconnect" />
+    <sequenceFlow id="SF_SelectIP" sourceRef="GW_SelectRepair" targetRef="Task_IPReroute">
+      <conditionExpression xsi:type="tFormalExpression">$.executionOrder.selectedAgent == 'ip-transport-agent'</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="SF_SelectRAN" sourceRef="GW_SelectRepair" targetRef="Task_RANReplan">
+      <conditionExpression xsi:type="tFormalExpression">$.executionOrder.selectedAgent == 'ran-agent'</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="SF_FiberRepairDone" sourceRef="Task_FiberReconnect" targetRef="GW_WaitRepairResult" />
+    <sequenceFlow id="SF_IPRepairDone" sourceRef="Task_IPReroute" targetRef="GW_WaitRepairResult" />
+    <sequenceFlow id="SF_RANRepairDone" sourceRef="Task_RANReplan" targetRef="GW_WaitRepairResult" />
+    <sequenceFlow id="SF_WaitToCompleted" sourceRef="GW_WaitRepairResult" targetRef="Event_RepairCompleted" />
+    <sequenceFlow id="SF_WaitToTimeout" sourceRef="GW_WaitRepairResult" targetRef="Event_RepairTimeout" />
+    <sequenceFlow id="SF_CompletedToValidate" sourceRef="Event_RepairCompleted" targetRef="Task_ValidateRestoration" />
+    <sequenceFlow id="SF_TimeoutToEscalate" sourceRef="Event_RepairTimeout" targetRef="CallActivity_Escalate" />
+    <sequenceFlow id="SF_ValidateToReport" sourceRef="Task_ValidateRestoration" targetRef="Task_ReportResolution" />
+    <sequenceFlow id="SF_ReportToClose" sourceRef="Task_ReportResolution" targetRef="Task_CloseTicket" />
+    <sequenceFlow id="SF_CloseToEnd" sourceRef="Task_CloseTicket" targetRef="EndEvent_Closed" />
+    <sequenceFlow id="SF_FiberErrorToEscalate" sourceRef="BE_FiberError" targetRef="CallActivity_Escalate" />
+    <sequenceFlow id="SF_IPErrorToEscalate" sourceRef="BE_IPError" targetRef="CallActivity_Escalate" />
+    <sequenceFlow id="SF_RANErrorToEscalate" sourceRef="BE_RANError" targetRef="CallActivity_Escalate" />
+    <startEvent id="StartEvent_Fault" name="Incident Received">
+      <outgoing>SF_StartToRecognize</outgoing>
+      <dataOutputAssociation id="DAO_Input">
+        <targetRef>DOR_Input</targetRef>
+      </dataOutputAssociation>
+    </startEvent>
+    <task id="Task_QueryKG" name="Query KG Context">
+      <documentation />
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Expression","action":"return Input;"}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_RecognizeToQueryKG</incoming>
+      <outgoing>SF_KGToGW</outgoing>
+      <dataOutputAssociation id="DataOutputAssociation_0jch724">
+        <targetRef>DOR_ContextEnrichment</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <task id="Task_RecognizeNormalize" name="Recognize and Normalize">
+      <documentation>taskType: Task-T (Orchestrator, uses MCP tools)
+taskDescription: Recognize incoming incident format (JSON/XML/Avro/TMF642/custom) and normalize to canonical Incident schema. Agent uses MCP tools to enrich context and apply format mappings.
+Input: Object (generic incident payload, any format)
+expectedOutput:
+1. Incident {incidentId, affectedService, category}
+2. Source format identifier
+3. Normalization confidence</documentation>
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Expression","action":"return Input;"}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_StartToRecognize</incoming>
+      <outgoing>SF_RecognizeToQueryKG</outgoing>
+      <dataOutputAssociation id="DAO_Incident">
+        <targetRef>DOR_Incident</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <dataObjectReference id="DOR_Input" name="Object" dataObjectRef="DO_Input" />
+    <dataObject id="DO_Input" />
+    <exclusiveGateway id="GW_DomainClear" name="Domain clear?" default="SF_DomainNo">
+      <incoming>SF_KGToGW</incoming>
+      <incoming>SF_DisambBack</incoming>
+      <outgoing>SF_DomainYes</outgoing>
+      <outgoing>SF_DomainNo</outgoing>
+    </exclusiveGateway>
+    <task id="Task_Disambiguate" name="Disambiguate Backhaul or Radio">
+      <documentation />
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Function","action":"RestApi","actionParam":{"Uri":"https://api.mef.dev/v2/agent/agents/message:send","Method":"POST","Headers":{"Content-Type":"application/json","X-A2A-Extensions":"https://github.com/a2a-t/extensions-telecom/negotiation-t/nl/v1"},"Body":"{\"message\":{\"role\":\"user\",\"parts\":[{\"text\":\"Clarify whether BTS-0447 fault is transport/backhaul or radio/antenna\"}]}}","Timeout":"30000"}}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_DomainNo</incoming>
+      <outgoing>SF_DisambBack</outgoing>
+      <property id="Property_0y5lmv4" name="__targetRef_placeholder" />
+      <dataInputAssociation id="DataInputAssociation_1bo2ssj">
+        <sourceRef>DOR_DiagnoseIncident</sourceRef>
+        <targetRef>Property_0y5lmv4</targetRef>
+      </dataInputAssociation>
+      <dataOutputAssociation id="DAO_DiagnoseIncident">
+        <targetRef>DOR_DiagnoseIncident</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <parallelGateway id="GW_ForkFeasibility" name="Fork - Evaluate All Options">
+      <incoming>SF_DomainYes</incoming>
+      <outgoing>SF_ForkToFiber</outgoing>
+      <outgoing>SF_ForkToIP</outgoing>
+      <outgoing>SF_ForkToRAN</outgoing>
+    </parallelGateway>
+    <parallelGateway id="GW_JoinFeasibility" name="All evaluated">
+      <incoming>SF_FiberToJoin</incoming>
+      <incoming>SF_IPToJoin</incoming>
+      <incoming>SF_RANToJoin</incoming>
+      <outgoing>SF_JoinToCompare</outgoing>
+    </parallelGateway>
+    <task id="Task_CompareOutcomes" name="Compare Outcomes">
+      <documentation>taskType: OrchestratorDecision
+taskDescription: Compare feasibility results from all three domain agents. Apply selection rules: prefer lowest latency, avoid neighbor impact, respect SLA. Orchestrator consults Digital Twin via MCP tools (digital-twin/live-impact, digital-twin/what-if) - internal to the agent, not modeled in BPMN.
+Input: FeasibilityEvaluation[] + StateAssessment
+expectedOutput:
+1. Selected repair path (agentId, strategy)
+2. Selection rationale
+3. Risk assessment of selected option
+4. Rejected options with reasons</documentation>
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Action","action":"CompareOutcomes","actionParam":{"resultsJson":"#PreviousData"}}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_JoinToCompare</incoming>
+      <outgoing>SF_CompareToRisk</outgoing>
+      <property id="Property_10rr8ry" name="__targetRef_placeholder" />
+      <dataInputAssociation id="DataInputAssociation_09xuyki">
+        <sourceRef>DSR_StateAssessment</sourceRef>
+        <targetRef>Property_10rr8ry</targetRef>
+      </dataInputAssociation>
+      <dataInputAssociation id="DataInputAssociation_0ypa39p">
+        <sourceRef>DOR_ExecutionOrder</sourceRef>
+        <targetRef>Property_10rr8ry</targetRef>
+      </dataInputAssociation>
+      <dataOutputAssociation id="DAO_ExecutionOrder">
+        <targetRef>DOR_ExecutionOrder</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <exclusiveGateway id="GW_HighRisk" name="High risk?" default="SF_RiskNo">
+      <incoming>SF_CompareToRisk</incoming>
+      <outgoing>SF_RiskYes</outgoing>
+      <outgoing>SF_RiskNo</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="GW_SelectRepair" name="Selected repair path?" default="SF_SelectFiber">
+      <incoming>SF_RiskNo</incoming>
+      <incoming>SF_ApprovalToSelect</incoming>
+      <outgoing>SF_SelectFiber</outgoing>
+      <outgoing>SF_SelectIP</outgoing>
+      <outgoing>SF_SelectRAN</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="Task_FiberEval" name="fiber_feasibility_eval">
+      <documentation>taskType: Negotiation-T (Feasibility)
+taskDescription: Evaluate passive fiber reconnect feasibility.
+Input: ContextEnrichment {topology, slaContracts}
+expectedOutput:
+1. Feasibility (feasible / not feasible)
+2. Confirmed repair latency (ms)
+3. Risk level (low / medium / high)
+4. Rationale</documentation>
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Function","action":"RestApi","actionParam":{"Uri":"https://api.mef.dev/v2/agent/agents/message:send","Method":"POST","Headers":{"Content-Type":"application/json","X-A2A-Extensions":"https://github.com/a2a-t/extensions-telecom/negotiation-t/nl/v1"},"Body":"{\"message\":{\"role\":\"user\",\"parts\":[{\"text\":\"Evaluate passive fiber reconnect feasibility for BTS-0447\"}]},\"tenant\":\"agent-fiber\"}","Timeout":"15000"}}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_ForkToFiber</incoming>
+      <outgoing>SF_FiberToJoin</outgoing>
+      <property id="Property_0j5ddbn" name="__targetRef_placeholder" />
+      <dataInputAssociation id="DataInputAssociation_1v684x1">
+        <sourceRef>DSR_FeasibilityFiber</sourceRef>
+        <targetRef>Property_0j5ddbn</targetRef>
+      </dataInputAssociation>
+      <dataOutputAssociation id="DAO_FeasFiber">
+        <targetRef>DSR_FeasibilityFiber</targetRef>
+      </dataOutputAssociation>
+    </serviceTask>
+    <serviceTask id="Task_FiberReconnect" name="fiber_reconnect_execute">
+      <documentation>taskType: Task-T
+taskDescription: Execute passive fiber reconnect on BTS-0447.
+Input: ExecutionOrder {selectedAgent, selectedStrategy}
+expectedOutput:
+1. Repair status (success / failure)
+2. Actual repair duration
+3. Site connectivity restored
+4. Details if failed</documentation>
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Function","action":"RestApi","actionParam":{"Uri":"https://api.mef.dev/v2/agent/agents/message:send","Method":"POST","Headers":{"Content-Type":"application/json","X-A2A-Extensions":"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1"},"Body":"{\"message\":{\"role\":\"user\",\"parts\":[{\"text\":\"Execute passive fiber reconnect on BTS-0447 backup path\"}]},\"tenant\":\"agent-fiber\"}","Timeout":"30000"}}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_SelectFiber</incoming>
+      <outgoing>SF_FiberRepairDone</outgoing>
+      <dataOutputAssociation id="DAO_ResolveFiber">
+        <targetRef>DOR_ResolveIncident</targetRef>
+      </dataOutputAssociation>
+    </serviceTask>
+    <serviceTask id="Task_IPEval" name="ip_feasibility_eval">
+      <documentation>taskType: Negotiation-T (Feasibility)
+taskDescription: Evaluate MPLS ring alternate path reroute.
+Input: ContextEnrichment {topology, slaContracts}
+expectedOutput:
+1. Feasibility (feasible / not feasible)
+2. Confirmed reroute latency (minutes)
+3. Risk level (low / medium / high)
+4. Alternate path details</documentation>
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Function","action":"RestApi","actionParam":{"Uri":"https://api.mef.dev/v2/agent/agents/message:send","Method":"POST","Headers":{"Content-Type":"application/json","X-A2A-Extensions":"https://github.com/a2a-t/extensions-telecom/negotiation-t/nl/v1"},"Body":"{\"message\":{\"role\":\"user\",\"parts\":[{\"text\":\"Evaluate MPLS reroute feasibility for BTS-0447 via RING-TRIPOLI-EAST\"}]},\"tenant\":\"agent-ip-transport\"}","Timeout":"15000"}}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_ForkToIP</incoming>
+      <outgoing>SF_IPToJoin</outgoing>
+      <property id="Property_0jhfqh5" name="__targetRef_placeholder" />
+      <dataInputAssociation id="DataInputAssociation_111hzzo">
+        <sourceRef>DSR_FeasibilityIP</sourceRef>
+        <targetRef>Property_0jhfqh5</targetRef>
+      </dataInputAssociation>
+      <dataOutputAssociation id="DAO_FeasIP">
+        <targetRef>DSR_FeasibilityIP</targetRef>
+      </dataOutputAssociation>
+    </serviceTask>
+    <serviceTask id="Task_IPReroute" name="ip_reroute_execute">
+      <documentation>taskType: Task-T
+taskDescription: Execute MPLS reroute for BTS-0447 via alternate path.
+Input: ExecutionOrder {selectedAgent, selectedStrategy}
+expectedOutput:
+1. Repair status (success / failure)
+2. Actual reroute duration
+3. Site connectivity restored
+4. Details if failed</documentation>
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Function","action":"RestApi","actionParam":{"Uri":"https://api.mef.dev/v2/agent/agents/message:send","Method":"POST","Headers":{"Content-Type":"application/json","X-A2A-Extensions":"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1"},"Body":"{\"message\":{\"role\":\"user\",\"parts\":[{\"text\":\"Execute MPLS reroute for BTS-0447\"}]},\"tenant\":\"agent-ip-transport\"}","Timeout":"180000"}}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_SelectIP</incoming>
+      <outgoing>SF_IPRepairDone</outgoing>
+      <dataOutputAssociation id="DAO_ResolveIP">
+        <targetRef>DOR_ResolveIncident</targetRef>
+      </dataOutputAssociation>
+    </serviceTask>
+    <serviceTask id="Task_RANEval" name="ran_feasibility_eval">
+      <documentation>taskType: Negotiation-T (Feasibility)
+taskDescription: Evaluate coverage replan using neighboring cells.
+Input: ContextEnrichment {topology, slaContracts}
+expectedOutput:
+1. Feasibility (feasible / not feasible)
+2. Confirmed replan latency (seconds)
+3. Risk level + impacted neighbors
+4. Rationale</documentation>
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Function","action":"RestApi","actionParam":{"Uri":"https://api.mef.dev/v2/agent/agents/message:send","Method":"POST","Headers":{"Content-Type":"application/json","X-A2A-Extensions":"https://github.com/a2a-t/extensions-telecom/negotiation-t/nl/v1"},"Body":"{\"message\":{\"role\":\"user\",\"parts\":[{\"text\":\"Evaluate coverage replan feasibility for BTS-0447 using neighboring cells\"}]},\"tenant\":\"agent-access\"}","Timeout":"15000"}}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_ForkToRAN</incoming>
+      <outgoing>SF_RANToJoin</outgoing>
+      <property id="Property_1jyd5po" name="__targetRef_placeholder" />
+      <dataInputAssociation id="DataInputAssociation_0aqtttq">
+        <sourceRef>DSR_FeasibilityRAN</sourceRef>
+        <targetRef>Property_1jyd5po</targetRef>
+      </dataInputAssociation>
+      <dataOutputAssociation id="DAO_FeasRAN">
+        <targetRef>DSR_FeasibilityRAN</targetRef>
+      </dataOutputAssociation>
+    </serviceTask>
+    <serviceTask id="Task_RANReplan" name="ran_replan_execute">
+      <documentation>taskType: Task-T
+taskDescription: Execute coverage replan for BTS-0447 using neighboring cells.
+Input: ExecutionOrder {selectedAgent, selectedStrategy}
+expectedOutput:
+1. Replan status (success / failure)
+2. Actual replan duration
+3. Neighbor cells impacted
+4. Site connectivity restored</documentation>
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Function","action":"RestApi","actionParam":{"Uri":"https://api.mef.dev/v2/agent/agents/message:send","Method":"POST","Headers":{"Content-Type":"application/json","X-A2A-Extensions":"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1"},"Body":"{\"message\":{\"role\":\"user\",\"parts\":[{\"text\":\"Execute coverage replan for BTS-0447\"}]},\"tenant\":\"agent-access\"}","Timeout":"30000"}}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_SelectRAN</incoming>
+      <outgoing>SF_RANRepairDone</outgoing>
+      <dataOutputAssociation id="DAO_ResolveRAN">
+        <targetRef>DOR_ResolveIncident</targetRef>
+      </dataOutputAssociation>
+    </serviceTask>
+    <dataStoreReference id="DSR_FeasibilityFiber" name="FeasibilityEvaluation" />
+    <dataStoreReference id="DSR_FeasibilityIP" name="FeasibilityEvaluation" />
+    <dataStoreReference id="DSR_FeasibilityRAN" name="FeasibilityEvaluation" />
+    <dataStoreReference id="DSR_StateAssessment" name="StateAssessment" />
+    <dataObjectReference id="DOR_ExecutionOrder" name="ExecutionOrder" dataObjectRef="DO_ExecutionOrder" />
+    <dataObject id="DO_ExecutionOrder" />
+    <eventBasedGateway id="GW_WaitRepairResult" name="Wait - Repair Result">
+      <incoming>SF_FiberRepairDone</incoming>
+      <incoming>SF_IPRepairDone</incoming>
+      <incoming>SF_RANRepairDone</incoming>
+      <outgoing>SF_WaitToCompleted</outgoing>
+      <outgoing>SF_WaitToTimeout</outgoing>
+    </eventBasedGateway>
+    <intermediateCatchEvent id="Event_RepairTimeout" name="SLA Timeout PT10M">
+      <incoming>SF_WaitToTimeout</incoming>
+      <outgoing>SF_TimeoutToEscalate</outgoing>
+      <timerEventDefinition id="TED_RepairTimeout">
+        <timeDuration>600000</timeDuration>
+      </timerEventDefinition>
+    </intermediateCatchEvent>
+    <boundaryEvent id="BE_FiberError" attachedToRef="Task_FiberReconnect">
+      <errorEventDefinition id="EED_Fiber" />
+    </boundaryEvent>
+    <boundaryEvent id="BE_IPError" attachedToRef="Task_IPReroute">
+      <errorEventDefinition id="EED_IP" />
+    </boundaryEvent>
+    <intermediateCatchEvent id="Event_RepairCompleted" name="Repair Completed">
+      <extensionElements>
+        <ep:elementParameter name="ThrowMessageEvent">{"tsk_ProcessName":"BPMN","data":{"content":"#Previous"},"lang":"en"}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_WaitToCompleted</incoming>
+      <outgoing>SF_CompletedToValidate</outgoing>
+      <messageEventDefinition id="MED_RepairCompleted" />
+    </intermediateCatchEvent>
+    <task id="Task_ValidateRestoration" name="Validate on Digital Twin">
+      <documentation>taskType: Task-T
+taskDescription: Validate restoration via Digital Twin telemetry sync.
+Input: ResolveIncident {incidentId, repairStatus}
+expectedOutput:
+1. Site status (online / offline)
+2. Active subscribers count
+3. Services restored (voice, data, IoT)
+4. Validation confidence</documentation>
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Function","action":"RestApi/GET","actionParam":{"Uri":"https://api.mef.dev/v2/agent/digital-twin/validate?siteId=BTS-0447","Timeout":"10000"}}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_CompletedToValidate</incoming>
+      <outgoing>SF_ValidateToReport</outgoing>
+      <property id="Property_14nchmt" name="__targetRef_placeholder" />
+      <dataInputAssociation id="DataInputAssociation_1rhv7ak">
+        <sourceRef>DOR_ResolveIncident</sourceRef>
+        <targetRef>Property_14nchmt</targetRef>
+      </dataInputAssociation>
+      <dataOutputAssociation id="DAO_StateAssessment">
+        <targetRef>DSR_StateAssessment</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <task id="Task_ReportResolution" name="Report Resolution">
+      <documentation>taskType: Task-T
+taskDescription: Generate fault resolution report for BTS-0447.
+Input: ResolveIncident + validation result
+expectedOutput:
+1. Fault cause (domain, root cause)
+2. Repair applied (strategy, agent, duration)
+3. Time to repair (total, within SLA)
+4. Agents involved</documentation>
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Expression","action":"return #Previous;"}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_ValidateToReport</incoming>
+      <outgoing>SF_ReportToClose</outgoing>
+      <property id="Property_1s86r3v" name="__targetRef_placeholder" />
+      <dataInputAssociation id="DataInputAssociation_0uu29rd">
+        <sourceRef>DOR_ProcessReport</sourceRef>
+        <targetRef>Property_1s86r3v</targetRef>
+      </dataInputAssociation>
+      <dataOutputAssociation id="DAO_ProcessReport">
+        <targetRef>DOR_ProcessReport</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <dataObjectReference id="DOR_ResolveIncident" name="ResolveIncident" dataObjectRef="DO_ResolveIncident" />
+    <dataObject id="DO_ResolveIncident" />
+    <dataObjectReference id="DOR_ProcessReport" name="ProcessReport" dataObjectRef="DO_ProcessReport" />
+    <dataObject id="DO_ProcessReport" />
+    <task id="Task_CloseTicket" name="Close Ticket">
+      <documentation>taskType: Task-T (FMS internal)
+taskDescription: Close fault ticket after successful resolution.
+Input: Incident {incidentId}, ProcessReport
+expectedOutput:
+1. Incident status (closed)
+2. Resolution summary
+3. Time to repair (total)
+4. Closure timestamp</documentation>
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Expression","action":"return Input;"}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_ReportToClose</incoming>
+      <outgoing>SF_CloseToEnd</outgoing>
+    </task>
+    <callActivity id="CallActivity_Escalate" name="Escalate (Call Escalation Process)">
+      <documentation>taskType: callActivity - cross-process delegation
+taskDescription: Delegate to Escalation Process. Triggers: SLA timeout OR repair execution error (boundary error events on domain tasks).
+Input: ResolveIncident {incidentId, repairStatus=terminatedWithError, errorLog, elapsedTime}
+expectedOutput:
+1. Escalation process started (supervisor notified, ticket updated)
+2. Escalation reference id</documentation>
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Expression","action":"return Input;"}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_TimeoutToEscalate</incoming>
+      <incoming>SF_FiberErrorToEscalate</incoming>
+      <incoming>SF_IPErrorToEscalate</incoming>
+      <incoming>SF_RANErrorToEscalate</incoming>
+      <outgoing>Flow_1fw4mom</outgoing>
+    </callActivity>
+    <endEvent id="EndEvent_Escalated" name="Escalated">
+      <incoming>Flow_1fw4mom</incoming>
+    </endEvent>
+    <sequenceFlow id="Flow_1fw4mom" sourceRef="CallActivity_Escalate" targetRef="EndEvent_Escalated" />
+    <endEvent id="EndEvent_Closed" name="Ticket Closed">
+      <incoming>SF_CloseToEnd</incoming>
+    </endEvent>
+    <boundaryEvent id="BE_RANError" attachedToRef="Task_RANReplan">
+      <errorEventDefinition id="EED_RAN" />
+    </boundaryEvent>
+    <dataObjectReference id="DOR_ContextEnrichment" name="ContextEnrichment" dataObjectRef="DO_ContextEnrichment" />
+    <dataObject id="DO_ContextEnrichment" />
+    <dataObjectReference id="DOR_DiagnoseIncident" name="DiagnoseIncident" dataObjectRef="DO_DiagnoseIncident" />
+    <dataObject id="DO_DiagnoseIncident" />
+    <dataObjectReference id="DOR_Incident" name="Incident" dataObjectRef="DO_Incident" />
+    <dataObject id="DO_Incident" />
+    <dataStoreReference id="DSR_ApprovalDecision" name="ApprovalDecision" />
+    <dataObjectReference id="DOR_ApprovalRequest" name="ApprovalRequest" dataObjectRef="DO_ApprovalRequest" />
+    <dataObject id="DO_ApprovalRequest" />
+    <manualTask id="Task_HumanApproval" name="NOC Approval Required">
+      <documentation />
+      <extensionElements>
+        <ep:elementParameter name="ElementImplementation">{"actionType":"Expression","action":"// Block until NOC approval via external webhook\nreturn #Previous;"}</ep:elementParameter>
+      </extensionElements>
+      <incoming>SF_RiskYes</incoming>
+      <outgoing>SF_ApprovalToSelect</outgoing>
+      <property id="Property_0wzo1l1" name="__targetRef_placeholder" />
+      <dataInputAssociation id="DataInputAssociation_1symdle">
+        <sourceRef>DOR_ApprovalRequest</sourceRef>
+        <targetRef>Property_0wzo1l1</targetRef>
+      </dataInputAssociation>
+      <dataOutputAssociation id="DAO_ApprovalDecision">
+        <targetRef>DSR_ApprovalDecision</targetRef>
+      </dataOutputAssociation>
+    </manualTask>
+  </process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_BTS0447">
+      <bpmndi:BPMNShape id="Shape_Pool" bpmnElement="Participant_Fabric" isHorizontal="true">
+        <omgdc:Bounds x="120" y="40" width="2220" height="830" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_LaneFMS" bpmnElement="Lane_FMS" isHorizontal="true">
+        <omgdc:Bounds x="150" y="40" width="2190" height="110" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_LaneOrch" bpmnElement="Lane_Orchestrator" isHorizontal="true">
+        <omgdc:Bounds x="150" y="150" width="2190" height="290" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_LaneFiber" bpmnElement="Lane_Fiber" isHorizontal="true">
+        <omgdc:Bounds x="150" y="440" width="2190" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_LaneIP" bpmnElement="Lane_IP" isHorizontal="true">
+        <omgdc:Bounds x="150" y="600" width="2190" height="110" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_LaneRAN" bpmnElement="Lane_RAN" isHorizontal="true">
+        <omgdc:Bounds x="150" y="710" width="2190" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start" bpmnElement="StartEvent_Fault">
+        <omgdc:Bounds x="202" y="82" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="235" y="53" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_QueryKG" bpmnElement="Task_QueryKG">
+        <omgdc:Bounds x="450" y="240" width="120" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Recognize" bpmnElement="Task_RecognizeNormalize">
+        <omgdc:Bounds x="260" y="240" width="120" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DOR_Input" bpmnElement="DOR_Input">
+        <omgdc:Bounds x="282" y="75" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="283" y="125" width="34" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GWDomain" bpmnElement="GW_DomainClear" isMarkerVisible="true">
+        <omgdc:Bounds x="645" y="245" width="40" height="40" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="683" y="233" width="73" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Disamb" bpmnElement="Task_Disambiguate">
+        <omgdc:Bounds x="605" y="310" width="120" height="50" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GWFork" bpmnElement="GW_ForkFeasibility">
+        <omgdc:Bounds x="775" y="245" width="40" height="40" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="825" y="245" width="86" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GWJoin" bpmnElement="GW_JoinFeasibility">
+        <omgdc:Bounds x="1025" y="245" width="40" height="40" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1013" y="221" width="64" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Compare" bpmnElement="Task_CompareOutcomes">
+        <omgdc:Bounds x="1110" y="235" width="130" height="55" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GWRisk" bpmnElement="GW_HighRisk" isMarkerVisible="true">
+        <omgdc:Bounds x="1285" y="245" width="40" height="40" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1279" y="221" width="51" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GWSelect" bpmnElement="GW_SelectRepair" isMarkerVisible="true">
+        <omgdc:Bounds x="1445" y="245" width="40" height="40" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1495" y="251.5" width="78" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_FiberEval" bpmnElement="Task_FiberEval">
+        <omgdc:Bounds x="860" y="510" width="130" height="55" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_FiberRepair" bpmnElement="Task_FiberReconnect">
+        <omgdc:Bounds x="1550" y="510" width="130" height="55" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_IPEval" bpmnElement="Task_IPEval">
+        <omgdc:Bounds x="860" y="625" width="130" height="55" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_IPRepair" bpmnElement="Task_IPReroute">
+        <omgdc:Bounds x="1550" y="625" width="130" height="55" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_RANEval" bpmnElement="Task_RANEval">
+        <omgdc:Bounds x="860" y="760" width="130" height="55" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_RANRepair" bpmnElement="Task_RANReplan">
+        <omgdc:Bounds x="1550" y="760" width="130" height="55" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DOR_FeasibilityFiber" bpmnElement="DSR_FeasibilityFiber">
+        <omgdc:Bounds x="1110" y="525" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1086" y="575" width="85" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DOR_FeasibilityIP" bpmnElement="DSR_FeasibilityIP">
+        <omgdc:Bounds x="1110" y="645" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1086" y="695" width="85" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DOR_FeasibilityRAN" bpmnElement="DSR_FeasibilityRAN">
+        <omgdc:Bounds x="1110" y="780" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1086" y="830" width="85" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DOR_StateAssessment" bpmnElement="DSR_StateAssessment">
+        <omgdc:Bounds x="1110" y="165" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1084" y="215" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DOR_ExecutionOrder" bpmnElement="DOR_ExecutionOrder">
+        <omgdc:Bounds x="1202" y="165" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1180" y="215" width="80" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GWWait" bpmnElement="GW_WaitRepairResult">
+        <omgdc:Bounds x="1730" y="245" width="40" height="40" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1711" y="208" width="77" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EvtTimeout" bpmnElement="Event_RepairTimeout">
+        <omgdc:Bounds x="1622" y="247" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1608" y="283" width="65" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EvtCompleted" bpmnElement="Event_RepairCompleted">
+        <omgdc:Bounds x="1852" y="247" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1842" y="293" width="55" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Validate" bpmnElement="Task_ValidateRestoration">
+        <omgdc:Bounds x="1930" y="237" width="120" height="55" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Report" bpmnElement="Task_ReportResolution">
+        <omgdc:Bounds x="2090" y="237" width="120" height="55" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DOR_ResolveIncident" bpmnElement="DOR_ResolveIncident">
+        <omgdc:Bounds x="1952" y="156" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1929" y="206" width="82" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DOR_ProcessReport" bpmnElement="DOR_ProcessReport">
+        <omgdc:Bounds x="2262" y="240" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2242" y="290" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_CloseTicket" bpmnElement="Task_CloseTicket">
+        <omgdc:Bounds x="2100" y="75" width="100" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_CallEscalate" bpmnElement="CallActivity_Escalate">
+        <omgdc:Bounds x="1535" y="62" width="130" height="55" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndEscalated" bpmnElement="EndEvent_Escalated">
+        <omgdc:Bounds x="1742" y="72" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1735" y="118" width="50" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End" bpmnElement="EndEvent_Closed">
+        <omgdc:Bounds x="2262" y="82" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2246" y="118" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DOR_ContextEnrichment" bpmnElement="DOR_ContextEnrichment">
+        <omgdc:Bounds x="422" y="335" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="396" y="397" width="87" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DOR_DiagnoseIncident" bpmnElement="DOR_DiagnoseIncident">
+        <omgdc:Bounds x="552" y="365" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="526" y="415" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DOR_Incident" bpmnElement="DOR_Incident">
+        <omgdc:Bounds x="242" y="335" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="240" y="385" width="41" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DOR_ApprovalDecision" bpmnElement="DSR_ApprovalDecision">
+        <omgdc:Bounds x="1402" y="335" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1377" y="385" width="87" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DOR_ApprovalRequest" bpmnElement="DOR_ApprovalRequest">
+        <omgdc:Bounds x="1192" y="335" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1167" y="385" width="87" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0r8wvq0_di" bpmnElement="Task_HumanApproval">
+        <omgdc:Bounds x="1265" y="335" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_BERAN" bpmnElement="BE_RANError">
+        <omgdc:Bounds x="1552" y="742" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_BEIP" bpmnElement="BE_IPError">
+        <omgdc:Bounds x="1602" y="607" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_BEFiber" bpmnElement="BE_FiberError">
+        <omgdc:Bounds x="1632" y="492" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_01" bpmnElement="SF_StartToRecognize">
+        <di:waypoint x="220" y="118" />
+        <di:waypoint x="220" y="265" />
+        <di:waypoint x="260" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_02" bpmnElement="SF_RecognizeToQueryKG">
+        <di:waypoint x="380" y="265" />
+        <di:waypoint x="450" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_04" bpmnElement="SF_KGToGW">
+        <di:waypoint x="550" y="240" />
+        <di:waypoint x="550" y="190" />
+        <di:waypoint x="665" y="190" />
+        <di:waypoint x="665" y="245" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_05" bpmnElement="SF_DomainNo">
+        <di:waypoint x="665" y="285" />
+        <di:waypoint x="665" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_06" bpmnElement="SF_DisambBack">
+        <di:waypoint x="605" y="335" />
+        <di:waypoint x="580" y="335" />
+        <di:waypoint x="580" y="265" />
+        <di:waypoint x="645" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_07" bpmnElement="SF_DomainYes">
+        <di:waypoint x="685" y="265" />
+        <di:waypoint x="775" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_08" bpmnElement="SF_ForkToFiber">
+        <di:waypoint x="795" y="285" />
+        <di:waypoint x="795" y="537" />
+        <di:waypoint x="860" y="537" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_09" bpmnElement="SF_ForkToIP">
+        <di:waypoint x="795" y="285" />
+        <di:waypoint x="795" y="652" />
+        <di:waypoint x="860" y="652" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_10" bpmnElement="SF_ForkToRAN">
+        <di:waypoint x="795" y="285" />
+        <di:waypoint x="795" y="787" />
+        <di:waypoint x="860" y="787" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_11" bpmnElement="SF_FiberToJoin">
+        <di:waypoint x="990" y="537" />
+        <di:waypoint x="1045" y="537" />
+        <di:waypoint x="1045" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_12" bpmnElement="SF_IPToJoin">
+        <di:waypoint x="990" y="652" />
+        <di:waypoint x="1045" y="652" />
+        <di:waypoint x="1045" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_13" bpmnElement="SF_RANToJoin">
+        <di:waypoint x="990" y="787" />
+        <di:waypoint x="1045" y="787" />
+        <di:waypoint x="1045" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_14" bpmnElement="SF_JoinToCompare">
+        <di:waypoint x="1065" y="265" />
+        <di:waypoint x="1110" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_15" bpmnElement="SF_CompareToRisk">
+        <di:waypoint x="1240" y="265" />
+        <di:waypoint x="1285" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_16" bpmnElement="SF_RiskYes">
+        <di:waypoint x="1305" y="285" />
+        <di:waypoint x="1305" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_17" bpmnElement="SF_RiskNo">
+        <di:waypoint x="1325" y="265" />
+        <di:waypoint x="1445" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_18" bpmnElement="SF_ApprovalToSelect">
+        <di:waypoint x="1350" y="335" />
+        <di:waypoint x="1350" y="265" />
+        <di:waypoint x="1445" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_19" bpmnElement="SF_SelectFiber">
+        <di:waypoint x="1465" y="285" />
+        <di:waypoint x="1465" y="537" />
+        <di:waypoint x="1550" y="537" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_20" bpmnElement="SF_SelectIP">
+        <di:waypoint x="1465" y="285" />
+        <di:waypoint x="1465" y="652" />
+        <di:waypoint x="1550" y="652" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_21" bpmnElement="SF_SelectRAN">
+        <di:waypoint x="1465" y="285" />
+        <di:waypoint x="1465" y="787" />
+        <di:waypoint x="1550" y="787" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_22" bpmnElement="SF_FiberRepairDone">
+        <di:waypoint x="1680" y="537" />
+        <di:waypoint x="1750" y="537" />
+        <di:waypoint x="1750" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_23" bpmnElement="SF_IPRepairDone">
+        <di:waypoint x="1680" y="652" />
+        <di:waypoint x="1750" y="652" />
+        <di:waypoint x="1750" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_24" bpmnElement="SF_RANRepairDone">
+        <di:waypoint x="1680" y="787" />
+        <di:waypoint x="1750" y="787" />
+        <di:waypoint x="1750" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_WC" bpmnElement="SF_WaitToCompleted">
+        <di:waypoint x="1770" y="265" />
+        <di:waypoint x="1852" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_WT" bpmnElement="SF_WaitToTimeout">
+        <di:waypoint x="1730" y="265" />
+        <di:waypoint x="1658" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_CV" bpmnElement="SF_CompletedToValidate">
+        <di:waypoint x="1888" y="265" />
+        <di:waypoint x="1930" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_TE" bpmnElement="SF_TimeoutToEscalate">
+        <di:waypoint x="1623" y="259" />
+        <di:waypoint x="1600" y="259" />
+        <di:waypoint x="1600" y="117" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_25" bpmnElement="SF_ValidateToReport">
+        <di:waypoint x="2050" y="264" />
+        <di:waypoint x="2090" y="264" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_26" bpmnElement="SF_ReportToClose">
+        <di:waypoint x="2150" y="237" />
+        <di:waypoint x="2150" y="125" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_27" bpmnElement="SF_CloseToEnd">
+        <di:waypoint x="2200" y="100" />
+        <di:waypoint x="2262" y="100" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_28" bpmnElement="SF_FiberErrorToEscalate">
+        <di:waypoint x="1650" y="492" />
+        <di:waypoint x="1650" y="410" />
+        <di:waypoint x="1590" y="410" />
+        <di:waypoint x="1590" y="117" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_29" bpmnElement="SF_IPErrorToEscalate">
+        <di:waypoint x="1620" y="607" />
+        <di:waypoint x="1620" y="440" />
+        <di:waypoint x="1580" y="440" />
+        <di:waypoint x="1580" y="117" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_30" bpmnElement="SF_RANErrorToEscalate">
+        <di:waypoint x="1570" y="742" />
+        <di:waypoint x="1570" y="117" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1fw4mom_di" bpmnElement="Flow_1fw4mom">
+        <di:waypoint x="1665" y="90" />
+        <di:waypoint x="1742" y="90" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Participant_0cvwiqs_di" bpmnElement="Participant_0onsw09" isHorizontal="true">
+        <omgdc:Bounds x="440" y="940" width="830" height="60" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Association_1wl937u_di" bpmnElement="Association_1wl937u">
+        <di:waypoint x="1152" y="290" />
+        <di:waypoint x="1124" y="322" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A6" bpmnElement="Assoc_CallActivity">
+        <di:waypoint x="1535" y="104" />
+        <di:waypoint x="1500" y="96" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Shape_Ann_Feasibility" bpmnElement="Ann_Feasibility">
+        <omgdc:Bounds x="740" y="160" width="250" height="40" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Ann_SubPubT" bpmnElement="Ann_SubPubT">
+        <omgdc:Bounds x="1770" y="320" width="130" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Ann_Ownership" bpmnElement="Ann_Ownership">
+        <omgdc:Bounds x="1390" y="160" width="210" height="40" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Ann_MCPTools" bpmnElement="Ann_MCPTools">
+        <omgdc:Bounds x="390" y="165" width="129.984375" height="54.984375" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Ann_EventT" bpmnElement="Ann_EventT">
+        <omgdc:Bounds x="170" y="0" width="199.99020376175548" height="29.976489028213166" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TextAnnotation_0foi4s4_di" bpmnElement="TextAnnotation_0foi4s4">
+        <omgdc:Bounds x="250" y="165" width="99.984375" height="54.984375" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TextAnnotation_1pe2edl_di" bpmnElement="TextAnnotation_1pe2edl">
+        <omgdc:Bounds x="680" y="370" width="99.984375" height="54.984375" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_DAO_Input" bpmnElement="DAO_Input">
+        <di:waypoint x="238" y="100" />
+        <di:waypoint x="282" y="100" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_0jch724_di" bpmnElement="DataOutputAssociation_0jch724">
+        <di:waypoint x="491" y="290" />
+        <di:waypoint x="458" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_DAO_Incident" bpmnElement="DAO_Incident">
+        <di:waypoint x="304" y="290" />
+        <di:waypoint x="276" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_1bo2ssj_di" bpmnElement="DataInputAssociation_1bo2ssj">
+        <di:waypoint x="588" y="382" />
+        <di:waypoint x="641" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_09xuyki_di" bpmnElement="DataInputAssociation_09xuyki">
+        <di:waypoint x="1141" y="215" />
+        <di:waypoint x="1152" y="235" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_0ypa39p_di" bpmnElement="DataInputAssociation_0ypa39p">
+        <di:waypoint x="1208" y="215" />
+        <di:waypoint x="1198" y="235" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_1v684x1_di" bpmnElement="DataInputAssociation_1v684x1">
+        <di:waypoint x="1110" y="550" />
+        <di:waypoint x="990" y="550" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_111hzzo_di" bpmnElement="DataInputAssociation_111hzzo">
+        <di:waypoint x="1110" y="670" />
+        <di:waypoint x="990" y="670" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_0aqtttq_di" bpmnElement="DataInputAssociation_0aqtttq">
+        <di:waypoint x="1110" y="805" />
+        <di:waypoint x="990" y="805" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_1rhv7ak_di" bpmnElement="DataInputAssociation_1rhv7ak">
+        <di:waypoint x="1976" y="206" />
+        <di:waypoint x="1983" y="237" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_0uu29rd_di" bpmnElement="DataInputAssociation_0uu29rd">
+        <di:waypoint x="2262" y="265" />
+        <di:waypoint x="2210" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_1symdle_di" bpmnElement="DataInputAssociation_1symdle">
+        <di:waypoint x="1228" y="360" />
+        <di:waypoint x="1265" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1p0uamx_di" bpmnElement="Flow_1p0uamx">
+        <di:waypoint x="510" y="290" />
+        <di:waypoint x="510" y="940" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="522" y="886" width="75" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0nfgli1_di" bpmnElement="Flow_0nfgli1">
+        <di:waypoint x="1175" y="290" />
+        <di:waypoint x="1175" y="940" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1189" y="886" width="81" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1fu9vu6_di" bpmnElement="Flow_1fu9vu6">
+        <di:waypoint x="665" y="360" />
+        <di:waypoint x="665" y="940" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="677" y="886" width="66" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A1" bpmnElement="Assoc_EventT">
+        <di:waypoint x="220" y="82" />
+        <di:waypoint x="220" y="30" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_095pfgl_di" bpmnElement="Association_095pfgl">
+        <di:waypoint x="476" y="220" />
+        <di:waypoint x="491" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A2" bpmnElement="Assoc_Feasibility">
+        <di:waypoint x="795" y="245" />
+        <di:waypoint x="795" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A4" bpmnElement="Assoc_Ownership">
+        <di:waypoint x="1463" y="247" />
+        <di:waypoint x="1457" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A3" bpmnElement="Assoc_SubPubT">
+        <di:waypoint x="1762" y="273" />
+        <di:waypoint x="1838" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_1igpnr4_di" bpmnElement="Association_1igpnr4">
+        <di:waypoint x="315" y="240" />
+        <di:waypoint x="310" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_1wmue9w_di" bpmnElement="Association_1wmue9w">
+        <di:waypoint x="698" y="360" />
+        <di:waypoint x="711" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="TextAnnotation_0rhr3fl_di" bpmnElement="TextAnnotation_0rhr3fl">
+        <omgdc:Bounds x="1060" y="322" width="100" height="55" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Ann_CallActivity" bpmnElement="Ann_CallActivity">
+        <omgdc:Bounds x="1280" y="80" width="220" height="47" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

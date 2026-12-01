@@ -1,0 +1,26 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/NotificationCondition",
+    "definitions": {
+        "NotificationCondition": {
+            "properties": {
+                "parameter": {
+                    "type": "string",
+                    "description": "The monitored parameter name."
+                },
+                "threshold": {
+                    "type": "string",
+                    "description": "The threshold or trigger expression. Examples: \"\u003e 90%\", \"\u003c 50 Mbps\", \"== critical\""
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Optional. Natural language description of the condition."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Notification Condition",
+            "description": "A condition that triggers an event notification."
+        }
+    }
+}

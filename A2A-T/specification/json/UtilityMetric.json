@@ -1,0 +1,30 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/UtilityMetric",
+    "definitions": {
+        "UtilityMetric": {
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Metric name."
+                },
+                "weight": {
+                    "type": "number",
+                    "description": "Weight in the utility function (0.0 to 1.0)."
+                },
+                "targetValue": {
+                    "type": "number",
+                    "description": "Target value."
+                },
+                "unit": {
+                    "type": "string",
+                    "description": "Unit of measurement."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Utility Metric",
+            "description": "A single metric within a utility function."
+        }
+    }
+}
