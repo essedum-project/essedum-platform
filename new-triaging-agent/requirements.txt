@@ -1,0 +1,13 @@
+# Runtime dependencies for the Network Triaging Agent (new-triaging-agent).
+#
+# NOTE: the A2A-T package (`a2a_telecom`) is NOT on PyPI - it is imported from
+# the in-repo source tree at TMF/A2A-T/src/python via PYTHONPATH, so it is not
+# listed here. The agent's own `shared/` and `triaging_agent/` packages are
+# local source too.
+
+anthropic>=0.40.0          # Claude client (Phase C ReAct loop + final summary)
+mcp>=1.2.0,<2              # MCP client + FastMCP server (streamable-HTTP); v2 removed both APIs
+fastapi>=0.110.0           # HTTP app / SSE endpoints
+uvicorn[standard]>=0.27.0  # ASGI server (main() runs uvicorn.run)
+httpx>=0.27.0              # async HTTP: observability API, gateway trigger, sub-agents
+pydantic>=2.6.0            # required by FastAPI / a2a_telecom (v2)
