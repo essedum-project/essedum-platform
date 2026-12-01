@@ -1,0 +1,233 @@
+==============================================================================
+  POST http://127.0.0.1:8086/a2a
+  mode    = narration-only (agent_narration frames only)
+  --log   = narration.txt   (mirror of this terminal output)
+==============================================================================
+
+--- frame 02  supervisor [C_NETWORK_TRIAGING] ---
+I'll execute all three investigative phases in parallel where possible. Let me start with topology resolution immediately.
+
+**Phase 1 — Resolve Network Path**
+
+--- frame 04  supervisor [C_NETWORK_TRIAGING] ---
+Topology resolved. I have the node (`PE-CORE-03`) and interface (`TenGigE0/0/1`). Now firing telemetry and alarms in parallel.
+
+**Phase 2 & 3 — Telemetry + Alarms (parallel)**
+
+--- frame 07  supervisor [C_NETWORK_TRIAGING] ---
+All three tool chains have returned. Producing the final diagnostic summary.
+
+---
+
+## 🔴 Infosys Catalyst Agent Fabric — Network Triage Report
+**correlationId:** `COMPL-2026-04871` | **Service:** `BIP-VIDEO-001` | **Priority:** P1_CRITICAL
+
+---
+
+**REASON:** Tunnel `TUN-BACKBONE-07` on node `PE-CORE-03` interface `TenGigE0/0/1` is in severe MPLS-TE bandwidth exhaustion (98% TE load vs. 35% baseline), causing EF queue saturation and mass packet drops that directly explain every KPI breach reported for the video conferencing service.
+
+---
+
+**OBSERVE:**
+
+**📡 Topology Path (resolveNetworkPath)**
+- Full hop path: `ACCESS-14` → `PE-CORE-03` → `BACKBONE-TRK-07 (TenGigE0/0/1)` → `CORE-01`
+- MPLS-TE Tunnel: `TUN-BACKBONE-07` (RSVP-TE signalled, reserved BW: 1,000 Mbps)
+- EF Class Map: DSCP EF (46), traffic class = *video conferencing* ← directly in the blast radius
+
+**📊 Live gNMI Telemetry (getInterfaceTelemetry @ 2026-05-06T09:00:00Z — node: PE-CORE-03, iface: TenGigE0/0/1)**
+| Metric | Live Value | Baseline | Δ / Status |
+|---|---|---|---|
+| `mpls_te_load_pct` (TUN-BACKBONE-07) | **98%** | 35% | ⬆️ +180% — near-total exhaustion |
+| `tx_util_pct` | **97.3%** | 52% | ⬆️ +87% — interface saturated |
+| `drop_rate_pps` | **12,400 pps** | 0 pps | 🔴 Mass drops confirmed |
+| `ef_queue_depth_ms` | **62 ms** | 4 ms | ⬆️ +1,450% — EF queue backed up 15× |
+| `ecmp_balance` | **IMBALANCED** | balanced | ⚠️ ECMP skew worsening congestion |
+| `device_cpu_pct` | 22% | 18% | ✅ CPU not a factor |
+
+**KPI Breach Correlation:**
+- 🔴 `latencyMs=145` ← directly caused by `ef_queue_depth_ms=62` (15× above baseline)
+- 🔴 `packetLossPct=0.42` / `jitterMs=18` ← directly caused by `drop_rate_pps=12,400` on EF class
+- 🔴 `mos=2.1` (below 3.5 acceptable floor) ← compound effect of queue depth + drops
+- 🟡 `throughputMbps=31` ← throughput collapse consistent with 97.3% Tx utilization leaving no headroom
+
+**🚨 Active Alarms (getAlarms — PE-CORE-03, TenGigE0/0/1, CRITICAL, last_30m)**
+- **ALM-88412** `[2026-05-06T08:52:00Z]` — *QoS: Interface utilisation exceeded 90% threshold — Tx 93.1%* | Impact: Latency rising (gNMI source)
+- **ALM-88418** `[2026-05-06T08:53:00Z]` — *QoS: Output queue drops — 4,200 pps on EF+AF classes. Video EF class directly impacted.* | Impact: Packet loss +740% (SYSLOG source)
+- ⏱️ **Both alarms preceded the customer complaint by 8+ minutes and were NOT actioned by NOC** — SLA breach risk escalating.
+
+---
+
+**DISPATCH:** Hand off to **RCA Agent** with this evidence package.
+
+> **Evidence Package Summary for RCA Agent:**
+> - **Fault Node:** `PE-CORE-03` | **Fault Interface:** `TenGigE0/0/1` (BACKBONE-TRK-07-segment)
+> - **Tunnel Under Stress:** `TUN-BACKBONE-07` (RSVP-TE) — TE load 98%, reserved BW 1,000 Mbps fully consumed
+> - **Root Cause Hypothesis:** MPLS-TE tunnel bandwidth exhaustion + ECMP imbalance → EF queue saturation → video class drops
+> - **Triggering Alarms:** `ALM-88412`, `ALM-88418` (unactioned, 8+ min aged)
+> - **Recommended RCA Actions:** (1) Investigate ECMP imbalance cause on PE-CORE-03; (2) Check if RSVP-TE auto-bandwidth reoptimization is enabled/functioning on TUN-BACKBONE-07; (3) Evaluate FRR/bypass path availability; (4) Escalate NOC alarm backlog failure for `COMPL-2026-04871`
+> - **correlationId:** `COMPL-2026-04871` | **Service:** `BIP-VIDEO-001` | **Priority:** P1_CRITICAL
+
+--- frame 09  rca [D_RCA] ---
+I'll execute all 6 tools in parallel immediately — no dependencies at this stage.
+
+--- frame 16  rca [D_RCA] ---
+All six tools have returned clean, consistent evidence. Here is the final structured root-cause analysis for **COMPL-2026-04871**.
+
+---
+
+## RCA Report — Incident COMPL-2026-04871
+**Node:** PE-CORE-03 | **Interface:** TenGigE0/0/1 | **Tunnel:** TUN-BACKBONE-07
+**Alarms:** ALM-88412, ALM-88418
+
+---
+
+**REASON:**
+The telemetry, utilisation trend, and syslog evidence collectively confirm **sustained, demand-driven traffic volume growth** as the sole root cause. `getUtilisationTrend` shows a smooth, uninterrupted linear ramp over 40 minutes (52% → 97.3% Tx utilisation), with EF queue depth climbing from 4 ms to 62 ms and drop-rate escalating from 0 → 12,400 pps in lockstep — the textbook signature of a **gradual traffic surge exhausting RSVP-TE bandwidth reservation**, not a burst event. At 08:58Z, `%MPLS_TE-3-BWEXCEED` confirmed TUN-BACKBONE-07 reached 98% of its 1 Gbps reservation. RSVP re-optimisation was subsequently suppressed at 09:03Z (`%RSVP-3-REOPTFAIL`) because CSPF could not find a path with ≥ 500 Mbps on the existing topology — meaning the tunnel is trapped on a saturated path and cannot self-heal without operator intervention. All competing hypotheses are eliminated below.
+
+---
+
+**OBSERVE:**
+- 🟢 **H2 — Physical / Hardware Fault → ELIMINATED:** `PLATFORM`, `IF_MGR`, and `ENVMON` facilities are **entirely absent** from syslog. No FCS/CRC errors, no optics alarms, no line-card faults were logged in the 65-minute window. Interface counters show clean signal — the physical medium is healthy.
+- 🟢 **H3 — Config Change / Human Error → ELIMINATED:** `getCMDBChanges` returned **zero approved and zero emergency changes** on PE-CORE-03 in the last 24 hours. No configuration event can account for the degradation.
+- 🟢 **H4 — QoS Mis-configuration → ELIMINATED:** `getQoSPolicy` confirms policy-map `WAN-OUT-BIP-VIDEO` is **unchanged vs the last-known-good snapshot (2026-05-01)**. EF class is correctly matched on DSCP EF (46), policed at 250 Mbps, with a 10 ms queue limit. The drops are occurring at the **physical interface scheduler level** because aggregate demand exceeds line-rate capacity — not due to any class misconfiguration.
+- 🟢 **H5 — DDoS / Micro-burst → ELIMINATED:** The `shape` verdict from the anomaly engine is explicitly `"linear-ramp-40min"`. A DDoS reflection or micro-burst would present as a near-vertical, near-instantaneous spike; the observed monotonic ramp rules this out conclusively. No BGP/OSPF/IS-IS routing events were detected in the window.
+
+---
+
+**ROOT_CAUSE_CODE:** `TMF-NET-IP-CONGESTION-001`
+
+---
+
+**CAUSAL_CHAIN:**
+Organic traffic demand on TUN-BACKBONE-07 grew linearly over 40 min → RSVP-TE reservation (1 Gbps) saturated at 98% → EF scheduler on TenGigE0/0/1 entered sustained drop state (12,400 pps, queue 62 ms) → RSVP re-optimisation failed (CSPF no-path) → tunnel pinned to congested path → MOS degraded to 2.1, packet-loss 0.42%, latency 145 ms.
+
+---
+
+**CONFIDENCE:** `0.96`
+
+---
+
+**RECOMMENDED_PLAYBOOK:** `MPLS-TE-CONGEST-REROUTE` — **v2.3**
+Pre-approved under `CAB-2026-NET-007` (autonomous execution permitted: tunnel load > 90% RSVP + alternate headroom > 25%). Action: re-signal TUN-BACKBONE-07 via PCEP to explicit path through BACKBONE-TRK-11. Traffic-affecting window < 1 second during re-signal convergence. Rollback: re-signal to original path in < 30 s.
+
+---
+
+**ALTERNATE_PATH:** `BACKBONE-TRK-11` → interface **TenGigE0/1/0** on PE-CORE-03
+- CSPF path: `PE-CORE-03 TenGigE0/1/0 → P-CORE-06 → CORE-01`
+- Current Tx: **55%** | Available headroom: **4.5 Gbps** ✅
+- Latency delta: **+2 ms** (absolute path latency: 12 ms) — well within the 10 ms constraint ✅
+- PCEP confirmation: **BW available — confirmed via PCEP query to PCE-01** ✅
+- Maintenance window: **None** ✅
+- *(BACKBONE-TRK-09 rejected: 88% utilisation, insufficient headroom)*
+
+---
+
+**AUTHORITY_REF:** `CAB-2026-NET-007`
+
+---
+
+**RISK_SCORE:** `0.18` *(LOW — single tunnel blast radius, sub-second re-convergence, full rollback capability)*
+
+--- frame 18  remediation [D_REMEDIATION] ---
+# 🚀 MPLS-TE-CONGEST-REROUTE v2.3 — Executing 5-Stage Plan
+
+**Node:** PE-CORE-03 | **Tunnel:** TUN-BACKBONE-07 | **Alternate Path:** BACKBONE-TRK-11 (TenGigE0/1/0)
+**Authority:** CAB-2026-NET-007 | **Risk Score:** 0.18 | **Correlation:** COMPL-2026-04871
+
+---
+
+## ⚙️ Stage 1 — Maintenance Window Check
+
+Checking BACKBONE-TRK-11 for active or scheduled maintenance in the next 2 hours...
+
+--- frame 20  remediation [D_REMEDIATION] ---
+✅ **No active or scheduled maintenance windows** on BACKBONE-TRK-11 in the next 2 hours. Safe to proceed.
+
+---
+
+## ⚙️ Stage 2 — Pre-Flight Safety Gate (5 Checks)
+
+Running all 5 checks: interface state, NETCONF reachability, maintenance, config lock, current tunnel state...
+
+--- frame 22  remediation [D_REMEDIATION] ---
+✅ **All 5 pre-flight checks PASSED.** Proceeding to configuration push.
+
+---
+
+## ⚙️ Stage 3 — NETCONF Config Push & RSVP-TE Re-Signal
+
+Pushing explicit-path RSVP-TE config to PE-CORE-03 and monitoring convergence...
+
+--- frame 24  remediation [D_REMEDIATION] ---
+✅ **Config committed.** Make-before-break LSP switchover completed in **2 seconds.** Config lock released cleanly.
+
+---
+
+## ⚙️ Stage 4 — Post-Change KPI Validation (120s gate)
+
+Running KPI validation against SLA-BIP-VIDEO-PLAT for service BIP-VIDEO-001...
+
+--- frame 26  remediation [D_REMEDIATION] ---
+✅ **All 7 KPIs WITHIN SLA.** No rollback required.
+
+---
+
+## ⚙️ Stage 5 — Capacity Planning Ticket
+
+Raising proactive capacity ticket for BACKBONE-TRK-11 to prevent recurrence...
+
+--- frame 28  remediation [D_REMEDIATION] ---
+✅ **Capacity ticket raised:** TRK-CAP-2026-0142
+
+---
+---
+
+# 📋 FINAL REMEDIATION REPORT
+**Playbook:** MPLS-TE-CONGEST-REROUTE v2.3 | **correlationId:** COMPL-2026-04871 | **Authority:** CAB-2026-NET-007
+
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STAGE_1_PREFLIGHT: PASS
+  ├─ [PASS] Interface state (gNMI)   : TenGigE0/1/0 oper-status=UP,
+  │                                    Tx=56%, BFD to P-CORE-06=UP
+  ├─ [PASS] NETCONF reachability     : SSH 10.0.1.3:830 hello in 140ms
+  ├─ [PASS] Maintenance window       : No windows on TRK-11 in next 4h
+  ├─ [PASS] Device config lock       : Candidate datastore lock acquired
+  │                                    (no competing sessions)
+  └─ [PASS] Current tunnel state     : TUN-BACKBONE-07 UP/UP,
+                                       980Mbps/1000Mbps on TenGigE0/0/1
+
+STAGE_2_CONFIG_PUSH:
+  ├─ Change Ref                      : TRK07-REROUTE-20260506-001
+  ├─ Commit Timestamp                : 2026-05-06T09:17:12Z
+  ├─ Make-Before-Break               : YES
+  └─ Switchover Time                 : 2 seconds
+
+STAGE_3_CONVERGENCE:
+  ├─ Trunk Tx — TenGigE0/0/1 (old)  : 98% before  →   (torn down)
+  ├─ Trunk Tx — TenGigE0/1/0 (new)  : 56% before  →  74% after
+  └─ EF Queue Depth                  : (congested) before  →  3ms after
+
+STAGE_4_KPI_GATE:
+  ├─ Latency (ms)      :  145  →   12   (SLA max  80ms)   ✅ WITHIN_SLA
+  ├─ Jitter (ms)       :  18   →    1.8 (SLA max   5ms)   ✅ WITHIN_SLA
+  ├─ Packet Loss (%)   :   0.42 →   0.004 (SLA max 0.05%) ✅ WITHIN_SLA
+  ├─ MOS score         :   2.1  →   4.2  (SLA min  3.5)   ✅ WITHIN_SLA
+  ├─ Throughput (Mbps) :  31   →   47   (SLA min  40Mbps) ✅ WITHIN_SLA
+  ├─ SSSR (%)          :  91.2 →   99.96 (SLA min 99.5%)  ✅ WITHIN_SLA
+  ├─ Availability (%)  :  99.84 →  99.99 (SLA min 99.95%) ✅ WITHIN_SLA
+  └─ Overall KPI Gate  : ALL WITHIN SLA — rollback NOT required
+
+STAGE_5_FOLLOWUP:
+  └─ Capacity Ticket ID              : TRK-CAP-2026-0142
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+REMEDIATION_STATUS: SUCCESS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+
+> **Summary:** TUN-BACKBONE-07 was successfully rerouted from the congested TenGigE0/0/1 (98% utilisation) to BACKBONE-TRK-11 / TenGigE0/1/0 via a make-before-break LSP switchover in **2 seconds** with zero packet-loss impact beyond the pre-existing 0.42% baseline. All 7 video-platform KPIs are now comfortably within SLA — MOS recovered from 2.1 → 4.2, latency dropped from 145ms → 12ms. Capacity ticket **TRK-CAP-2026-0142** raised for proactive trunk-capacity planning to prevent recurrence.
+
+Stream closed after 30 frame(s).

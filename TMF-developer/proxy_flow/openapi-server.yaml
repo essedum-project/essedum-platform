@@ -1,0 +1,303 @@
+openapi: 3.0.3
+info:
+  title: A2A-T Server (Agent Fabric stub)
+  version: 1.0.0
+  description: |
+    Local stub of the A2A-T Agent Fabric. Accepts JWS-signed Agent Card registrations
+    over mTLS and routes delegated `message/send` calls through the Adapter to the
+    target agent's `kid`, streaming SSE progress back to the caller.
+  contact:
+    name: proxy_flow demo
+servers:
+  - url: https://localhost:8000
+    description: Local server (HTTPS + mTLS)
+
+tags:
+  - name: Registry
+    description: Agent registry (Fabric-T)
+  - name: Routing
+    description: A2A message routing
+
+paths:
+  /agents:
+    post:
+      tags: [Registry]
+      summary: Register an agent
+      description: |
+        Receive a JWS-signed Agent Card, verify the signature against the trusted CA
+        bundle (`ca-chain.cert.pem`), and store routing information for the assigned `kid`.
+        Returns the kid the caller will use for subsequent `message:send` calls.
+      security:
+        - mTLS: []
+      parameters:
+        - $ref: '#/components/parameters/A2AExtensionsHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              agent_card:
+                name: Demo Agent
+                description: Worker agent
+                version: 1.0.0
+                provider: { organization: Demo-Provider }
+                skills:
+                  - { id: fault-diagnosis, name: Fault Diagnosis, tags: [fault, RAN] }
+                supportedInterfaces:
+                  - { url: 'https://localhost:8501', protocolBinding: HTTP+JSON, protocolVersion: '1.0' }
+                signatures:
+                  - { protected: 'eyJhbGciOi...', signature: 'rqLPe5W...' }
+              fabric_profile:
+                agentKind: AGENT_KIND_UTILITY_BASED
+                functionalScenario: FUNCTIONAL_SCENARIO_FAULT_MANAGEMENT
+                deployment:
+                  domain: NETWORK_DOMAIN_RAN
+                  layer: NETWORK_LAYER_NETWORK
+                  region: Dublin
+                  url: 'https://localhost:8501'
+      responses:
+        '200':
+          description: Registration succeeded; kid issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterResponse'
+              example:
+                kid: demo-provider--demo-agent-44091b63
+                agent_id: demo-provider--demo-agent-44091b63
+        '400':
+          description: JWS verification failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignatureInvalid'
+              example:
+                detail: signature_invalid
+                reason: no signatures present
+
+  /a2a/{kid}/message:send:
+    post:
+      tags: [Routing]
+      summary: Send a delegated task to a registered agent (SSE response)
+      description: |
+        JSON-RPC `message/send`. The Server forwards the body to the Adapter at
+        `https://localhost:8501/a2a/{kid}/message:send` and pipes the Agent's SSE
+        event stream back to the caller. Four events arrive over ~3 seconds:
+        `ack`, `status` (Update 1), `status` (Update 2), `completed`.
+      security:
+        - mTLS: []
+      parameters:
+        - name: kid
+          in: path
+          required: true
+          schema: { type: string }
+          example: demo-provider--demo-agent-44091b63
+        - $ref: '#/components/parameters/A2AExtensionsHeader'
+        - name: Accept
+          in: header
+          required: false
+          schema: { type: string, default: text/event-stream }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JsonRpcMessageSend'
+      responses:
+        '200':
+          description: SSE event stream of task progress
+          content:
+            text/event-stream:
+              schema: { type: string, format: server-sent-events }
+              examples:
+                fault-diagnosis:
+                  value: |
+                    event: ack
+                    data: {"status":"TASK_STATUS_SUBMITTED","inReplyTo":"msg-1","text":"Task acknowledged"}
+
+                    event: status
+                    data: {"status":"TASK_STATUS_WORKING","inReplyTo":"msg-1","text":"Update 1: collecting alarms"}
+
+                    event: status
+                    data: {"status":"TASK_STATUS_WORKING","inReplyTo":"msg-1","text":"Update 2: correlating"}
+
+                    event: completed
+                    data: {"status":"TASK_STATUS_COMPLETED","inReplyTo":"msg-1","text":"Root cause: ...","final":true,"evidence":{...}}
+        '404':
+          description: Unknown kid (never registered or deregistered)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { error: { type: string } }
+              example: { error: 'unknown kid demo-provider--demo-agent-44091b63' }
+        '502':
+          description: Downstream Adapter unreachable or returned an error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { error: { type: string } }
+              example: { error: 'agent unreachable: ...' }
+
+  /openapi.yaml:
+    get:
+      tags: [Meta]
+      summary: This OpenAPI spec
+      security: []
+      responses:
+        '200':
+          description: The spec
+          content:
+            application/yaml: { schema: { type: string } }
+
+components:
+  securitySchemes:
+    mTLS:
+      type: mutualTLS
+      description: Caller must present a client cert signed by the trust bundle (`ca-chain.cert.pem`).
+
+  parameters:
+    A2AExtensionsHeader:
+      name: A2A-Extensions
+      in: header
+      required: false
+      description: A2A-T extension profile URI(s) being activated, comma-separated.
+      schema: { type: string }
+      example: https://github.com/a2a-t/extensions-telecom/task-t/nl/v1
+
+  schemas:
+    AgentCard:
+      type: object
+      required: [name, provider, supportedInterfaces]
+      properties:
+        name:                { type: string, example: Demo Agent }
+        description:         { type: string }
+        version:             { type: string, example: '1.0.0' }
+        provider:
+          type: object
+          required: [organization]
+          properties:
+            organization: { type: string, example: Demo-Provider }
+        skills:
+          type: array
+          items:
+            type: object
+            properties:
+              id:   { type: string }
+              name: { type: string }
+              tags: { type: array, items: { type: string } }
+        supportedInterfaces:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [url, protocolBinding, protocolVersion]
+            properties:
+              url:              { type: string, format: uri }
+              protocolBinding:  { type: string, example: HTTP+JSON }
+              protocolVersion:  { type: string, example: '1.0' }
+        signatures:
+          type: array
+          description: One or more JWS Flattened JSON Serialization signatures over the canonical card payload.
+          items:
+            $ref: '#/components/schemas/JwsSignature'
+
+    JwsSignature:
+      type: object
+      required: [protected, signature]
+      properties:
+        protected:
+          type: string
+          description: |
+            Base64URL-encoded JSON header. Decoded structure:
+            `{"alg":"RS256","kid":"<signer CN>","x5c":["<leaf base64 DER>","<intermediate base64 DER>"]}`
+        signature:
+          type: string
+          description: Base64URL-encoded RSA-SHA256 signature over `protected_b64 + "." + payload_b64`.
+
+    FabricProfile:
+      type: object
+      properties:
+        agentKind:           { type: string, example: AGENT_KIND_UTILITY_BASED }
+        functionalScenario:  { type: string, example: FUNCTIONAL_SCENARIO_FAULT_MANAGEMENT }
+        deployment:
+          type: object
+          properties:
+            domain:    { type: string, example: NETWORK_DOMAIN_RAN }
+            layer:     { type: string, example: NETWORK_LAYER_NETWORK }
+            region:    { type: string }
+            url:       { type: string, format: uri }
+
+    RegisterRequest:
+      type: object
+      required: [agent_card]
+      properties:
+        agent_card:     { $ref: '#/components/schemas/AgentCard' }
+        fabric_profile: { $ref: '#/components/schemas/FabricProfile' }
+
+    RegisterResponse:
+      type: object
+      required: [kid]
+      properties:
+        kid:       { type: string, example: 'demo-provider--demo-agent-44091b63' }
+        agent_id:  { type: string, example: 'demo-provider--demo-agent-44091b63' }
+
+    SignatureInvalid:
+      type: object
+      required: [detail, reason]
+      properties:
+        detail: { type: string, enum: [signature_invalid] }
+        reason:
+          type: string
+          description: One of the JWS verification failure messages.
+          example: 'signature[0] does not match canonical payload'
+
+    JsonRpcMessageSend:
+      type: object
+      required: [jsonrpc, method, params]
+      properties:
+        jsonrpc: { type: string, enum: ['2.0'] }
+        id:      { type: string, example: rpc-1 }
+        method:  { type: string, enum: ['message/send'] }
+        params:
+          type: object
+          required: [message]
+          properties:
+            message: { $ref: '#/components/schemas/A2AMessage' }
+
+    A2AMessage:
+      type: object
+      required: [messageId, role, parts]
+      properties:
+        messageId:  { type: string }
+        role:       { type: string, enum: [ROLE_USER, ROLE_AGENT] }
+        parts:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/Part' }
+        extensions:
+          type: array
+          items: { type: string, format: uri }
+        contextId: { type: string }
+        taskId:    { type: string }
+
+    Part:
+      type: object
+      description: |
+        Exactly one of `text` / `data` / `raw` / `url` must be present.
+      properties:
+        text:       { type: string }
+        data:       { description: Arbitrary JSON value, oneOf: [{ type: object }, { type: array }, { type: string }, { type: number }, { type: boolean }] }
+        raw:        { type: string, format: byte, description: 'Base64-encoded file bytes' }
+        url:        { type: string, format: uri }
+        filename:   { type: string }
+        media_type: { type: string, example: text/plain }
+        metadata:
+          type: object
+          additionalProperties: true
+          description: |
+            Map of extension URI to extension-specific payload. The Task-T payload
+            lives under key `https://github.com/a2a-t/extensions-telecom/task-t/nl/v1`.

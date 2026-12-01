@@ -1,0 +1,49 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/AgentMemory",
+    "definitions": {
+        "AgentMemory": {
+            "properties": {
+                "memoryType": {
+                    "enum": [
+                        "MEMORY_TYPE_UNSPECIFIED",
+                        0,
+                        "MEMORY_TYPE_WORKING",
+                        1,
+                        "MEMORY_TYPE_EPISODIC",
+                        2,
+                        "MEMORY_TYPE_SEMANTIC",
+                        3,
+                        "MEMORY_TYPE_PROCEDURAL",
+                        4
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Memory Type",
+                    "description": "Types of agent memory."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Description of what this memory stores."
+                },
+                "toolRefs": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Optional. MCP tool references for memory management."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Agent Memory",
+            "description": "Agent memory type and configuration."
+        }
+    }
+}

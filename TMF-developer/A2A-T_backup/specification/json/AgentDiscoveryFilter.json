@@ -1,0 +1,135 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/AgentDiscoveryFilter",
+    "definitions": {
+        "AgentDiscoveryFilter": {
+            "properties": {
+                "domain": {
+                    "enum": [
+                        "NETWORK_DOMAIN_UNSPECIFIED",
+                        0,
+                        "NETWORK_DOMAIN_RAN",
+                        1,
+                        "NETWORK_DOMAIN_TRANSPORT",
+                        2,
+                        "NETWORK_DOMAIN_CORE",
+                        3,
+                        "NETWORK_DOMAIN_IP",
+                        4
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Network Domain",
+                    "description": "Network domain types for cross-domain operations."
+                },
+                "layer": {
+                    "enum": [
+                        "NETWORK_LAYER_UNSPECIFIED",
+                        0,
+                        "NETWORK_LAYER_BUSINESS",
+                        1,
+                        "NETWORK_LAYER_SERVICE",
+                        2,
+                        "NETWORK_LAYER_NETWORK",
+                        3
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Network Layer",
+                    "description": "Network layer in the telecom architecture hierarchy."
+                },
+                "agentKind": {
+                    "enum": [
+                        "AGENT_KIND_UNSPECIFIED",
+                        0,
+                        "AGENT_KIND_SIMPLE_REFLEX",
+                        1,
+                        "AGENT_KIND_MODEL_BASED",
+                        2,
+                        "AGENT_KIND_GOAL_BASED",
+                        3,
+                        "AGENT_KIND_UTILITY_BASED",
+                        4,
+                        "AGENT_KIND_COPILOT",
+                        5
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "=============================================================================\n Fabric-T Enumerations\n =============================================================================",
+                    "description": "============================================================================= Fabric-T Enumerations =============================================================================  Agent kind classification based on AI agent taxonomy."
+                },
+                "functionalScenario": {
+                    "enum": [
+                        "FUNCTIONAL_SCENARIO_UNSPECIFIED",
+                        0,
+                        "FUNCTIONAL_SCENARIO_SERVICE_MARKETING",
+                        1,
+                        "FUNCTIONAL_SCENARIO_SERVICE_PROVISIONING",
+                        2,
+                        "FUNCTIONAL_SCENARIO_SERVICE_ASSURANCE",
+                        3,
+                        "FUNCTIONAL_SCENARIO_COMPLAINT_HANDLING",
+                        4,
+                        "FUNCTIONAL_SCENARIO_NETWORK_PLANNING",
+                        5,
+                        "FUNCTIONAL_SCENARIO_NETWORK_DEPLOYMENT",
+                        6,
+                        "FUNCTIONAL_SCENARIO_FAULT_MANAGEMENT",
+                        7,
+                        "FUNCTIONAL_SCENARIO_NETWORK_CHANGE",
+                        8,
+                        "FUNCTIONAL_SCENARIO_QUALITY_OPTIMIZATION",
+                        9,
+                        "FUNCTIONAL_SCENARIO_ENERGY_EFFICIENCY",
+                        10,
+                        "FUNCTIONAL_SCENARIO_RESOURCE_MANAGEMENT",
+                        11
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Functional Scenario",
+                    "description": "Functional scenario categories aligned with telecom operations."
+                },
+                "capabilityTags": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Filter by capability tags."
+                },
+                "query": {
+                    "type": "string",
+                    "description": "Free-text search query."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Agent Discovery Filter",
+            "description": "Filter criteria for agent discovery."
+        }
+    }
+}

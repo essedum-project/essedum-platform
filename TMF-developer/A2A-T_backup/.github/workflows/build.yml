@@ -1,0 +1,74 @@
+name: Build & Generate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'specification/**'
+  pull_request:
+    paths:
+      - 'specification/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: bufbuild/buf-setup-action@v1
+
+      - name: Buf build
+        run: buf build 
+        working-directory: specification/
+
+      - name: Buf generate
+        run: buf generate 
+        working-directory: specification/
+
+      - name: Verify generated output
+        run: |
+          echo "Generated Python files:"
+          find src/python/generated -name '*.py' 2>/dev/null | head -20 || echo "No Python files (expected on first run)"
+          echo "Generated Go files:"
+          find src/go/generated -name '*.go' 2>/dev/null | head -20 || echo "No Go files (expected on first run)"
+
+  json-schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: bufbuild/buf-setup-action@v1
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Install protoc-gen-jsonschema
+        run: go install github.com/chrusty/protoc-gen-jsonschema/cmd/protoc-gen-jsonschema@latest
+
+      - name: Generate JSON Schema
+        run: ./scripts/proto_to_json_schema.sh
+
+      - name: Verify JSON Schema output
+        run: |
+          count=$(ls specification/json/*.json 2>/dev/null | wc -l)
+          echo "Generated $count JSON Schema files"
+          if [ "$count" -eq 0 ]; then
+            echo "ERROR: No JSON Schema files generated"
+            exit 1
+          fi
+
+  openapi-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install pyyaml
+
+      - name: Validate OpenAPI spec
+        run: ./scripts/validate_openapi.sh

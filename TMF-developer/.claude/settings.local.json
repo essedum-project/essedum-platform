@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Test-Path \"$env:APPDATA\\\\pip\\\\pip.ini\"; Test-Path \"$env:USERPROFILE\\\\pip\\\\pip.ini\"; if \\(Test-Path \"$env:APPDATA\\\\pip\\\\pip.ini\"\\) { Get-Content \"$env:APPDATA\\\\pip\\\\pip.ini\" })"
+    ]
+  }
+}

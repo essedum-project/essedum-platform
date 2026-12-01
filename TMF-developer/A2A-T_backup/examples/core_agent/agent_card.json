@@ -1,0 +1,78 @@
+{
+  "name": "Core Network Agent",
+  "description": "Agent responsible for core network operations including session management and QoS policy enforcement",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "CoreNet Inc.",
+    "url": "https://corenet.example.com"
+  },
+  "supportedInterfaces": [
+    {
+      "url": "https://core-agent.example.com/a2a",
+      "protocolBinding": "HTTP+JSON",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": true,
+    "extensions": [
+      {
+        "uri": "https://github.com/a2a-t/extensions-telecom/task-t/nl/v1",
+        "description": "A2A-T Task-T profile (natural language mode)"
+      },
+      {
+        "uri": "https://github.com/a2a-t/extensions-telecom/fabric-t/profile/v1",
+        "description": "Fabric-T agent profile extension",
+        "params": {
+          "agentKind": "AGENT_KIND_GOAL_BASED",
+          "operationalState": "AGENT_OPERATIONAL_STATE_ACTIVE",
+          "functionalScenario": "FUNCTIONAL_SCENARIO_SERVICE_ASSURANCE",
+          "deployment": {
+            "layer": "NETWORK_LAYER_NETWORK",
+            "domain": "NETWORK_DOMAIN_CORE",
+            "region": "Dublin",
+            "url": "https://core-agent.example.com/a2a"
+          },
+          "goals": [
+            {
+              "goalId": "goal-uptime-001",
+              "description": "Maintain 99.999% core network uptime",
+              "targetState": "uptime >= 99.999%",
+              "state": "GOAL_STATE_ACTIVE",
+              "priority": 1
+            },
+            {
+              "goalId": "goal-latency-001",
+              "description": "Keep core network latency below 5ms",
+              "targetState": "latency < 5ms",
+              "state": "GOAL_STATE_ACTIVE",
+              "priority": 2
+            }
+          ],
+          "supportedPatterns": ["COLLABORATION_PATTERN_HIERARCHICAL", "COLLABORATION_PATTERN_PEER_TO_PEER"]
+        }
+      }
+    ]
+  },
+  "skills": [
+    {
+      "id": "session-management",
+      "name": "Session Management",
+      "description": "Manage user sessions across the core network",
+      "tags": ["core", "session", "5GC"]
+    },
+    {
+      "id": "qos-policy",
+      "name": "QoS Policy Enforcement",
+      "description": "Configure and enforce QoS policies",
+      "tags": ["core", "QoS", "policy"]
+    }
+  ],
+  "metadata": {
+    "telecomAgentProfile": {
+      "managementDomains": ["NETWORK_DOMAIN_CORE"],
+      "networkLayer": "NETWORK_LAYER_NETWORK",
+      "vendor": "CoreNet Inc."
+    }
+  }
+}

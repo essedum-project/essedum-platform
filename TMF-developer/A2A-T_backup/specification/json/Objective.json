@@ -1,0 +1,77 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/Objective",
+    "definitions": {
+        "Objective": {
+            "properties": {
+                "objectiveId": {
+                    "type": "string",
+                    "description": "Unique objective identifier."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Objective description."
+                },
+                "state": {
+                    "enum": [
+                        "OBJECTIVE_STATE_UNSPECIFIED",
+                        0,
+                        "OBJECTIVE_STATE_PENDING",
+                        1,
+                        "OBJECTIVE_STATE_ACTIVE",
+                        2,
+                        "OBJECTIVE_STATE_PAUSED",
+                        3,
+                        "OBJECTIVE_STATE_DELETED",
+                        4
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Objective State",
+                    "description": "State of an objective for utility-based agents."
+                },
+                "metrics": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.UtilityMetric"
+                    },
+                    "type": "array",
+                    "description": "Utility metrics to optimize."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Objective",
+            "description": "An objective for utility-based agents."
+        },
+        "a2a.ext.telecom.v1.UtilityMetric": {
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Metric name."
+                },
+                "weight": {
+                    "type": "number",
+                    "description": "Weight in the utility function (0.0 to 1.0)."
+                },
+                "targetValue": {
+                    "type": "number",
+                    "description": "Target value."
+                },
+                "unit": {
+                    "type": "string",
+                    "description": "Unit of measurement."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Utility Metric",
+            "description": "A single metric within a utility function."
+        }
+    }
+}

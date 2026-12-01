@@ -1,0 +1,568 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/FabricAgentProfile",
+    "definitions": {
+        "FabricAgentProfile": {
+            "properties": {
+                "agentKind": {
+                    "enum": [
+                        "AGENT_KIND_UNSPECIFIED",
+                        0,
+                        "AGENT_KIND_SIMPLE_REFLEX",
+                        1,
+                        "AGENT_KIND_MODEL_BASED",
+                        2,
+                        "AGENT_KIND_GOAL_BASED",
+                        3,
+                        "AGENT_KIND_UTILITY_BASED",
+                        4,
+                        "AGENT_KIND_COPILOT",
+                        5
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "=============================================================================\n Fabric-T Enumerations\n =============================================================================",
+                    "description": "============================================================================= Fabric-T Enumerations =============================================================================  Agent kind classification based on AI agent taxonomy."
+                },
+                "operationalState": {
+                    "enum": [
+                        "AGENT_OPERATIONAL_STATE_UNSPECIFIED",
+                        0,
+                        "AGENT_OPERATIONAL_STATE_IDLE",
+                        1,
+                        "AGENT_OPERATIONAL_STATE_ACTIVE",
+                        2,
+                        "AGENT_OPERATIONAL_STATE_PENDING",
+                        3,
+                        "AGENT_OPERATIONAL_STATE_COMPLETED",
+                        4,
+                        "AGENT_OPERATIONAL_STATE_FAILED",
+                        5,
+                        "AGENT_OPERATIONAL_STATE_PAUSED",
+                        6,
+                        "AGENT_OPERATIONAL_STATE_ERROR",
+                        7,
+                        "AGENT_OPERATIONAL_STATE_COMMUNICATING",
+                        8,
+                        "AGENT_OPERATIONAL_STATE_LEARNING",
+                        9,
+                        "AGENT_OPERATIONAL_STATE_MAINTENANCE",
+                        10,
+                        "AGENT_OPERATIONAL_STATE_REMOVED",
+                        11
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Agent Operational State",
+                    "description": "Operational state of an agent in the Fabric."
+                },
+                "functionalScenario": {
+                    "enum": [
+                        "FUNCTIONAL_SCENARIO_UNSPECIFIED",
+                        0,
+                        "FUNCTIONAL_SCENARIO_SERVICE_MARKETING",
+                        1,
+                        "FUNCTIONAL_SCENARIO_SERVICE_PROVISIONING",
+                        2,
+                        "FUNCTIONAL_SCENARIO_SERVICE_ASSURANCE",
+                        3,
+                        "FUNCTIONAL_SCENARIO_COMPLAINT_HANDLING",
+                        4,
+                        "FUNCTIONAL_SCENARIO_NETWORK_PLANNING",
+                        5,
+                        "FUNCTIONAL_SCENARIO_NETWORK_DEPLOYMENT",
+                        6,
+                        "FUNCTIONAL_SCENARIO_FAULT_MANAGEMENT",
+                        7,
+                        "FUNCTIONAL_SCENARIO_NETWORK_CHANGE",
+                        8,
+                        "FUNCTIONAL_SCENARIO_QUALITY_OPTIMIZATION",
+                        9,
+                        "FUNCTIONAL_SCENARIO_ENERGY_EFFICIENCY",
+                        10,
+                        "FUNCTIONAL_SCENARIO_RESOURCE_MANAGEMENT",
+                        11
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Functional Scenario",
+                    "description": "Functional scenario categories aligned with telecom operations."
+                },
+                "metaAgent": {
+                    "type": "boolean",
+                    "description": "Whether this agent is a meta-agent (manages other agents)."
+                },
+                "aiModel": {
+                    "$ref": "#/definitions/a2a.ext.telecom.v1.AgentAIModel",
+                    "additionalProperties": true,
+                    "description": "AI model configuration."
+                },
+                "deployment": {
+                    "$ref": "#/definitions/a2a.ext.telecom.v1.Deployment",
+                    "additionalProperties": true,
+                    "description": "Deployment information."
+                },
+                "capabilities": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.FabricCapability"
+                    },
+                    "type": "array",
+                    "description": "Extended capabilities with inputs/outputs/dependencies."
+                },
+                "goals": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.Goal"
+                    },
+                    "type": "array",
+                    "description": "Goals for goal-based agents."
+                },
+                "objectives": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.Objective"
+                    },
+                    "type": "array",
+                    "description": "Objectives for utility-based agents."
+                },
+                "memories": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.AgentMemory"
+                    },
+                    "type": "array",
+                    "description": "Agent memory types and configurations."
+                },
+                "rules": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.Rule"
+                    },
+                    "type": "array",
+                    "description": "Condition-action rules for simple reflex agents."
+                },
+                "supportedPatterns": {
+                    "items": {
+                        "enum": [
+                            "COLLABORATION_PATTERN_UNSPECIFIED",
+                            0,
+                            "COLLABORATION_PATTERN_HIERARCHICAL",
+                            1,
+                            "COLLABORATION_PATTERN_FEDERATED",
+                            2,
+                            "COLLABORATION_PATTERN_PEER_TO_PEER",
+                            3,
+                            "COLLABORATION_PATTERN_EVENT_DRIVEN",
+                            4,
+                            "COLLABORATION_PATTERN_AUCTION",
+                            5
+                        ]
+                    },
+                    "type": "array",
+                    "title": "Collaboration Pattern",
+                    "description": "Collaboration patterns for multi-agent telecom operations (IG1251E)."
+                },
+                "additionalAttributes": {
+                    "additionalProperties": true,
+                    "type": "object",
+                    "description": "Optional. Additional profile attributes."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "=============================================================================\n Agent Profile Messages (#45)\n =============================================================================",
+            "description": "============================================================================= Agent Profile Messages (#45) =============================================================================  Full agent profile metadata for Agent Card extension."
+        },
+        "a2a.ext.telecom.v1.AgentAIModel": {
+            "properties": {
+                "llms": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.LLMLocator"
+                    },
+                    "type": "array",
+                    "description": "LLM configurations."
+                },
+                "mlModels": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.MLModel"
+                    },
+                    "type": "array",
+                    "description": "ML model configurations."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Agent AI Model",
+            "description": "AI model configuration (LLM and/or ML)."
+        },
+        "a2a.ext.telecom.v1.AgentMemory": {
+            "properties": {
+                "memoryType": {
+                    "enum": [
+                        "MEMORY_TYPE_UNSPECIFIED",
+                        0,
+                        "MEMORY_TYPE_WORKING",
+                        1,
+                        "MEMORY_TYPE_EPISODIC",
+                        2,
+                        "MEMORY_TYPE_SEMANTIC",
+                        3,
+                        "MEMORY_TYPE_PROCEDURAL",
+                        4
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Memory Type",
+                    "description": "Types of agent memory."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Description of what this memory stores."
+                },
+                "toolRefs": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Optional. MCP tool references for memory management."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Agent Memory",
+            "description": "Agent memory type and configuration."
+        },
+        "a2a.ext.telecom.v1.Deployment": {
+            "properties": {
+                "layer": {
+                    "enum": [
+                        "NETWORK_LAYER_UNSPECIFIED",
+                        0,
+                        "NETWORK_LAYER_BUSINESS",
+                        1,
+                        "NETWORK_LAYER_SERVICE",
+                        2,
+                        "NETWORK_LAYER_NETWORK",
+                        3
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Network Layer",
+                    "description": "Network layer in the telecom architecture hierarchy."
+                },
+                "domain": {
+                    "enum": [
+                        "NETWORK_DOMAIN_UNSPECIFIED",
+                        0,
+                        "NETWORK_DOMAIN_RAN",
+                        1,
+                        "NETWORK_DOMAIN_TRANSPORT",
+                        2,
+                        "NETWORK_DOMAIN_CORE",
+                        3,
+                        "NETWORK_DOMAIN_IP",
+                        4
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Network Domain",
+                    "description": "Network domain types for cross-domain operations."
+                },
+                "region": {
+                    "type": "string",
+                    "description": "Geographic or logical region."
+                },
+                "scope": {
+                    "type": "string",
+                    "description": "Deployment scope (e.g., \"site\", \"cluster\", \"national\")."
+                },
+                "url": {
+                    "type": "string",
+                    "description": "Endpoint URL."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Deployment",
+            "description": "Deployment information for an agent or resource."
+        },
+        "a2a.ext.telecom.v1.FabricCapability": {
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Capability name."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Capability description."
+                },
+                "inputs": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Input parameters or data types."
+                },
+                "outputs": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Output data types."
+                },
+                "dependencies": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Dependencies on other capabilities or agents."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Fabric Capability",
+            "description": "Extended capability with inputs, outputs, and dependencies."
+        },
+        "a2a.ext.telecom.v1.Goal": {
+            "properties": {
+                "goalId": {
+                    "type": "string",
+                    "description": "Unique goal identifier."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Goal description."
+                },
+                "targetState": {
+                    "type": "string",
+                    "description": "Target state to achieve."
+                },
+                "state": {
+                    "enum": [
+                        "GOAL_STATE_UNSPECIFIED",
+                        0,
+                        "GOAL_STATE_PENDING",
+                        1,
+                        "GOAL_STATE_ACTIVE",
+                        2,
+                        "GOAL_STATE_ACHIEVED",
+                        3,
+                        "GOAL_STATE_FAILED",
+                        4
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Goal State",
+                    "description": "State of a goal for goal-based agents."
+                },
+                "priority": {
+                    "type": "integer",
+                    "description": "Priority (higher = more important)."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Goal",
+            "description": "A goal for goal-based agents."
+        },
+        "a2a.ext.telecom.v1.LLMLocator": {
+            "properties": {
+                "modelName": {
+                    "type": "string",
+                    "description": "Model name/identifier (e.g., \"ollama/qwen3:32b\")."
+                },
+                "accessMode": {
+                    "enum": [
+                        "LLM_ACCESS_MODE_UNSPECIFIED",
+                        0,
+                        "LLM_ACCESS_MODE_DIRECT",
+                        1,
+                        "LLM_ACCESS_MODE_INTERNAL_SERVICE",
+                        2,
+                        "LLM_ACCESS_MODE_EXTERNAL_SERVICE",
+                        3
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "LLM Access Mode",
+                    "description": "Access mode for LLM endpoints."
+                },
+                "url": {
+                    "type": "string",
+                    "description": "URL of the LLM endpoint."
+                },
+                "apiKeyRef": {
+                    "type": "string",
+                    "description": "Optional. API key reference (not the key itself)."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "LLM Locator",
+            "description": "LLM endpoint and access configuration."
+        },
+        "a2a.ext.telecom.v1.MLModel": {
+            "properties": {
+                "modelName": {
+                    "type": "string",
+                    "description": "Model name."
+                },
+                "framework": {
+                    "type": "string",
+                    "description": "ML framework (e.g., \"TensorFlow\", \"PyTorch\")."
+                },
+                "version": {
+                    "type": "string",
+                    "description": "Model version."
+                },
+                "url": {
+                    "type": "string",
+                    "description": "Optional. Model endpoint URL."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "ML Model",
+            "description": "Machine learning model configuration."
+        },
+        "a2a.ext.telecom.v1.Objective": {
+            "properties": {
+                "objectiveId": {
+                    "type": "string",
+                    "description": "Unique objective identifier."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Objective description."
+                },
+                "state": {
+                    "enum": [
+                        "OBJECTIVE_STATE_UNSPECIFIED",
+                        0,
+                        "OBJECTIVE_STATE_PENDING",
+                        1,
+                        "OBJECTIVE_STATE_ACTIVE",
+                        2,
+                        "OBJECTIVE_STATE_PAUSED",
+                        3,
+                        "OBJECTIVE_STATE_DELETED",
+                        4
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Objective State",
+                    "description": "State of an objective for utility-based agents."
+                },
+                "metrics": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.UtilityMetric"
+                    },
+                    "type": "array",
+                    "description": "Utility metrics to optimize."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Objective",
+            "description": "An objective for utility-based agents."
+        },
+        "a2a.ext.telecom.v1.Rule": {
+            "properties": {
+                "ruleId": {
+                    "type": "string",
+                    "description": "Rule identifier."
+                },
+                "condition": {
+                    "type": "string",
+                    "description": "Condition expression."
+                },
+                "action": {
+                    "type": "string",
+                    "description": "Action to take when condition is met."
+                },
+                "priority": {
+                    "type": "integer",
+                    "description": "Priority for conflict resolution."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Rule",
+            "description": "A condition-action rule for simple reflex agents."
+        },
+        "a2a.ext.telecom.v1.UtilityMetric": {
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Metric name."
+                },
+                "weight": {
+                    "type": "number",
+                    "description": "Weight in the utility function (0.0 to 1.0)."
+                },
+                "targetValue": {
+                    "type": "number",
+                    "description": "Target value."
+                },
+                "unit": {
+                    "type": "string",
+                    "description": "Unit of measurement."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Utility Metric",
+            "description": "A single metric within a utility function."
+        }
+    }
+}

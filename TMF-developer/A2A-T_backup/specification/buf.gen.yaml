@@ -1,0 +1,20 @@
+version: v2
+plugins:
+  # Python
+  - remote: buf.build/protocolbuffers/python
+    out: ../src/python/generated
+  - remote: buf.build/protocolbuffers/pyi
+    out: ../src/python/generated
+
+  # Go
+  - remote: buf.build/protocolbuffers/go
+    out: ../src/go/generated
+    opt: paths=source_relative
+
+  # Java
+  - remote: buf.build/protocolbuffers/java
+    out: ../src/java/generated
+
+  # TypeScript
+  - remote: buf.build/community/timostamm-protobuf-ts
+    out: ../src/typescript/generated

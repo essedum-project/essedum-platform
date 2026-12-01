@@ -1,0 +1,153 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/FabricTool",
+    "definitions": {
+        "FabricTool": {
+            "properties": {
+                "toolId": {
+                    "type": "string",
+                    "description": "Unique tool identifier."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Tool name."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Tool description."
+                },
+                "inputParameters": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.ToolInputParameter"
+                    },
+                    "type": "array",
+                    "description": "Input parameters."
+                },
+                "outputSchema": {
+                    "$ref": "#/definitions/a2a.ext.telecom.v1.ToolOutputSchema",
+                    "additionalProperties": true,
+                    "description": "Output schema."
+                },
+                "deployment": {
+                    "$ref": "#/definitions/a2a.ext.telecom.v1.Deployment",
+                    "additionalProperties": true,
+                    "description": "Deployment information."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Fabric Tool",
+            "description": "A tool in the Fabric catalog."
+        },
+        "a2a.ext.telecom.v1.Deployment": {
+            "properties": {
+                "layer": {
+                    "enum": [
+                        "NETWORK_LAYER_UNSPECIFIED",
+                        0,
+                        "NETWORK_LAYER_BUSINESS",
+                        1,
+                        "NETWORK_LAYER_SERVICE",
+                        2,
+                        "NETWORK_LAYER_NETWORK",
+                        3
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Network Layer",
+                    "description": "Network layer in the telecom architecture hierarchy."
+                },
+                "domain": {
+                    "enum": [
+                        "NETWORK_DOMAIN_UNSPECIFIED",
+                        0,
+                        "NETWORK_DOMAIN_RAN",
+                        1,
+                        "NETWORK_DOMAIN_TRANSPORT",
+                        2,
+                        "NETWORK_DOMAIN_CORE",
+                        3,
+                        "NETWORK_DOMAIN_IP",
+                        4
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Network Domain",
+                    "description": "Network domain types for cross-domain operations."
+                },
+                "region": {
+                    "type": "string",
+                    "description": "Geographic or logical region."
+                },
+                "scope": {
+                    "type": "string",
+                    "description": "Deployment scope (e.g., \"site\", \"cluster\", \"national\")."
+                },
+                "url": {
+                    "type": "string",
+                    "description": "Endpoint URL."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Deployment",
+            "description": "Deployment information for an agent or resource."
+        },
+        "a2a.ext.telecom.v1.ToolInputParameter": {
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Parameter name."
+                },
+                "type": {
+                    "type": "string",
+                    "description": "Parameter type (e.g., \"string\", \"integer\", \"object\")."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Parameter description."
+                },
+                "required": {
+                    "type": "boolean",
+                    "description": "Whether the parameter is required."
+                },
+                "defaultValue": {
+                    "type": "string",
+                    "description": "Optional. Default value as JSON string."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Tool Input Parameter",
+            "description": "Tool input parameter definition."
+        },
+        "a2a.ext.telecom.v1.ToolOutputSchema": {
+            "properties": {
+                "format": {
+                    "type": "string",
+                    "description": "Output format (e.g., \"application/json\", \"text/plain\")."
+                },
+                "schemaRef": {
+                    "type": "string",
+                    "description": "Optional. JSON Schema reference for the output."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Tool Output Schema",
+            "description": "Tool output schema definition."
+        }
+    }
+}

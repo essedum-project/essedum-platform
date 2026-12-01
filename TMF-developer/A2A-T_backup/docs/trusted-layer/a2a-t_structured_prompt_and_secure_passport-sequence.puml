@@ -1,0 +1,251 @@
+@startuml MAF A2A-T v1.2.0 Trusted Flow (AGP + Governance + Secure Passport)
+
+skinparam defaultFontColor black
+skinparam ParticipantFontColor black
+skinparam ActorFontColor black
+skinparam SequenceGroupFontColor black
+
+skinparam backgroundColor white
+skinparam sequenceMessageAlign center
+skinparam participantPadding 30
+skinparam boxPadding 15
+
+skinparam sequenceBox {
+  BorderColor #999999
+  BackgroundColor #F5F5F5
+  FontColor black
+}
+
+skinparam sequence {
+  ArrowColor #2E6DA4
+  LifeLineBorderColor #999999
+  LifeLineBackgroundColor #F9F9F9
+  ParticipantBorderColor #999999
+  ParticipantBackgroundColor #EFEFEF
+}
+
+title A2A-T v1.2.0 Trusted Flow\n(trusted-flow:v1 + secure-passport:v1 + agp:v1)
+
+participant "Governance\n(RADCOM)" as OP
+participant "Agent A\n(Requester)" as A
+control  "Envoy A\n(outbound proxy)" as EA
+
+box "MEF Platform (AGP + Control Plane)"
+  participant "AGP Gateway\n(api.mef.dev/v2)" as AGP
+  participant "Trusted Gateway\n(/identity/sign + JWKS)" as TL
+  database "Agent Registry" as AR
+  database "Prompt Registry" as SPR
+  database "Context Rules\n(Secure Passport)" as CR
+end box
+
+control  "Envoy B\n(inbound enforcement)" as EB
+participant "Agent B\n(Executor)" as B
+
+== Phase -1 — Governance Setup (Control Plane) ==
+
+OP -> TL : define dispatch policies\n(agent pairs, prompts, 6-tuple)
+OP -> CR : define context rules\n(allowed passport keys, scopes)
+OP -> AGP : define routing rules\n(ns → agent mapping)
+
+== Phase 0 — Discovery via AGP ==
+
+A -> EA : GET /.well-known/agent-card.json
+EA -> AGP : GET /v2/{ns}/agent-b/.well-known/agent-card.json
+
+note right of AGP
+AGP:
+- resolves namespace (multi-tenant)
+- maps /ns/agent → internal service
+- may serve cached AgentCard
+end note
+
+AGP -> EB
+EB -> B
+B --> EB : AgentCard
+EB --> AGP
+AGP --> EA
+EA --> A
+
+note over A
+AgentCard declares three A2A extensions:
+- urn:agentmanagement:extensions:trusted-flow:v1
+- urn:agentmanagement:extensions:secure-passport:v1
+- urn:agentmanagement:extensions:agp:v1
+plus securitySchemes (TrustedGateway / X-A2AT-JWS)
+end note
+
+== Phase 1 — Sign Request ==
+
+A -> EA : POST /api/v2/auth/identity/sign
+EA -> AGP : POST /v2/{ns}/auth/identity/sign
+AGP -> TL
+
+activate TL
+
+note right of A
+SignRequest carries either agentTo
+or an intentPayload (AGP), plus the
+process binding (edgeId, pathId,
+templateKey, templateVersion), plus
+ONE of:
+  - inputState           (Generation)
+  - securePassport       (Transit)
+  - both                 (Delta Merge)
+
+Pre-authorization Mode: messageId,
+taskId, contextId may be omitted at
+sign time and bound on the A2A call.
+end note
+
+opt intentPayload supplied (AGP-driven)
+  TL -> AR : AGP filter\n(target capability + policy)
+  AR --> TL : resolved agentTo + AgentCard
+end
+
+TL -> AR : validate agentFrom / agentTo
+TL -> SPR : validate structuredPrompt
+TL -> CR : validate context usage rules
+
+TL -> TL : resolve 6-tuple match\n(caller, callee, edge,\n prompt, prompt version, path)
+
+alt Generation
+  TL -> TL : validate inputState\nissue new SecurePassport
+else Transit
+  TL -> TL : verify carried passport\nre-issue JWS for next hop
+else Delta Merge
+  TL -> TL : verify carried passport\nrefuse overwriting evidence\nmerge state, rotate passportId
+end
+
+TL -> TL : sign canonical body\nas detached JWS
+
+note right
+JWS protected header:
+- iss / sub / aud
+- sp / edg / pth
+- inh = SHA-256(compiled prompt)
+- process { processId, executionId }
+- jti / exp
+end note
+
+TL --> AGP : detachedJws + securePassport\n(+ resolved AgentCard if AGP)
+AGP --> EA
+EA --> A
+
+deactivate TL
+
+== Phase 2 — A2A Call via AGP (with Secure Passport) ==
+
+A -> A : build message
+
+note right of A
+Payload includes:
+
+- messageId, taskId, contextId
+  (bound here if Pre-auth Mode)
+- structuredPrompt
+- callerContext (Secure Passport)
+- X-A2AT-JWS header
+- A2A-Extensions:
+    trusted-flow:v1, secure-passport:v1
+end note
+
+A -> EA : POST /tasks/send
+
+note right of EA
+Envoy A:
+- outbound interception
+- header propagation
+- no policy decision
+end note
+
+EA -> AGP : POST /v2/{ns}/agent-b/tasks/send
+
+note right of AGP
+AGP:
+- validates namespace (tenant)
+- maps URI → internal agent
+- preserves X-A2AT-JWS bytes
+end note
+
+AGP -> EB
+activate EB
+
+note over EA,EB
+Flow:
+Agent A → Envoy A → AGP → Envoy B → Agent B
+end note
+
+== Phase 3 — Verification (JWS + Prompt + Context) ==
+
+EB -> EB : jwt_authn (verify JWS signature)
+
+EB -> TL : ext_authz
+activate TL
+
+TL -> SPR : load template,\nrecompile, compare inh
+TL -> CR : validate Secure Passport
+
+note right of TL
+Verification:
+
+- iss / aud / sub / exp
+- sp / edg / pth / process
+  match request metadata
+- inh == SHA-256(local recompile)
+- passport bytes covered by JWS
+- passport signature
+- allowed context keys
+end note
+
+alt invalid
+  TL --> EB : DENY
+  EB --> AGP
+  AGP --> EA
+  EA --> A : 403
+else allow
+  TL --> EB : ALLOW
+end
+
+deactivate TL
+
+== Phase 4 — Execution ==
+
+EB -> B : forward request
+
+activate B
+
+note over B
+Agent B:
+- uses structuredPrompt
+- uses Secure Passport state
+  (platform-attested)
+- trusts platform
+end note
+
+B -> B : execute task
+
+B --> EB : result
+deactivate B
+
+EB --> AGP
+AGP --> EA
+EA --> A : 200 OK
+
+== Phase 5 — Audit ==
+
+EB -> TL : audit event
+
+activate TL
+TL --> OP : audit log
+deactivate TL
+
+note over TL
+Correlation keys:
+
+- intentHash
+- passportId (rotates on Delta Merge)
+- jti
+- agentId, taskId, messageId, contextId
+end note
+
+@enduml

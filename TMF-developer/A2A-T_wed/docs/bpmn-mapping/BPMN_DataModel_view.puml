@@ -1,0 +1,263 @@
+@startuml
+' =========================================================
+' BPMN to A2A-T: Data Model Functional View (v2.2.0)
+' Aligned with examples/bpmn/fault-resolution-process.bpmn
+' =========================================================
+
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam roundcorner 15
+skinparam packageStyle rectangle
+hide methods
+hide circle
+
+skinparam shadowing false
+skinparam package {
+  Shadowing true
+}
+skinparam class {
+  Shadowing true
+}
+
+title BPMN to A2A-T: Data Model Functional View (v2.2.0)\nReference process: Bts0447FaultResolution@1.0.0\nDSR (token-bound evidence) vs DOR (informational pass-through)
+
+' =========================================================
+' LAYER 1 (TOP): Ecosystem Services (MCP Tools — NOT BPMN elements)
+' =========================================================
+package "Ecosystem Services (MCP Tools)" as L1 #F5F5F5 {
+  class "Knowledge Graph" as KG {
+    <b>Static Context via MCP</b>
+    --
+    * Network topology, SLA contracts
+    * Historical fault patterns, inventory
+    * Consumed by <b>main-orchestrator-agent</b>
+      (Query KG Context, Disambiguate)
+      and domain agents via
+      <b>knowledge-graph/*</b> MCP tools
+    * Not modelled in BPMN
+  }
+
+  class "Digital Twin" as DT {
+    <b>Live State & Simulation via MCP</b>
+    --
+    * Subscriber impact NOW, cell load
+    * What-if simulation for risk eval
+    * Consumed by <b>main-orchestrator-agent</b>
+      (Compare, Validate on Digital Twin)
+      and domain agents via
+      <b>digital-twin/*</b> MCP tools
+    * Not modelled in BPMN
+  }
+}
+
+' =========================================================
+' LAYER 2: Process Input + Normalized Identity
+' =========================================================
+package "Process Input & Identity (DOR)" as L2 #FFF8E1 {
+  class "Object\n(generic input)" as OBJ {
+    <b>Raw Incident Payload</b>
+    --
+    * Any format (JSON / XML / Avro / TMF642)
+    * BPMN: <b>startEvent</b> Incident Received
+    * Owned by <b>incident-mgmt-system</b>
+    * Normalized by Recognize and Normalize
+  }
+
+  class "Incident\n(TMF724)" as Incident {
+    <b>Canonical Process Identity</b>
+    --
+    * priority, impact, occurTime, state
+    * BPMN: produced by
+      <b>Recognize and Normalize</b>
+    * Owner: <b>main-orchestrator-agent</b>
+    * Flows through entire process (DOR)
+  }
+}
+
+' =========================================================
+' LAYER 3: Discovery (DOR — context enrichment)
+' =========================================================
+package "Discovery (DOR)" as L3 #FFF8E1 {
+  class "ContextEnrichment" as CE {
+    <b>KG Query Result</b>
+    --
+    * topology, SLA, history, confidence
+    * BPMN: <b>task</b> Query KG Context
+    * Producer: <b>main-orchestrator-agent</b>
+      via knowledge-graph/* MCP
+  }
+
+  class "DiagnoseIncident" as DI {
+    <b>Domain Disambiguation</b>
+    --
+    * resolved domain (fiber|ip|ran)
+    * BPMN: <b>task</b> Disambiguate
+      Backhaul or Radio (loop)
+    * Producer: <b>main-orchestrator-agent</b>
+    * Consumed by GW_DomainClear guard
+  }
+}
+
+' =========================================================
+' LAYER 4: Evaluation & Decision (DSR + DOR mix)
+' =========================================================
+package "Evaluation (DSR — token-bound)" as L4a #E3F2FD {
+  class "FeasibilityEvaluation" as FE {
+    <b>Per-Domain Assessment (×3)</b>
+    --
+    * feasible, estimatedDuration, riskLevel
+    * BPMN: <b>parallelGateway</b> fan-out
+      → 3 serviceTask: fiber/ip/ran
+        _feasibility_eval
+    * Producers: <b>fiber-agent</b>,
+      <b>ip-transport-agent</b>, <b>ran-agent</b>
+    * <b>DSR</b>: 3 evidence records on
+      evidenceChain, gates token issuance
+      for downstream Compare/Repair
+  }
+
+  class "ApprovalDecision" as AD {
+    <b>NOC Decision</b>
+    --
+    * approved | rejected, reviewer
+    * BPMN: <b>manualTask</b>
+      NOC Approval Required (high-risk path)
+    * Producer: <b>main-orchestrator-agent</b>
+      (human-in-the-loop)
+    * <b>DSR</b>: gates token for repair tasks
+  }
+}
+
+package "Decision (DOR — informational)" as L4b #FFF8E1 {
+  class "ExecutionOrder" as EO {
+    <b>Repair Strategy Selection</b>
+    --
+    * selectedAgent, riskLevel
+    * BPMN: <b>task</b> Compare Outcomes
+      → <b>exclusiveGateway</b> Selected
+        repair path? (XOR)
+    * Producer: <b>main-orchestrator-agent</b>
+    * Routes to one of fiber/ip/ran repair
+  }
+
+  class "ApprovalRequest" as AR {
+    <b>High-Risk Justification</b>
+    --
+    * proposedAction, impact rationale
+    * BPMN: input to NOC Approval Required
+    * Path-dependent (only when High risk?)
+  }
+}
+
+' =========================================================
+' LAYER 5: Execution + Validation (DOR + DSR)
+' =========================================================
+package "Execution & Validation" as L5 #E8F5E9 {
+  class "ResolveIncident\n(TMF724) — DOR" as Resolve {
+    <b>Repair Outcome (×3 producers)</b>
+    --
+    * state: done | terminatedWithError
+    * BPMN: 3 serviceTask
+      fiber_reconnect_execute /
+      ip_reroute_execute /
+      ran_replan_execute
+    * Producers: <b>fiber-agent</b>,
+      <b>ip-transport-agent</b>, <b>ran-agent</b>
+    * <b>eventBasedGateway</b> awaits
+      Repair Completed | SLA Timeout (PT10M)
+    * Boundary error → callActivity Escalate
+  }
+
+  class "StateAssessment — DSR" as SA {
+    <b>Restoration Validation</b>
+    --
+    * affectedService, assessmentTime
+    * BPMN: <b>task</b> Validate on Digital Twin
+    * Producer: <b>main-orchestrator-agent</b>
+      via digital-twin/live-impact MCP
+    * <b>DSR</b>: evidence the repair
+      actually restored service before
+      Report / Close
+  }
+
+  class "ProcessReport — DOR" as PR {
+    <b>Resolution Summary</b>
+    --
+    * SLA compliance, elapsedTime
+    * BPMN: <b>task</b> Report Resolution
+    * Producer: <b>main-orchestrator-agent</b>
+    * Final artefact before Close Ticket
+  }
+}
+
+' =========================================================
+' LAYER 6: Cross-Process Delegation
+' =========================================================
+package "Cross-Process Delegation" as L6 #FFEBEE {
+  class "Escalation Process" as ESC {
+    <b>External BPMN Process</b>
+    --
+    * Invoked via <b>callActivity</b>
+      Escalate (Call Escalation Process)
+    * Triggers: SLA Timeout, boundary
+      errors (BE_FiberError / BE_IPError /
+      BE_RANError)
+    * ep:ExternalDefinitionLink
+    * Owner: <b>incident-mgmt-system</b>
+    * → endEvent Escalated
+  }
+}
+
+' =========================================================
+' LAYOUT
+' =========================================================
+
+KG -[hidden]right-> DT
+OBJ -[hidden]right-> Incident
+CE -[hidden]right-> DI
+FE -[hidden]right-> AD
+EO -[hidden]right-> AR
+Resolve -[hidden]right-> SA
+SA -[hidden]right-> PR
+
+L1 -[hidden]down-> L2
+L2 -[hidden]down-> L3
+L3 -[hidden]down-> L4a
+L4a -[hidden]right-> L4b
+L4a -[hidden]down-> L5
+L5 -[hidden]down-> L6
+
+' =========================================================
+' RELATIONSHIPS
+' =========================================================
+
+' MCP reads (out-of-BPMN, dashed)
+KG ..> CE  : "MCP read\n(Query KG Context)"
+KG ..> DI  : "MCP read\n(Disambiguate)"
+DT ..> SA  : "MCP read\n(Validate on Digital Twin)"
+
+' Process flow
+OBJ --> Incident : "normalize\n(Recognize & Normalize)"
+Incident --> CE  : "context\nrequest"
+CE --> DI        : "if domain unclear\n(loop until resolved)"
+CE --> FE        : "input for\n3 parallel evals"
+FE --> EO        : "select strategy\n(Compare Outcomes)"
+EO --> AR        : "if High risk?"
+AR --> AD        : "NOC decides"
+EO --> Resolve   : "execute\n(1 of 3 paths)"
+AD --> Resolve   : "if approved"
+Resolve --> SA   : "Validate on\nDigital Twin"
+SA --> PR        : "compile\nfinal report"
+PR --> Incident  : "incident ref\n(Close Ticket → endEvent)"
+
+' Escalation paths (errors / SLA timeout)
+Resolve ..> ESC  : "boundary error /\nSLA Timeout PT10M"
+
+' FK references
+EO --> Incident       : "incident ref"
+Resolve --> Incident  : "incident ref"
+AR --> Incident       : "incident ref"
+PR --> Incident       : "incident ref"
+
+@enduml

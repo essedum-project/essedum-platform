@@ -1,0 +1,206 @@
+nohup: ignoring input
+[ADAPTER-S] Listening on http://100.88.40.47:8500  (plain HTTP, Agent traffic)
+[ADAPTER-N] Listening on https://100.88.40.47:8082  (mTLS required, Server traffic)
+[ADAPTER-S] <- Agent    REGISTER  agent_url=http://100.88.40.47:8084
+[ADAPTER-S]            JWS-signed agent_card (RS256, x5c=leaf+intermediate)
+[ADAPTER-S] -> Server   REGISTER  via mTLS  (URL swapped to https://100.88.40.47:8082)
+[ADAPTER] -> Server POST https://100.88.40.49:8002/agents  (6695 bytes) payload:
+{
+  "agent_card": {
+    "name": "Demo Agent",
+    "description": "Worker agent (proxy flow, streaming); reaches Server via Adapter",
+    "version": "1.0.0",
+    "provider": {
+      "organization": "Demo-Provider"
+    },
+    "skills": [
+      {
+        "id": "fault-diagnosis",
+        "name": "Fault Diagnosis",
+        "tags": [
+          "fault",
+          "RAN"
+        ]
+      }
+    ],
+    "supportedInterfaces": [
+      {
+        "url": "https://100.88.40.47:8082",
+        "protocolBinding": "HTTP+JSON",
+        "protocolVersion": "1.0"
+      }
+    ],
+    "signatures": [
+      {
+        "protected": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImluZm9zeXMiLCJ4NWMiOlsiTUlJRnFUQ0NBNUdnQXdJQkFnSUNFQVV3RFFZSktvWklodmNOQVFFTEJRQXdjVEVMTUFrR0ExVUVCaE1DU1VVeER6QU5CZ05WQkFnTUJrUjFZbXhwYmpFbk1DVUdBMVVFQ2d3ZVNIVmhkMlZwSUVseVpXeGhibVFnVW1WelpXRnlZMmdnUTJWdWRHVnlNU2d3SmdZRFZRUUREQjlJZFdGM1pXa2dRMkYwWVd4NWMzUWdTVzUwWlhKdFpXUnBZWFJsSUVOQk1CNFhEVEkyTURRek1ERXdNak0xT0ZvWERUSTRNRGd3TWpFd01qTTFPRm93RWpFUU1BNEdBMVVFQXd3SGFXNW1iM041Y3pDQ0FpSXdEUVlKS29aSWh2Y05BUUVCQlFBRGdnSVBBRENDQWdvQ2dnSUJBTGJjS3phcDIrdW4ySnVlQ01hK2xJbmRHS0NQaUMrQXhXc2M3ckdpVGV5M1FKRFRjTHE0YkdSOHlxQkt2b0ZSMy9hMnQvMFdQUXV3NWh2MjkrWlZSWFlVTmwrNGVQZFl2dU9kMXVhZmpZWmJRdXBFdml3aGViZmxoejBmWTZMQVpWeGVmUzBYbGgyWEtyTFdPMGhzUStjQ25sc1B6Y3FGS3dxOW4vQjdYdlRzdXpERzFmVkg1bGJORFA0eE9wTHdQQjBNanF2YXBBUHpNY1FvY2g2MDdnYS9KbzBLOEk3TENpQ1c4QlNBSzhtSnEvZ2ZvSEhQa0RGR0pxdUY0NmNHSEtHNEVwdUdJN2dnY2kwWUFLdmxTZjdsVUlVSXF0SjEwMDBXNXhUWVpSbUhxQ0kwN3JOYzZ6cFRaakJsVlAvTStpY245ay80N21yWmtBODdwTkVQRGN3bHFvV2dkK1NkL2RMVkNvQUVOTmJSOGlHTC9VMnhBcnYybkxKcWp5TWZkWVhRWlVmY2cwZlk0c1RxTUwzZEYrUUxDS2RzUnNSQ3lmUW9vdVg1d25JcHdLNHhYRkdiQ25WMzVKL3oybURIZXRkSm0zbnhRM250WFE2NnJEckh3TUI4V1Z5TWVua0VCeGJTYVNyVnd5WlFyaEp3NW1wcTFMKzZLa0RGWExBNWFHZWVvM3J2dnQ1TGpHZnRvcDQ0bGFJMnFIUTI2ZXZNRk9saVV0R21ydGQxUGRlK1VqeHVIM3JDYVNFRDUwU2hUVEZDVCtwL1Y1TTZHckRkNDRzRnl4SE5aNldhMmh3OUo4by8wa0RXeDBpZzd2d3E3Ni94NTU2em1BVHplb2ZVbWdndDQ2eDRkV0gxYWsyR1VPUlpQN01uVEdBNHZBNFQrUUQzZUZrMFhMTEpBZ01CQUFHamdha3dnYVl3Q1FZRFZSMFRCQUl3QURBUkJnbGdoa2dCaHZoQ0FRRUVCQU1DQmFBd0lRWUpZSVpJQVliNFFnRU5CQlFXRWtOc2FXVnVkQ0JEWlhKMGFXWnBZMkYwWlRBZEJnTlZIUTRFRmdRVVF6SXozWE8wN3JuOWc4cndHQ0UrYzBNRnBaMHdId1lEVlIwakJCZ3dGb0FVVDIyM2FUcUExR0JqQ2x3SU1PWWRPVWNCUHVRd0RnWURWUjBQQVFIL0JBUURBZ1dnTUJNR0ExVWRKUVFNTUFvR0NDc0dBUVVGQndNQ01BMEdDU3FHU0liM0RRRUJDd1VBQTRJQ0FRQjVGZXBkazhmMlV0VmxJL0ZhOGlsTUlMRkdwMHV2bkVTMlE1QXRSdTJFTnMxRXl5QXdZNXBOdHBjRDNDWThyWmttMTJQYmNYTDdiK3UrUFpIKzhFR2VBMWJJU3UyUHdkdU1aUmQrVWY5VWpGSjZVSU9zVkNJS28zRkhIVERjZWdTRGlaMEhVMHBNZjR0VzNFMWFReGVaUWtzajZyMGp5Q1NMWnYxSDZhTCswM1NyMWZDUTlNK09UNndKWWozZGNGZy81aUhmV0xuRXFEcVdBekFmRERHNlQrK092ZlZhcmg3UGtpUGhRYWZZMm84UFNFY1N5eTlhN3pzaHBIOEFsbnQ5cHlEbHpsSk9jYmkvZ0ozS1JHRHNvWHNvVmovWFhTVVJ3TTFUYnVGeko1aWdoUDBhWlY1Tm4vSHlNdkI1azd2RGl1MlY5TUhPTkcvWnlwMWV6eXBxdE9XNlROUmIwMHJMaWZxUjdYcW82WnZldkZ0WXQ1akRaazlOOFc3RkZnZ2JEVjU4YitIcGpESjdBcXphT1l6RkQ1blhYbzZSSVExVENpK2hMZHFOZncvU2JKdE5QVm14Q295a3A2dmNvdmN5WDR1bXFyZDlkbjIxRGJWZXRZeEwwdDFNRVZpc1d6Wi9sL1J0bUVja0FkSUYyWGVjeUZLcG00STBwdUttS1JPc2R6dndVc3J1bXFIRGM3SThLdXlWcGU2L1h4T3ozclNQY0RhNnJLNGpVTC9wNWx6bHVYNzBZWXcycEtTNGIyeGRLQllSY0VMZ1Rpd09QQVdZNlh4RE9jdVVRK2RhR3RkZjFwc2NBL3ZqazJ5UjRxcVJmU3lKWnZZMGJHdHNTUWlTSDNZN2ZjbHdtdGVDTmVjTkxCVDZJVm1ibkZwZnhBL3RxOGFCOUlXTWh3PT0iLCJNSUlGelRDQ0E3V2dBd0lCQWdJQ0VBQXdEUVlKS29aSWh2Y05BUUVMQlFBd2VqRUxNQWtHQTFVRUJoTUNTVVV4RHpBTkJnTlZCQWdNQmtSMVlteHBiakVQTUEwR0ExVUVCd3dHUkhWaWJHbHVNU2N3SlFZRFZRUUtEQjVJZFdGM1pXa2dTWEpsYkdGdVpDQlNaWE5sWVhKamFDQkRaVzUwWlhJeElEQWVCZ05WQkFNTUYwaDFZWGRsYVNCRFlYUmhiSGx6ZENCU2IyOTBJRU5CTUI0WERUSTJNRFF5TURFek5UY3lNRm9YRFRNeE1EUXhPVEV6TlRjeU1Gb3djVEVMTUFrR0ExVUVCaE1DU1VVeER6QU5CZ05WQkFnTUJrUjFZbXhwYmpFbk1DVUdBMVVFQ2d3ZVNIVmhkMlZwSUVseVpXeGhibVFnVW1WelpXRnlZMmdnUTJWdWRHVnlNU2d3SmdZRFZRUUREQjlJZFdGM1pXa2dRMkYwWVd4NWMzUWdTVzUwWlhKdFpXUnBZWFJsSUVOQk1JSUNJakFOQmdrcWhraUc5dzBCQVFFRkFBT0NBZzhBTUlJQ0NnS0NBZ0VBdE5MS2l3WXZIeEcxL1Vha2pCQVRCdjRXY2tFdWRMQWg3ZGpzKzJubDNWd25LNTVnelhsaHBTUysweXhDa3JzNzNUc1VGazM5Sk1GOUR1SkZ5Y2JGWkxkZ29zdnphUmEwVEVuTHBqNmRrdlZ3WWlKaE1Ka0VZbjd2VVlTWDE3bmFlSGcxdUU2OVVVY3hQT0xWUmdqVWRkYkdpMXluMDlOV1J5aklhMVFFQTFvZVlyZE9BRGIvOXlkWlJSWEF5ZDJNbXozSDl3dGhacU54UnYxeEl5bkpKM2NzUXNQOFl3dDdFdGhHdnowd09NQnMxdHdlV1pqOFI4Mk9DYU0za3RVekJYRDY3UzFWY21Na0hUalJ1OWNzSTN4WDZnRWZNelRRUkJrRjRGbTFGUlVLMFJSM29TcXMrKzgrbHIxU1M2UzZSWm1pdGllRTFhUUZJR1I3TWM1T0ZDa0NiNmJXSGhXRzM2cmszdXdGeXNWN0h1NjFNemZocjJSYkp1OHJVT2pEYnkzcFA4czM3RWt3TGJ4YkRNbXhiTVRqTnM3WnRjWENaZ2xMVy92MVl0RXFtS2tXdk85K0FSdXh0S3U5aU9FZTRTZjlVL0ZqM3BqdWFPZVVtWndsN09MRFJRbzJEV1BDVXRUODN6NFZwZ3F0UStlTHRKVVdpRFVSSmJyS2dITjZWUGFPb0NSd0Rxck5VSXBBa2dweVk5YVIvUnkxd2tDcnZzenhSZCsrMjlSVVVWWHVEVFpXeU5hTEtCVElIZFUyMzk0dTFuVzNnVjRYMjEyczZjeVFjSWNyNkRvMmNuTHZEUEh5aWl2T0V2d3M4QkFFcmdDamdOZTdEODY3Zi9rY0RMWTJiSGNGV282RnVRTUY1WlphVzJyTzVmMnUwZ2ZCMEJpdWlLZlU1UWNDQXdFQUFhTm1NR1F3SFFZRFZSME9CQllFRkU5dHQyazZnTlJnWXdwY0NERG1IVGxIQVQ3a01COEdBMVVkSXdRWU1CYUFGQTNDeFpickJOeEVnVzhhdEtxWWNyTmJnQnZzTUJJR0ExVWRFd0VCL3dRSU1BWUJBZjhDQVFBd0RnWURWUjBQQVFIL0JBUURBZ0dHTUEwR0NTcUdTSWIzRFFFQkN3VUFBNElDQVFDUmxXdWJ0amhCTE9UQVpRMG1PTnFTTHJ4dDhPT1dHajNLdUNNMnNYS0hBS01Ha0NHaTNaQml0MGU5eWlIMy9PeVh5TkVQakwvL2tEa0tHUkFuYng2QVBsS0h5R04yMUFuMWNRL2pSbTFZTnppZ1BpdndsREFjdTczS3JCZ216Y1llallReXlsdy9JL2tnYkhqYlFrcjQwdXkxK045MXQrNHJqSklJbjV1ZUR3UXNGaHY4cFdUaGE2TDJwN20wQTNpdzhhZXRhNEI5UGM1S1ZFZU9ENHFFMWswdk4xWTZ4TFE1WkNadGlrMm9KaG1qM3JSNGNxWG96eTlZcjI3NDhYRk5sbDBZTmd6b1BZY3hrbjByRHJBTFMxbkJPdkluUURwQi9mMXhEZkhLakNtOHI4bHJOU08wNGovekhWSGNENVdPaE9MOXAyOUxGUm9STGdSUGwrZVB5VkNiM2NSampKczhCYWtvMkdvVy9wMUwrYmxWY3ZmNXBRazg1N0VROVdhYlhUY240SzEwTVRNbHJWbGVQMUNITmxRMSt6Wjh1WXZsVWR1NytQL21tbFpWOEl4bTZZUS9kdXUvOVZIUnQ0MTAza3J6Rk9WbDhaUlFpYy9sY05zYzRiSi9ONFB6bEYrZDJxRGNJOVpnaFZwMllsZzVXS2lyZmdsaEhwRmNyZEViN1RxMEs5cTU3NXZ6RXdydExJUkRpS0tDRm95Qk9LbWtMOTZkZVNvMGpVOE9jY2FnOGdQREZnUGFQUFhWZmZ1aE1pYjNLSkVzemJ2VHhZRkh3SG5tZjNKbFZxWllyeGc1V085VUpFN2VSRHBOcWRtczdXODlRRDZCczZFNk56dEsyMHYwdk4vTnNqOUdHT3hyTXJoS3FaLytXNnVvRjY3OTQ4STV2cDBwMXc9PSJdfQ",
+        "signature": "IMBL7_vJ5VU6oWUmMmgnm7vHHpCpYtS-DdfA7uUr2eRe-5Eqm68inSHIVIRqj6td0WTcfReIkvfWC7vwfZPs5SZcumja350kq3zrurhwesVDqE_ON4D5EX2qH9Lo_KdyNQwyy5XdshA4ejDAFdTB9oPPleB4Yn9PCZy5OYZI6M-d7v-F6leudg1EoKOjg-nQBk4tj1uknOB6ZBGia8HvbqTCpDxMRSzuJb-RiPp3HQetmaV4qH9REuTtJMh4k70eUdS2PSFUjAgSYqgvrUTTzrNFbdKVs97Vsgiz8GPLeqeH6ls_dEesbGuy6odFttssPhIa16lDkv5Sm7M229-PSRSXADeVz0yZhJ_4avLR4qbX91ZQEKdewZLWoq37VHYzX7SZ78_uxww3OvAUFK9ezJl_xnFoJonM0HuqI0aykbMkVYzpLWbl5i6v780hzSLTdG3BbjV4VbV0pCfTwhbBnYvBWvGlqTQBmIGSj9bzo3OVAnBJHpVtMODqfKweqav_h-tKXlHXDGCgyqdpnt1x2sPhiC5ycPLSA1eRKDU7lSE2SjXd9WZfVDw8xMCSaw5s0bRBBK9gsCqUDUBhdBK7lu62fZ_5CrcNAhNhCk7Ia-sUlRBTzrY9VDRQKgOYCw8Xd29O_eVSHbHa_V3rmp60MmuQxrfhJRWalCmOhf33k68"
+      }
+    ]
+  },
+  "fabric_profile": {
+    "agentKind": "AGENT_KIND_UTILITY_BASED",
+    "functionalScenario": "FUNCTIONAL_SCENARIO_FAULT_MANAGEMENT",
+    "deployment": {
+      "domain": "NETWORK_DOMAIN_RAN",
+      "layer": "NETWORK_LAYER_NETWORK",
+      "region": "Dublin",
+      "url": "https://100.88.40.47:8082"
+    }
+  }
+}
+[ADAPTER-S]                  routing  kid=demo-provider--demo-agent-001b7c12 -> http://100.88.40.47:8084
+[ADAPTER-N] <- Server (mTLS, peer=infosys)  DELEGATE  kid=demo-provider--demo-agent-001b7c12
+[ADAPTER-N] -> Agent POST http://100.88.40.47:8084/a2a  (698 bytes) payload:
+{
+  "jsonrpc": "2.0",
+  "id": "rpc-data-1",
+  "method": "message/send",
+  "params": {
+    "message": {
+      "messageId": "msg-data-1",
+      "role": "ROLE_USER",
+      "parts": [
+        {
+          "data": {
+            "incidentId": "INC-2026-001234",
+            "site": "DUB-RAN-042",
+            "kpis": {
+              "latency_ms": 145,
+              "jitter_ms": 18,
+              "loss_pct": 0.42,
+              "mos": 2.1
+            },
+            "alarms": [
+              "ALM-88412",
+              "ALM-88428"
+            ]
+          },
+          "media_type": "application/json",
+          "metadata": {
+            "https://github.com/a2a-t/extensions-telecom/task-t/nl/v1": {
+              "taskDescription": "Diagnose SLA breach on DUB-RAN-042 (structured evidence)",
+              "targetType": "TELECOM_TASK_TYPE_FAULT_MANAGEMENT",
+              "constraints": {
+                "priority": "TASK_PRIORITY_HIGH"
+              }
+            }
+          }
+        }
+      ],
+      "extensions": [
+        "https://github.com/a2a-t/extensions-telecom/task-t/nl/v1"
+      ]
+    }
+  }
+}
+[ADAPTER-N] <- Agent (stream)  state=TASK_STATE_SUBMITTED   text='Task acknowledged'
+[ADAPTER-N] -> Server (stream) relaying status-update payload:
+{
+  "task_id": "task-7de45e1e",
+  "context_id": "ctx-67137743",
+  "status": {
+    "state": "TASK_STATE_SUBMITTED",
+    "timestamp": "2026-05-14T06:38:06Z",
+    "message": {
+      "message_id": "msg-e0f47db9",
+      "role": "ROLE_AGENT",
+      "task_id": "task-7de45e1e",
+      "context_id": "ctx-67137743",
+      "parts": [
+        {
+          "text": "Task acknowledged"
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "in_reply_to": "msg-data-1"
+  }
+}
+[ADAPTER-N] <- Agent (stream)  state=TASK_STATE_WORKING     text='Update 1: collecting alarms from RAN OSS'
+[ADAPTER-N] -> Server (stream) relaying status-update payload:
+{
+  "task_id": "task-7de45e1e",
+  "context_id": "ctx-67137743",
+  "status": {
+    "state": "TASK_STATE_WORKING",
+    "timestamp": "2026-05-14T06:38:07Z",
+    "message": {
+      "message_id": "msg-9c2afc34",
+      "role": "ROLE_AGENT",
+      "task_id": "task-7de45e1e",
+      "context_id": "ctx-67137743",
+      "parts": [
+        {
+          "text": "Update 1: collecting alarms from RAN OSS"
+        }
+      ]
+    }
+  }
+}
+[ADAPTER-N] <- Agent (stream)  state=TASK_STATE_WORKING     text='Update 2: correlating alarms with CM and PM data'
+[ADAPTER-N] -> Server (stream) relaying status-update payload:
+{
+  "task_id": "task-7de45e1e",
+  "context_id": "ctx-67137743",
+  "status": {
+    "state": "TASK_STATE_WORKING",
+    "timestamp": "2026-05-14T06:38:08Z",
+    "message": {
+      "message_id": "msg-be419e51",
+      "role": "ROLE_AGENT",
+      "task_id": "task-7de45e1e",
+      "context_id": "ctx-67137743",
+      "parts": [
+        {
+          "text": "Update 2: correlating alarms with CM and PM data"
+        }
+      ]
+    }
+  }
+}
+[ADAPTER-N] <- Agent (stream)  state=TASK_STATE_COMPLETED   text='Root cause: hardware fault on DUB-RAN-042 (RF unit)'
+[ADAPTER-N] -> Server (stream) relaying status-update payload:
+{
+  "task_id": "task-7de45e1e",
+  "context_id": "ctx-67137743",
+  "status": {
+    "state": "TASK_STATE_COMPLETED",
+    "timestamp": "2026-05-14T06:38:09Z",
+    "message": {
+      "message_id": "msg-70d71986",
+      "role": "ROLE_AGENT",
+      "task_id": "task-7de45e1e",
+      "context_id": "ctx-67137743",
+      "parts": [
+        {
+          "text": "Root cause: hardware fault on DUB-RAN-042 (RF unit)"
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "evidence": {
+      "summary": "received 1 part(s): 0 text, 1 data, 0 raw, 0 url",
+      "text_parts": [],
+      "data_parts": [
+        {
+          "incidentId": "INC-2026-001234",
+          "site": "DUB-RAN-042",
+          "kpis": {
+            "latency_ms": 145,
+            "jitter_ms": 18,
+            "loss_pct": 0.42,
+            "mos": 2.1
+          },
+          "alarms": [
+            "ALM-88412",
+            "ALM-88428"
+          ]
+        }
+      ],
+      "raw_parts": [],
+      "url_parts": []
+    }
+  }
+}

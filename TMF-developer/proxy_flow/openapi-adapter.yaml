@@ -1,0 +1,238 @@
+openapi: 3.0.3
+info:
+  title: A2A-T Adapter (middleman proxy)
+  version: 1.0.0
+  description: |
+    Two-listener middleman between local Agents and the upstream Server/Fabric.
+
+    * **SOUTH** listener (`http://localhost:8500`, plain HTTP) — Agents register here.
+      The Adapter rewrites the agent URL to its own NORTH URL, JWS-signs the card
+      with the Infosys provider cert, and forwards the registration to the Server.
+
+    * **NORTH** listener (`https://localhost:8501`, HTTPS + mTLS) — the Server calls
+      here to deliver delegated tasks. The Adapter looks up the kid in its
+      `_routes` table and forwards the request to the Agent's real URL,
+      relaying the SSE response back upstream.
+  contact:
+    name: proxy_flow demo
+
+servers:
+  - url: http://localhost:8500
+    description: South listener (plain HTTP, Agent-facing)
+  - url: https://localhost:8501
+    description: North listener (HTTPS + mTLS, Server-facing)
+
+tags:
+  - name: South (Agent-facing)
+    description: |
+      Endpoints reachable on `http://localhost:8500`. Agents talk here.
+  - name: North (Server-facing)
+    description: |
+      Endpoints reachable on `https://localhost:8501`. The Server (or real Fabric)
+      talks here. Requires the caller to present a client cert chained to the
+      Catalyst CA bundle.
+
+paths:
+  /agents:
+    post:
+      tags: [South (Agent-facing)]
+      summary: Register an agent (south leg)
+      description: |
+        Receive an Agent's registration request (plain HTTP, no signatures yet).
+        The Adapter then:
+        1. saves the agent's real URL into its routing table,
+        2. rewrites the URL fields in the card to its own NORTH URL,
+        3. JWS-signs the rewritten card with the Infosys cert + intermediate,
+        4. POSTs the signed card to the Server over mTLS,
+        5. returns the Server's response (kid) to the Agent.
+
+        Only reachable on the SOUTH listener (`http://localhost:8500`).
+      parameters:
+        - $ref: '#/components/parameters/A2AExtensionsHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequestUnsigned' }
+            example:
+              agent_card:
+                name: Demo Agent
+                provider: { organization: Demo-Provider }
+                skills: [{ id: fault-diagnosis, name: Fault Diagnosis, tags: [fault, RAN] }]
+                supportedInterfaces:
+                  - { url: 'http://localhost:9001', protocolBinding: HTTP+JSON, protocolVersion: '1.0' }
+              fabric_profile:
+                agentKind: AGENT_KIND_UTILITY_BASED
+                functionalScenario: FUNCTIONAL_SCENARIO_FAULT_MANAGEMENT
+                deployment: { domain: NETWORK_DOMAIN_RAN, layer: NETWORK_LAYER_NETWORK, region: Dublin, url: 'http://localhost:9001' }
+      responses:
+        '200':
+          description: Server accepted the (signed-by-Adapter) registration; kid returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegisterResponse' }
+        '400':
+          description: Malformed agent_card (e.g. missing supportedInterfaces)
+        '502':
+          description: Server rejected the JWS, or Server unreachable.
+        '404':
+          description: |
+            Returned if you called `/agents` on the NORTH listener by mistake.
+            `/agents` is only served on the SOUTH (HTTP) listener.
+
+  /a2a/{kid}/message:send:
+    post:
+      tags: [North (Server-facing)]
+      summary: Receive a delegated task from the Server (SSE response)
+      description: |
+        Server-facing endpoint. Forwards the JSON-RPC body to the Agent at
+        the URL stored in `_routes[kid]`, and streams the Agent's SSE event
+        sequence (`ack` → `status` → `status` → `completed`) back upstream
+        in real time.
+
+        Only reachable on the NORTH listener (`https://localhost:8501`).
+      security:
+        - mTLS: []
+      parameters:
+        - name: kid
+          in: path
+          required: true
+          schema: { type: string }
+          example: demo-provider--demo-agent-44091b63
+        - name: X-Sender-Kid
+          in: header
+          required: false
+          description: Informational kid of the immediate caller.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JsonRpcMessageSend' }
+      responses:
+        '200':
+          description: Agent's SSE stream, relayed verbatim
+          content:
+            text/event-stream:
+              schema: { type: string, format: server-sent-events }
+        '404':
+          description: |
+            `unknown kid <kid>` — the kid was never registered, OR the request hit
+            the SOUTH listener (which doesn't serve `/a2a/...`).
+        '502':
+          description: Agent unreachable
+
+  /openapi.yaml:
+    get:
+      tags: [Meta]
+      summary: This OpenAPI spec
+      security: []
+      responses:
+        '200':
+          description: The spec
+          content:
+            application/yaml: { schema: { type: string } }
+
+components:
+  securitySchemes:
+    mTLS:
+      type: mutualTLS
+      description: Required on the NORTH listener. Client cert must chain to `ca-chain.cert.pem` (Catalyst intermediate + root).
+
+  parameters:
+    A2AExtensionsHeader:
+      name: A2A-Extensions
+      in: header
+      required: false
+      schema: { type: string }
+      example: https://github.com/a2a-t/extensions-telecom/fabric-t/registry/v1
+
+  schemas:
+    RegisterRequestUnsigned:
+      type: object
+      required: [agent_card]
+      description: Registration request as the Agent originally sends it — no `signatures[]` yet.
+      properties:
+        agent_card:
+          type: object
+          required: [name, provider, supportedInterfaces]
+          properties:
+            name:                { type: string }
+            description:         { type: string }
+            version:             { type: string }
+            provider:
+              type: object
+              required: [organization]
+              properties:
+                organization: { type: string }
+            skills:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  tags: { type: array, items: { type: string } }
+            supportedInterfaces:
+              type: array
+              minItems: 1
+              items:
+                type: object
+                required: [url, protocolBinding, protocolVersion]
+                properties:
+                  url:             { type: string, format: uri }
+                  protocolBinding: { type: string }
+                  protocolVersion: { type: string }
+        fabric_profile:
+          type: object
+          properties:
+            agentKind:           { type: string }
+            functionalScenario:  { type: string }
+            deployment:
+              type: object
+              properties:
+                domain:    { type: string }
+                layer:     { type: string }
+                region:    { type: string }
+                url:       { type: string, format: uri }
+
+    RegisterResponse:
+      type: object
+      required: [kid]
+      properties:
+        kid:      { type: string }
+        agent_id: { type: string }
+
+    JsonRpcMessageSend:
+      type: object
+      required: [jsonrpc, method, params]
+      properties:
+        jsonrpc: { type: string, enum: ['2.0'] }
+        id:      { type: string }
+        method:  { type: string, enum: ['message/send'] }
+        params:
+          type: object
+          required: [message]
+          properties:
+            message:
+              type: object
+              required: [messageId, role, parts]
+              properties:
+                messageId: { type: string }
+                role:      { type: string, enum: [ROLE_USER, ROLE_AGENT] }
+                parts:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    properties:
+                      text:       { type: string }
+                      data:       {}
+                      raw:        { type: string, format: byte }
+                      url:        { type: string, format: uri }
+                      filename:   { type: string }
+                      media_type: { type: string }
+                      metadata:   { type: object, additionalProperties: true }
+                extensions:
+                  type: array
+                  items: { type: string, format: uri }

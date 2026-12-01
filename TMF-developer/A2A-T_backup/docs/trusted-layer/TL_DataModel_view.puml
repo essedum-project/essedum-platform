@@ -1,0 +1,204 @@
+@startuml
+' =========================================================
+' Trusted Layer v1.2.0 — Data Model Functional View
+' =========================================================
+
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam roundcorner 15
+skinparam packageStyle rectangle
+hide methods
+hide circle
+
+skinparam shadowing false
+
+title Trusted Layer v1.2.0 — Data Model (Functional View)\nThree A2A extensions: trusted-flow:v1, secure-passport:v1, agp:v1\nSingle signing flow: AGP Filter -> Catalyst Enforce -> Issue JWS + SecurePassport
+
+' =========================================================
+' LAYER 0: Enterprise Governance (out of scope)
+' Concrete policy storage and authoring is implementation-specific
+' and is NOT specified by this profile.
+' =========================================================
+package "Enterprise (Governance — out of scope)" as L0 #FFF3E0 {
+  class "Governance Policies" as GP {
+    <b>External, supplied by the operator</b>
+    --
+    * authorise agent pairs and prompts
+    * scope state keys carried in the passport
+    * constrain capabilities used by AGP
+    --
+    Mechanism, schema and authoring tooling
+    are not specified by this profile.
+  }
+}
+
+' =========================================================
+' LAYER 1: Identity & Catalogs
+' =========================================================
+package "Identity & Catalogs" as L1 #E8F5E9 {
+  class "AgentRegistryRecord" as AR {
+    <b>Agent Identity (v1.1.0)</b>
+    --
+    * agentKey, tenantId
+    * status, deploymentUri
+    * agentCard (cached)
+    * mapped to TMF720 DigitalIdentity
+  }
+
+  class "AgentCapability" as AC {
+    <b>AGP Announcement</b>
+    --
+    * capability, version
+    * cost, policy
+    * indexed for Discovery
+  }
+
+  class "StructuredPrompt\nTemplate" as SPT {
+    <b>Prompt Contract (IG1453A)</b>
+    --
+    * templateKey, version, status
+    * sections, variables
+    * Stored in the Prompt Registry
+  }
+}
+
+' =========================================================
+' LAYER 2: Sign Inputs
+' =========================================================
+package "Sign Inputs (caller-supplied)" as L2 #FFF8E1 {
+  class "IntentPayload\n(AGP)" as IP {
+    <b>Capability-Based Selection</b>
+    --
+    * targetCapability, version
+    * policyConstraints
+    Used INSTEAD of explicit agentTo
+  }
+
+  class "ProcessContext" as PC {
+    <b>BPMN Path Binding</b>
+    --
+    * processId, executionId
+    * edgeId, pathId
+    * templateKey, templateVersion
+  }
+
+  class "InputState\n(Generation)" as IS {
+    <b>Initial Evidence</b>
+    --
+    * keys per requiresState
+    * supplied at first sign
+    * becomes PassportState
+  }
+}
+
+' =========================================================
+' LAYER 3: Trust Artifacts (issued by platform)
+' =========================================================
+package "Trust Artifacts (platform-issued)" as L3 #E3F2FD {
+  class "TrustedFlow JWS\n(detached, RFC 7515)" as JWS {
+    <b>Per-Request Attestation</b>
+    --
+    Protected header claims:
+    * iss, sub, aud
+    * sp = templateKey
+    * edg = edgeId
+    * pth = pathId
+    * inh = SHA-256(compiled prompt)
+    * process { processId, executionId }
+    * jti, exp
+    Payload: canonical request body
+  }
+
+  class "SecurePassport" as SP {
+    <b>Verified Context Envelope</b>
+    --
+    * issuer = Trusted Gateway
+    * subject, audience
+    * sessionId, passport_id
+    * issued_at, expires_at
+    * state (PassportState — dynamic
+      per matched policy's
+      producesState)
+  }
+}
+
+' =========================================================
+' LAYER 4: Audit Trail
+' =========================================================
+package "Audit (correlated by intentHash)" as L4 #F5F5F5 {
+  class "Sign Audit\nEvent" as ASE {
+    <b>At sign time</b>
+    --
+    * executionId, edgeId, pathId
+    * intentHash, passportId, jti
+    * caller, callee, decision
+  }
+
+  class "Verify Audit\nEvent" as AVE {
+    <b>At receiver verifier</b>
+    --
+    * intentHash, jti
+    * decision, reasonCode
+  }
+
+  class "Execute Audit\nEvent" as AEE {
+    <b>At target agent</b>
+    --
+    * intentHash, taskId, messageId
+    * resultStatus
+  }
+}
+
+' =========================================================
+' Layout hints
+' =========================================================
+AR -[hidden]right-> AC
+AC -[hidden]right-> SPT
+
+IP -[hidden]right-> PC
+PC -[hidden]right-> IS
+
+JWS -[hidden]right-> SP
+ASE -[hidden]right-> AVE
+AVE -[hidden]right-> AEE
+
+L0 -[hidden]down-> L1
+L1 -[hidden]down-> L2
+L2 -[hidden]down-> L3
+L3 -[hidden]down-> L4
+
+' =========================================================
+' Relationships (only normative, public-contract relations are shown;
+' how governance physically backs the policies is out of scope)
+' =========================================================
+
+' Governance gates identity, prompts and capabilities (abstract)
+GP ..> AR  : "authorise\ncaller / callee"
+GP ..> SPT : "permit\ntemplate use"
+GP ..> AC  : "constrain\ncapabilities"
+GP ..> SP  : "scope state keys\nin the passport"
+
+' Capabilities resolve via AGP
+IP --> AC  : "AGP Filter\n(target_capability, policy)"
+IP --> AR  : "resolves to\nagentTo"
+
+' Sign inputs feed the JWS
+PC --> JWS  : "edg / pth / process\nclaims"
+SPT --> JWS : "sp claim,\ncompiled inh"
+IS --> SP   : "becomes\nPassportState"
+AR --> JWS  : "sub / aud claims"
+
+' Issued artifacts travel together
+JWS --> SP : "covers passport bytes\n(integrity)"
+
+' Both artifacts feed audit
+JWS --> ASE : "jti, intentHash"
+SP  --> ASE : "passportId"
+JWS --> AVE : "verified at\nreceiver"
+SP  --> AEE : "consumed at\nexecutor"
+
+' Audit -> compliance loop (informational)
+AEE ..> GP : "compliance feedback"
+
+@enduml

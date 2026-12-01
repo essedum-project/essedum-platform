@@ -1,0 +1,34 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/ToolInputParameter",
+    "definitions": {
+        "ToolInputParameter": {
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Parameter name."
+                },
+                "type": {
+                    "type": "string",
+                    "description": "Parameter type (e.g., \"string\", \"integer\", \"object\")."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Parameter description."
+                },
+                "required": {
+                    "type": "boolean",
+                    "description": "Whether the parameter is required."
+                },
+                "defaultValue": {
+                    "type": "string",
+                    "description": "Optional. Default value as JSON string."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Tool Input Parameter",
+            "description": "Tool input parameter definition."
+        }
+    }
+}

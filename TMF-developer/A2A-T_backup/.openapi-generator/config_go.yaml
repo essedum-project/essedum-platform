@@ -1,0 +1,6 @@
+# OpenAPI Generator config for Go client
+generatorName: go
+outputDir: ../src/go/generated/client
+additionalProperties:
+  packageName: a2atclient
+  isGoSubmodule: true

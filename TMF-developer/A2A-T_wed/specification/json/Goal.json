@@ -1,0 +1,54 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/Goal",
+    "definitions": {
+        "Goal": {
+            "properties": {
+                "goalId": {
+                    "type": "string",
+                    "description": "Unique goal identifier."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Goal description."
+                },
+                "targetState": {
+                    "type": "string",
+                    "description": "Target state to achieve."
+                },
+                "state": {
+                    "enum": [
+                        "GOAL_STATE_UNSPECIFIED",
+                        0,
+                        "GOAL_STATE_PENDING",
+                        1,
+                        "GOAL_STATE_ACTIVE",
+                        2,
+                        "GOAL_STATE_ACHIEVED",
+                        3,
+                        "GOAL_STATE_FAILED",
+                        4
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Goal State",
+                    "description": "State of a goal for goal-based agents."
+                },
+                "priority": {
+                    "type": "integer",
+                    "description": "Priority (higher = more important)."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Goal",
+            "description": "A goal for goal-based agents."
+        }
+    }
+}

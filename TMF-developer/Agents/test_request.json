@@ -1,0 +1,48 @@
+{
+  "message": {
+    "messageId": "msg-test-1",
+    "role": "ROLE_USER",
+    "parts": [
+      {
+        "text": "Investigate service degradation for BIP-VIDEO-001 (P1 CRITICAL).",
+        "metadata": {
+          "https://github.com/a2a-t/extensions-telecom/task-t/nl/v1": {
+            "taskDescription": "InvestigateServiceDegradation: BIP-VIDEO-001 breaching SLA-BIP-VIDEO-PLAT.",
+            "targetType": "TELECOM_TASK_TYPE_FAULT_MANAGEMENT",
+            "targetObject": {
+              "identifier": "BIP-VIDEO-001",
+              "objectType": "Service",
+              "attributes": {
+                "affectedServiceId": "BIP-VIDEO-001",
+                "slaProfile": "SLA-BIP-VIDEO-PLAT",
+                "backboneHint": "BACKBONE-TRK-07-segment",
+                "correlationId": "COMPL-2026-04871",
+                "customerId": "ENT-001",
+                "kpiBreaches": {
+                  "latencyMs": 145,
+                  "jitterMs": 18,
+                  "packetLossPct": 0.42,
+                  "mos": 2.1,
+                  "throughputMbps": 31
+                }
+              }
+            },
+            "environmentalInfo": {
+              "eventTime": "2026-05-06T09:00:00Z",
+              "domains": ["NETWORK_DOMAIN_IP", "NETWORK_DOMAIN_TRANSPORT"],
+              "networkLayer": "NETWORK_LAYER_NETWORK",
+              "additionalContext": {
+                "backboneHint": "BACKBONE-TRK-07-segment",
+                "correlationId": "COMPL-2026-04871"
+              }
+            },
+            "constraints": {
+              "priority": "TASK_PRIORITY_HIGH"
+            }
+          }
+        }
+      }
+    ],
+    "extensions": ["https://github.com/a2a-t/extensions-telecom/task-t/nl/v1"]
+  }
+}

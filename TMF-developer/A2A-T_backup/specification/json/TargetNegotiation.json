@@ -1,0 +1,30 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/TargetNegotiation",
+    "definitions": {
+        "TargetNegotiation": {
+            "properties": {
+                "objectiveConfirmation": {
+                    "type": "string",
+                    "description": "The executor's request for goal clarification."
+                },
+                "originalObjective": {
+                    "type": "string",
+                    "description": "The original goal as stated by the requester."
+                },
+                "objectiveRecognition": {
+                    "type": "string",
+                    "description": "The executor's summarized understanding of the task."
+                },
+                "followUpInformation": {
+                    "type": "string",
+                    "description": "Request for supplementary information when the goal is ambiguous."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Target Negotiation",
+            "description": "Target/intent negotiation: clarifying and confirming task goals. Used when the executor needs to disambiguate the requester's intent."
+        }
+    }
+}

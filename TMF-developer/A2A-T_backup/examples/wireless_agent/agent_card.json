@@ -1,0 +1,96 @@
+{
+  "name": "Wireless Domain Agent",
+  "description": "Agent responsible for managing wireless/RAN domain operations including fault management, energy optimization, and performance tuning",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "Zenith5G Solutions",
+    "url": "https://zenith5g.example.com"
+  },
+  "supportedInterfaces": [
+    {
+      "url": "https://wireless-agent.example.com/a2a",
+      "protocolBinding": "HTTP+JSON",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": true,
+    "extensions": [
+      {
+        "uri": "https://github.com/a2a-t/extensions-telecom/task-t/nl/v1",
+        "description": "A2A-T Task-T profile (natural language mode)"
+      },
+      {
+        "uri": "https://github.com/a2a-t/extensions-telecom/event-t/nl/v1",
+        "description": "A2A-T Event-T profile (natural language mode)"
+      },
+      {
+        "uri": "https://github.com/a2a-t/extensions-telecom/negotiation-t/nl/v1",
+        "description": "A2A-T Negotiation-T profile (natural language mode)"
+      },
+      {
+        "uri": "https://github.com/a2a-t/extensions-telecom/fabric-t/profile/v1",
+        "description": "Fabric-T agent profile extension",
+        "params": {
+          "agentKind": "AGENT_KIND_UTILITY_BASED",
+          "operationalState": "AGENT_OPERATIONAL_STATE_ACTIVE",
+          "functionalScenario": "FUNCTIONAL_SCENARIO_FAULT_MANAGEMENT",
+          "metaAgent": false,
+          "aiModel": {
+            "llms": [
+              {
+                "modelName": "ollama/qwen3:32b",
+                "accessMode": "LLM_ACCESS_MODE_INTERNAL_SERVICE",
+                "url": "http://llm-service.internal:11434"
+              }
+            ]
+          },
+          "deployment": {
+            "layer": "NETWORK_LAYER_NETWORK",
+            "domain": "NETWORK_DOMAIN_RAN",
+            "region": "Dublin",
+            "scope": "site",
+            "url": "https://wireless-agent.example.com/a2a"
+          },
+          "goals": [],
+          "objectives": [
+            {
+              "objectiveId": "obj-energy-001",
+              "description": "Minimize energy consumption while maintaining QoS",
+              "state": "OBJECTIVE_STATE_ACTIVE",
+              "metrics": [
+                {"name": "energyConsumption", "weight": 0.6, "targetValue": 500, "unit": "kWh/day"},
+                {"name": "callDropRate", "weight": 0.4, "targetValue": 0.5, "unit": "percent"}
+              ]
+            }
+          ],
+          "supportedPatterns": ["COLLABORATION_PATTERN_HIERARCHICAL", "COLLABORATION_PATTERN_FEDERATED"]
+        }
+      }
+    ]
+  },
+  "skills": [
+    {
+      "id": "fault-management",
+      "name": "Wireless Fault Management",
+      "description": "Diagnose and repair faults in the wireless/RAN domain",
+      "tags": ["fault", "wireless", "RAN", "diagnosis"]
+    },
+    {
+      "id": "energy-optimization",
+      "name": "RAN Energy Optimization",
+      "description": "Optimize energy consumption in wireless cells",
+      "tags": ["energy", "optimization", "RAN", "green"]
+    }
+  ],
+  "metadata": {
+    "telecomAgentProfile": {
+      "managementDomains": ["NETWORK_DOMAIN_RAN"],
+      "networkLayer": "NETWORK_LAYER_NETWORK",
+      "vendor": "Zenith5G Solutions",
+      "supportedPatterns": ["COLLABORATION_PATTERN_HIERARCHICAL", "COLLABORATION_PATTERN_FEDERATED"],
+      "etomProcesses": ["1.1.1.1"]
+    }
+  }
+}

@@ -1,0 +1,48 @@
+name: "event_energy"
+version: "1.0"
+profile: "event-t"
+interaction_mode: "NL"
+
+instructions:
+  - name: "Subscription"
+    required: true
+    content: >-
+      Subscribe to energy efficiency events matching the following criteria.
+      Event subject: ENERGY_EFFICIENCY.
+    variables: []
+
+  - name: "Monitored Objects"
+    required: true
+    content: >-
+      Monitor objects: {{Monitored Objects}}.
+      Scope: {{Monitoring Scope}}.
+    variables:
+      - name: "Monitored Objects"
+        description: "Cells, sites, or regions to monitor for energy events"
+        required: true
+      - name: "Monitoring Scope"
+        description: "Scope of monitoring (site-level, cluster, region)"
+        required: false
+
+  - name: "Notification Conditions"
+    required: true
+    content: >-
+      Notify when: {{Energy Threshold}}.
+      Power state changes: {{Power State Changes}}.
+    variables:
+      - name: "Energy Threshold"
+        description: "Energy consumption threshold (e.g., > 500 kWh/day, efficiency < 70%)"
+        required: true
+      - name: "Power State Changes"
+        description: "Notify on power state transitions (shutdown, sleep, wake, etc.)"
+        required: false
+
+  - name: "Reporting Format"
+    required: false
+    content: >-
+      Report events in {{Reporting Format}} format.
+      Include: energy metrics, affected cells, timestamp.
+    variables:
+      - name: "Reporting Format"
+        description: "Desired format for event notifications"
+        required: false

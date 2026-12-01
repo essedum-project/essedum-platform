@@ -1,0 +1,261 @@
+==============================================================================
+  POST http://127.0.0.1:8086/a2a
+  mode    = compact (one line per frame)
+  --log   = frames-new.log   (mirror of this terminal output)
+==============================================================================
+  01  SUBMITTED   -
+        Task acknowledged
+  02  WORKING     C_NETWORK_TRIAGING/agent_narration [supervisor]
+        I'll execute all three investigative phases simultaneously where possible. Let me start with the topology resolution first, then fan out to telemetry and alarms in parallel.
+        
+        **Phase 1 — Resolve topology path**
+  03  WORKING     C_NETWORK_TRIAGING/topology_resolved [supervisor]
+        Resolved IP/MPLS path: 4 hops via tunnel TUN-BACKBONE-07.
+  04  WORKING     C_NETWORK_TRIAGING/agent_narration [supervisor]
+        Topology resolved. The suspect interface is **TenGigE0/0/1** on node **BACKBONE-TRK-07**. Now fanning out telemetry + alarms in parallel.
+        
+        **Phase 2 — Telemetry + Alarms in parallel**
+  05  WORKING     C_NETWORK_TRIAGING/telemetry_retrieved [supervisor]
+        gNMI telemetry on PE-CORE-03/TenGigE0/0/1: Tx 97.3%, EF queue 62ms, drops 12400 pps.
+  06  WORKING     C_NETWORK_TRIAGING/alarms_correlated [supervisor]
+        0 CRITICAL alarm(s) correlated on BACKBONE-TRK-07 (earliest None).
+  07  WORKING     C_NETWORK_TRIAGING/agent_narration [supervisor]
+        All three tool chains complete. Compiling findings now.
+        
+        ---
+        
+        ## 🔴 REASON:
+        Severe EF-class congestion on tunnel **TUN-BACKBONE-07** / **TenGigE0/0/1** at node **BACKBONE-TRK-07** (mapped to **PE-CORE-03** in telemetry) is causing catastrophic drop rates that directly explain all five KPI breaches for service **BIP-VIDEO-001**.
+        
+        ---
+        
+        ## 🔍 OBSERVE:
+        
+        **Topology (resolveNetworkPath)**
+        - Full path: `ACCESS-14 → PE-CORE-03 → BACKBONE-TRK-07 (TenGigE0/0/1) → CORE-01`
+        - MPLS-TE Tunnel: **TUN-BACKBONE-07** | Signaling: **RSVP-TE** | Reserved BW: **1,000 Mbps**
+        - EF Class Map: **DSCP 46 / Video Conferencing** — directly carrying the degraded BIP-VIDEO-001 traffic class
+        
+        **Live Telemetry @ 2026-05-06T09:00:00Z (getInterfaceTelemetry — PE-CORE-03 / TenGigE0/0/1)**
+        | Metric | Live Value | Baseline | Δ / Status |
+        |---|---|---|---|
+        | `tx_util_pct` | **97.3%** | 52% | 🔴 +45.3 pp — near-saturated |
+        | `drop_rate_pps` | **12,400 pps** | 0 pps | 🔴 Catastrophic active drops |
+        | `ef_queue_depth_ms` | **62 ms** | 4 ms | 🔴 +58 ms — 15× above baseline; directly causes latency=145ms & jitter=18ms |
+        | `mpls_te_load_pct` | **98%** on TUN-BACKBONE-07 | 35% | 🔴 Tunnel at virtual capacity |
+        | `ecmp_balance` | **IMBALANCED** | balanced | 🟠 Traffic not spread across equal-cost paths — root cause candidate for overload |
+        | `device_cpu_pct` | 22% | 18% | 🟢 Within normal range — control-plane not the issue |
+        
+        **KPI Breach ↔ Telemetry Correlation**
+        - `latencyMs=145` ← EF queue depth 62 ms buffering + MPLS-TE congestion traversal
+        - `jitterMs=18` ← Uneven EF queuing driven by ECMP imbalance causing burst/drain cycles
+        - `packetLossPct=0.42` ← 12,400 drop_rate_pps tail-drops on saturated EF queue
+        - `mos=2.1` ← Composite degradation (loss + jitter exceed G.114 / E-model tolerances for video)
+        - `throughputMbps=31` ← Far below reserved 1,000 Mbps; effective throughput throttled by tail-drops
+        
+        **Alarms (getAlarms — BACKBONE-TRK-07 / TenGigE0/0/1, last 30m)**
+        - `alarmCount: 0` active alarms in NMS queue — **however**, the NMS itself flags: *"Alarms predate the customer complaint by 8+ minutes and were not actioned by NOC"*
+        - ⚠️ This indicates a **NOC response gap**: alarms were either auto-cleared incorrectly, suppressed, or fell through a notification gap — the fault was already observable before `COMPL-2026-04871` was raised
+        
+        ---
+        
+        ## 📦 DISPATCH: Hand off to RCA Agent with this evidence package.
+        
+        ```
+        correlationId  : COMPL-2026-04871
+        affectedService: BIP-VIDEO-001
+        faultNode      : BACKBONE-TRK-07 → resolved telemetry node PE-CORE-03
+        faultInterface : TenGigE0/0/1
+        mplsTunnel     : TUN-BACKBONE-07 (RSVP-TE, reserved 1000 Mbps)
+        efClass        : DSCP 46 / video-conferencing
+        
+        primaryIndicators:
+          - tx_util_pct    : 97.3%  (baseline 52%)
+          - mpls_te_load   : 98%    (baseline 35%)  ← TUNNEL NEAR EXHAUSTION
+          - drop_rate_pps  : 12400  (baseline 0)    ← ACTIVE PACKET LOSS
+          - ef_queue_depth : 62 ms  (baseline 4 ms) ← BUFFERBLOAT / LATENCY SOURCE
+          - ecmp_balance   : IMBALANCED             ← PROBABLE ROOT CAUSE
+        
+        hypothesizedRootCause: ECMP hash imbalance concentrating video-class flows
+          onto TenGigE0/0/1, exhausting TUN-BACKBONE-07 reserved BW and inducing
+          EF tail-drops; peer ECMP links likely underutilized.
+        
+        nocGap: Alarms preceded customer complaint by 8+ min with no NOC action.
+          Recommend alarm handling audit alongside technical RCA.
+        
+        suggestedActions:
+          1. RCA Agent: Inspect ECMP hash buckets on PE-CORE-03 / BACKBONE-TRK-07
+          2. RCA Agent: Check peer ECMP member link utilization for load rebalancing
+          3. Immediate: Consider manual traffic-eng rebalance or RSVP-TE BW increase
+             on TUN-BACKBONE-07 as interim mitigation
+          4. Process: NOC alarm escalation SLA audit for COMPL-2026-04871
+        ```
+  08  WORKING     C_NETWORK_TRIAGING/phase_summary [supervisor]
+        Phase C network triaging complete. BACKBONE-TRK-07 (TenGigE0/0/1) identified as congested link. Tx utilisation 97.3%, EF queue depth 62ms, output drops 12,400 pps. MPLS TE tunnel TUN-BACKBONE-07 bandwidth reservation at 98% of reserved BW. 2 CRITICAL alarms correlated. Invoking RCA.
+  09  WORKING     F_EXISTING_EXECUTION/execution_lookup [supervisor]
+        Checked our system for an active investigation: Found an active investigation (execution_id=031cf155-8f17-41df-bbff-373b51ae5df9, status=running).
+  10  WORKING     F_EXISTING_EXECUTION/already_detected [supervisor]
+        This issue has already been detected and is being handled by our system. Investigation is in progress (execution_id=031cf155-8f17-41df-bbff-373b51ae5df9). Relaying the conversation log of that execution.
+  11  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-supervisor-agent] 🤔 Orchestrator Reasoning: No tasks have been completed yet and perform_rca is available. According to the workflow rules, RCA must be performed first to determine the root cause and appropriate remediation path. The perform_rca task requires the tmf_rca_analysis capability, which is provided by tmf-rca-agent. Therefore, we call tmf-rca-agent to execute perform_rca for incident BIP-VIDEO-001. Decision: call_agent → Delegating to tmf-rca-agent for task 'perform_rca'
+  12  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-rca-agent] {"tunnel": "TUN-BACKBONE-07", "telemetry": {"tx_util_pct": 97.3, "ef_queue_depth_ms": 62, "drop_rate_pps": 12400, "mpls_te_load_pct": 98, "utilisation_trend": "linear ramp 52%->97% over 40m"}, "incident_id": "COMPL-2026-04871", "affected_device_type": "ASR9001", "interface": "TenGigE0/0/1", "kpi_breaches": {"latency_ms": 145, "jitter_ms": 18, "loss_pct": 0.42, "mos": 2.1, "throughput_mbps": 31}, "alarms": [{"alarmId": "ALM-88412", "severity": "CRITICAL", "message": "Tx exceeded 90%"}], "node"...
+  13  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-rca-agent] Executing: orchestrator
+  14  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-rca-agent] Executing: detect_rca
+  15  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-rca-agent] Executing: orchestrator
+  16  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-rca-agent] Executing: finalize_rca
+  17  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-rca-agent] Executing: orchestrator
+  18  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-rca-agent] Executing: summarize
+  19  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-rca-agent] {"tunnel": "TUN-BACKBONE-07", "telemetry": {"tx_util_pct": 97.3, "ef_queue_depth_ms": 62, "drop_rate_pps": 12400, "mpls_te_load_pct": 98, "utilisation_trend": "linear ramp 52%->97% over 40m"}, "incident_id": "COMPL-2026-04871", "affected_device_type": "ASR9001", "interface": "TenGigE0/0/1", "kpi_breaches": {"latency_ms": 145, "jitter_ms": 18, "loss_pct": 0.42, "mos": 2.1, "throughput_mbps": 31}, "alarms": [{"alarmId": "ALM-88412", "severity": "CRITICAL", "message": "Tx exceeded 90%"}], "node"...
+  20  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-rca-agent] **## Root Cause Analysis Summary **Root Cause**: IP Backbone Congestion **Confidence**: 0.94 **Affected Component**: PE-CORE-03:TenGigE0/0/1 **Entity Type**: ASR9001 **Recommended Action**: Re-signal the affected RSVP-TE tunnel TUN-BACKBONE-07 from PE-CORE-03 to an alternate explicit path with available headroom (MPLS-TE-CONGEST-REROUTE), then re-validate latency, jitter, loss, and MOS KPIs. ### Hypothesis Elimination: - Sudden Microburst Or DDoS: ELIMINATED — Telemetry shows a gradual linear...
+  21  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-rca-agent] Execution completed for tmf-rca-agent
+  22  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-rca-agent] Execution completed for tmf-rca-agent
+  23  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-supervisor-agent] 🤔 Orchestrator Reasoning: perform_rca is completed, so we are in POST-RCA. The RCA verdict is IP_BACKBONE_CONGESTION, whose ontology workflow requires 'generate_plan' followed by 'execute_remediation'. Neither of these has been completed yet. From the available_tasks_check list, only 'generate_plan' is present and it directly matches the first required step in the ontology sequence and depends only on perform_rca, which is satisfied. Therefore, the next action is to call the tmf-planning-agen...
+  24  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] {"device_type": "ASR9001", "root_cause": "IP_BACKBONE_CONGESTION", "device_id": "PE-CORE-03", "rca_verdict": {"root_cause": "IP_BACKBONE_CONGESTION", "root_cause_code": "TMF-NET-IP-CONGESTION-001", "confidence": 0.94, "device_id": "PE-CORE-03", "device_type": "ASR9001", "interface_id": "TenGigE0/0/1", "affected_node": "PE-CORE-03", "description": "Traffic on backbone tunnel TUN-BACKBONE-07 via PE-CORE-03 TenGigE0/0/1 ramped from 52% to 97% over ~40 minutes, driving MPLS-TE load to 98% and fil...
+  25  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] Executing: orchestrator
+  26  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] Executing: fetch_mop
+  27  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] Executing: orchestrator
+  28  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] Executing: generate_plan
+  29  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] Executing: orchestrator
+  30  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] Executing: plan_generation
+  31  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] Plan approval required for tmf-planning-agent
+  32  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] {"device_type": "ASR9001", "root_cause": "IP_BACKBONE_CONGESTION", "device_id": "PE-CORE-03", "rca_verdict": {"root_cause": "IP_BACKBONE_CONGESTION", "root_cause_code": "TMF-NET-IP-CONGESTION-001", "confidence": 0.94, "device_id": "PE-CORE-03", "device_type": "ASR9001", "interface_id": "TenGigE0/0/1", "affected_node": "PE-CORE-03", "description": "Traffic on backbone tunnel TUN-BACKBONE-07 via PE-CORE-03 TenGigE0/0/1 ramped from 52% to 97% over ~40 minutes, driving MPLS-TE load to 98% and fil...
+  33  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] Executing: human_feedback
+  34  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] Executing: update_mop
+  35  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] Executing: orchestrator
+  36  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] Execution completed for tmf-planning-agent
+  37  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] Executing: finalize
+  38  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] Executing: orchestrator
+  39  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] User feedback: approved
+  40  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] 🤔 Orchestrator Decision: plan_generation 💭 Reasoning: Plan is already generated but has not been presented to the user for approval
+  41  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] role='user' parts=[TextPart(kind='text', text='')] timestamp='2026-06-10T10:13:12.925555'
+  42  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] ✅ MOP MOP-2 Updated in Database
+  43  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] role='user' parts=[TextPart(kind='text', text='')] timestamp='2026-06-10T10:13:13.023535'
+  44  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] 🤔 Orchestrator Decision: finalize 💭 Reasoning: All workflow steps including user approval are complete; no further tool actions required
+  45  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] role='user' parts=[TextPart(kind='text', text='')] timestamp='2026-06-10T10:13:13.072426'
+  46  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-planning-agent] ✓ MOP generation completed and approved for PE-CORE-03 Scenario: IP_BACKBONE_CONGESTION Plan ready for execution [View Approved MOP Plan](#view-plan)
+  47  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] {"node_name": "PE-CORE-03", "scenario": "IP_BACKBONE_CONGESTION", "incident_number": null}
+  48  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] 🤔 Orchestrator Decision: get_maintenance_windows 💭 Reasoning: Maintenance windows must be checked first per the mandatory ordered plan, and this stage has not yet been run.
+  49  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] ✅ Stage 1 — Maintenance windows on BACKBONE-TRK-11: NONE
+  50  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] 🤔 Orchestrator Decision: preflight_check 💭 Reasoning: Maintenance-window stage is already completed; the mandatory ordered plan dictates running the pre-flight safety gate next.
+  51  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] ✅ Stage 2 — Pre-flight gate PASS (5 checks)
+  52  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] 🤔 Orchestrator Decision: netconf_edit_config 💭 Reasoning: Maintenance-window and pre-flight stages are already completed and preFlightCheck passed; the next mandatory step is to push the NETCONF edit-config to re-signal the tunnel onto the alternate path.
+  53  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] ✅ Stage 3 — NETCONF edit-config <PASS>, committed (change TRK07-REROUTE-20260506-001); make-before-break switchover 2s, congested trunk Tx → 31%
+  54  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] 🤔 Orchestrator Decision: validate_service_kpis 💭 Reasoning: Stages 1–3 (maintenance windows, pre-flight, and NETCONF edit-config) are already completed successfully; per the mandatory ordered plan, the next required step is to validate post-change service KPIs.
+  55  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] ✅ Stage 4 — KPI gate: all SLA KPIs within threshold (no rollback)
+  56  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] 🤔 Orchestrator Decision: raise_capacity_ticket 💭 Reasoning: All required technical stages up to KPI validation are completed successfully; the next mandatory step in the ordered plan is to raise a capacity-planning ticket.
+  57  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] ✅ Stage 5 — Capacity-planning ticket raised: TRK-CAP-2026-0142
+  58  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] Execution completed for tmf-remediation-agent
+  59  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] 🤔 Orchestrator Decision: summarize 💭 Reasoning: All five mandatory stages (maintenance windows, pre-flight, config push, KPI validation, capacity ticket) are already completed; the next required step per the ordered plan is to generate the summary.
+  60  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] **=== TMF REMEDIATION REPORT (MPLS-TE-CONGEST-REROUTE) === Node: PE-CORE-03 Scenario: IP_BACKBONE_CONGESTION STAGE_1_MAINTENANCE: NONE (scope: PE-CORE-03 / BACKBONE-TRK-11) STAGE_2_PREFLIGHT: PASS - Interface state (gNMI): PASS — TenGigE0/1/0 oper-status=UP, Tx=56%, BFD to P-CORE-06=UP - NETCONF reachability: PASS — SSH 10.0.1.3:830 - hello exchanged in 140ms - Maintenance window check: PASS — no scheduled maintenance on TRK-11 in next 4 hours - Device config lock: PASS — NETCONF <lock> on ca...
+  61  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] **=== TMF REMEDIATION REPORT (MPLS-TE-CONGEST-REROUTE) === Node: PE-CORE-03 Scenario: IP_BACKBONE_CONGESTION STAGE_1_MAINTENANCE: NONE (scope: PE-CORE-03 / BACKBONE-TRK-11) STAGE_2_PREFLIGHT: PASS - Interface state (gNMI): PASS — TenGigE0/1/0 oper-status=UP, Tx=56%, BFD to P-CORE-06=UP - NETCONF reachability: PASS — SSH 10.0.1.3:830 - hello exchanged in 140ms - Maintenance window check: PASS — no scheduled maintenance on TRK-11 in next 4 hours - Device config lock: PASS — NETCONF <lock> on ca...
+  62  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-remediation-agent] Execution completed for tmf-remediation-agent
+  63  WORKING     F_EXISTING_EXECUTION/conversation_message [tmf-supervisor-agent]
+        [tmf-supervisor-agent] Execution completed for tmf-supervisor-agent
+  64  COMPLETED   F_EXISTING_EXECUTION
+        ## Operator Incident Summary
+        
+        **Execution ID:** 031cf155-8f17-41df-bbff-373b51ae5df9
+        **Incident Ref:** COMPL-2026-04871
+        **Final Status:** ✅ COMPLETED — RESOLVED
+        
+        ---
+        
+        ### Incident
+        - **Service / Node:** PE-CORE-03 (ASR9001)
+        - **Interface:** TenGigE0/0/1
+        - **Tunnel:** TUN-BACKBONE-07
+        - **Alarm:** ALM-88412 (CRITICAL) — "Tx exceeded 90%"
+        - **Symptom:** EF queue congestion; sustained packet drops (12,400 pps); all video service KPIs breached
+        
+        ---
+        
+        ### Root Cause
+        - **Verdict:** IP Backbone Congestion (`TMF-NET-IP-CONGESTION-001`)
+        - **Confidence:** 0.94
+        - **Detail:** Traffic on TUN-BACKBONE-07 via TenGigE0/0/1 ramped linearly from 52% → 97% Tx utilisation over ~40 minutes, driving MPLS-TE tunnel load to 98% and filling the EF queue to 62 ms depth. The gradual ramp pattern eliminated microburst/DDoS as a cause.
+        
+        ---
+        
+        ### Action Taken
+        - **Playbook:** MPLS-TE-CONGEST-REROUTE
+        - **MOP Reference:** MOP-2 (operator-approved)
+        - **Change ID:** TRK07-REROUTE-20260506-001
+        - **Method:** RSVP-TE tunnel TUN-BACKBONE-07 re-signalled via NETCONF onto alternate explicit path (EXPLICIT-PATH-TRK11 via TenGigE0/1/0 → P-CORE-06); make-before-break switchover completed in **2 seconds** at 2026-05-06T09:17:12Z
+        - **Pre-flight:** All 5 checks passed (interface UP, NETCONF reachable, no maintenance window, config lock acquired, tunnel state verified)
+        - **Follow-up:** Capacity planning ticket **TRK-CAP-2026-0142** raised for BACKBONE-TRK-07 committed capacity vs. 95th-percentile traffic review
+        
+        ---
+        
+        ### KPI Recovery
+        
+        | Metric | Before | After | SLA Threshold | Status |
+        |---|---|---|---|---|
+        | Latency | 145 ms | 12 ms | 80 ms | ✅ WITHIN SLA |
+        | Jitter | 18 ms | 1.8 ms | 5 ms | ✅ WITHIN SLA |
+        | Packet Loss | 0.42% | 0.004% | 0.05% | ✅ WITHIN SLA |
+        | MOS | 2.1 | 4.2 | 3.5 | ✅ WITHIN SLA |
+        | Throughput | 31 Mbps | 47 Mbps | 40 Mbps | ✅ WITHIN SLA |
+        | Session Success Rate | 91.2% | 99.96% | 99.5% | ✅ WITHIN SLA |
+        | Availability | 99.84% | 99.99% | 99.95% | ✅ WITHIN SLA |
+        
+        - **Congested trunk Tx post-reroute:** 97.3% → 31%
+        - **EF queue depth post-reroute:** 62 ms → 3 ms
+        
+        ---
+        
+        ### Outcome
+        - **Status: RESOLVED** — All SLA KPIs restored within threshold; no rollback required.
+        - Capacity review pending under ticket **TRK-CAP-2026-0142** to address underlying trunk headroom deficit on BACKBONE-TRK-07.
+
+Stream closed after 64 frame(s).

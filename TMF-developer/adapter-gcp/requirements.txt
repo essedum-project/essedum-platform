@@ -1,0 +1,8 @@
+# Runtime dependencies — kept in sync with pyproject.toml [project] dependencies.
+# Loose constraints (matches pyproject); pin with `pip-compile` if you need a lockfile.
+fastapi>=0.110
+uvicorn[standard]>=0.27
+httpx>=0.27
+pydantic>=2.6
+pydantic-settings>=2.2
+cryptography>=42.0

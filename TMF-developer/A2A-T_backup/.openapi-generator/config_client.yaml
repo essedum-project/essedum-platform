@@ -1,0 +1,8 @@
+# OpenAPI Generator config for Python client (Pydantic)
+generatorName: python
+outputDir: ../src/python/generated/client
+additionalProperties:
+  packageName: a2a_telecom_client
+  projectName: a2a-telecom-client
+  library: urllib3
+  generateSourceCodeOnly: true

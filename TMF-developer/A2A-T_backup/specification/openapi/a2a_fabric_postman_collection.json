@@ -1,0 +1,578 @@
+{
+  "info": {
+    "name": "ai-agents",
+    "description": null,
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "registry get",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "disabled": false,
+            "type": "default"
+          }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "password",
+              "value": "Widecoup1",
+              "type": "string"
+            },
+            {
+              "key": "username",
+              "value": "api_user",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "https://stage-api.mef.dev/api/v2/fabric/agents",
+          "protocol": "https",
+          "host": [
+            "stage-api",
+            "mef",
+            "dev"
+          ],
+          "path": [
+            "api",
+            "v2",
+            "fabric",
+            "agents"
+          ],
+          "query": [],
+          "variable": []
+        }
+      }
+    },
+    {
+      "name": "registry get id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "disabled": false,
+            "type": "default"
+          }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "password",
+              "value": "Widecoup1",
+              "type": "string"
+            },
+            {
+              "key": "username",
+              "value": "api_user",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "https://stage-api.mef.dev/api/v2/fabric/agents/05206871-7f8b-4db0-84ef-37cac03353e1",
+          "protocol": "https",
+          "host": [
+            "stage-api",
+            "mef",
+            "dev"
+          ],
+          "path": [
+            "api",
+            "v2",
+            "fabric",
+            "agents",
+            "05206871-7f8b-4db0-84ef-37cac03353e1"
+          ],
+          "query": [],
+          "variable": []
+        }
+      }
+    },
+    {
+      "name": "registry external",
+      "request": {
+        "method": "post",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "disabled": false,
+            "type": "default"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "description": "",
+        "url": {
+          "raw": "https://stage-api.mef.dev/api/v2/fabric/agents/registry/external",
+          "protocol": "https",
+          "host": [
+            "stage-api",
+            "mef",
+            "dev"
+          ],
+          "path": [
+            "api",
+            "v2",
+            "fabric",
+            "agents",
+            "registry",
+            "external"
+          ],
+          "query": [],
+          "variable": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"wellKnownUri\": \"http://localhost:10101/.well-known/agent-card.json\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "registry get delete",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "disabled": false,
+            "type": "default"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "description": "",
+        "url": {
+          "raw": "https://stage-api.mef.dev/api/v2/fabric/agents/85dc5a77-227f-4695-bd71-f4404e5e7421",
+          "protocol": "https",
+          "host": [
+            "stage-api",
+            "mef",
+            "dev"
+          ],
+          "path": [
+            "api",
+            "v2",
+            "fabric",
+            "agents",
+            "85dc5a77-227f-4695-bd71-f4404e5e7421"
+          ],
+          "query": [],
+          "variable": []
+        }
+      }
+    },
+    {
+      "name": "agentA message:send",
+      "request": {
+        "method": "post",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "disabled": false,
+            "type": "default"
+          }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "password",
+              "value": "Widecoup1",
+              "type": "string"
+            },
+            {
+              "key": "username",
+              "value": "api_user",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "https://stage-api.mef.dev/api/v2/agent/agent-a/message:send",
+          "protocol": "https",
+          "host": [
+            "stage-api",
+            "mef",
+            "dev"
+          ],
+          "path": [
+            "api",
+            "v2",
+            "agent",
+            "agent-a",
+            "message:send"
+          ],
+          "query": [],
+          "variable": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n   \"message\": {\n     \"role\": \"ROLE_USER\",\n     \"messageId\": \"msg-001\",\n     \"taskId\": \"task-001\",\n     \"contextId\": \"ctx-001\",\n     \"parts\": [\n       {\n         \"metadata\": {\n           \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\": {\n             \"taskDescription\": \"Run a network diagnosis for incident INC-001 and summarize the result.\",\n             \"targetType\": \"Incident\",\n             \"interactionMode\": \"INTERACTION_MODE_NATURAL_LANGUAGE\",\n             \"constraints\": null,\n             \"expectedOutput\": null,\n             \"targetObject\": null,\n             \"structuredPrompt\": {\n               \"templateId\": \"network-diagnosis-v1\",\n               \"interactionMode\": \"INTERACTION_MODE_NATURAL_LANGUAGE\",\n               \"instructions\": [\n                 {\n                   \"name\": \"Goal\",\n                   \"required\": true,\n                   \"content\": \"Diagnose the incident and summarize the likely network issue.\",\n                   \"variables\": [\n                     {\n                       \"name\": \"tenantId\",\n                       \"description\": null,\n                       \"value\": \"tenant-001\"\n                     },\n                     {\n                       \"name\": \"siteId\",\n                       \"description\": null,\n                       \"value\": \"site-001\"\n                     },\n                     {\n                       \"name\": \"incidentId\",\n                       \"description\": null,\n                       \"value\": \"INC-001\"\n                     }\n                   ]\n                 }\n               ]\n             }\n           }\n         }\n       }\n     ],\n     \"metadata\": {\n       \"agentFrom\": \"agent-a\",\n       \"agentTo\": \"agent-b\",\n       \"promptRef\": \"urn:agentmanagement:prompts:network-diagnosis:v1\",\n       \"expiresInSeconds\": \"300\",\n       \"urn:agentmanagement:extensions:secure-passport:v1\": {\n         \"clientId\": \"agent-a\",\n         \"sessionId\": \"network-diagnosis-session-001\",\n         \"state\": {\n           \"tenantId\": \"tenant-001\",\n           \"siteId\": \"site-001\",\n           \"incidentId\": \"INC-001\",\n           \"accessScope\": [\n             \"diagnostics:read\"\n           ]\n         },\n         \"signature\": \"bootstrap-demo-passport\"\n       }\n     }\n   }\n }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "agentB tasks",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "password",
+              "value": "Widecoup1",
+              "type": "string"
+            },
+            {
+              "key": "username",
+              "value": "api_user",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "https://stage-api.mef.dev/api/v2/agent/agent-b/tasks",
+          "protocol": "https",
+          "host": [
+            "stage-api",
+            "mef",
+            "dev"
+          ],
+          "path": [
+            "api",
+            "v2",
+            "agent",
+            "agent-b",
+            "tasks"
+          ],
+          "query": [],
+          "variable": []
+        }
+      }
+    },
+    {
+      "name": "agentB .well-known agent-card.json",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "password",
+              "value": "Widecoup1",
+              "type": "string"
+            },
+            {
+              "key": "username",
+              "value": "api_user",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "https://stage-api.mef.dev/api/v2/fabric/a2a/agent-b/.well-known/agent-card.json",
+          "protocol": "https",
+          "host": [
+            "stage-api",
+            "mef",
+            "dev"
+          ],
+          "path": [
+            "api",
+            "v2",
+            "fabric",
+            "a2a",
+            "agent-b",
+            ".well-known",
+            "agent-card.json"
+          ],
+          "query": [],
+          "variable": []
+        }
+      }
+    },
+    {
+      "name": "identity/sign",
+      "request": {
+        "method": "post",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "disabled": false,
+            "type": "default"
+          }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "password",
+              "value": "Widecoup1",
+              "type": "string"
+            },
+            {
+              "key": "username",
+              "value": "api_user",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "https://stage-api.mef.dev/api/v2/auth/identity/sign",
+          "protocol": "https",
+          "host": [
+            "stage-api",
+            "mef",
+            "dev"
+          ],
+          "path": [
+            "api",
+            "v2",
+            "auth",
+            "identity",
+            "sign"
+          ],
+          "query": [],
+          "variable": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n   \"agentFrom\":\"agent-a\",\n   \"agentTo\":\"agent-b\",\n   \"expiresInSeconds\":900,\n   \"body\":{\n      \"taskT\":{\n         \"taskDescription\":\"Run a network diagnosis for incident INC-001 and summarize the result.\",\n         \"targetType\":\"Incident\",\n         \"interactionMode\":\"INTERACTION_MODE_NATURAL_LANGUAGE\",\n         \"constraints\":null,\n         \"expectedOutput\":null,\n         \"targetObject\":null,\n         \"structuredPrompt\":{\n            \"templateId\":\"network-diagnosis-v1\",\n            \"interactionMode\":\"INTERACTION_MODE_NATURAL_LANGUAGE\",\n            \"instructions\":[\n               {\n                  \"name\":\"Goal\",\n                  \"required\":true,\n                  \"content\":\"Diagnose the incident and summarize the likely network issue.\",\n                  \"variables\":[\n                     {\n                        \"name\":\"tenantId\",\n                        \"description\":null,\n                        \"value\":\"tenant-001\"\n                     },\n                     {\n                        \"name\":\"siteId\",\n                        \"description\":null,\n                        \"value\":\"site-001\"\n                     },\n                     {\n                        \"name\":\"incidentId\",\n                        \"description\":null,\n                        \"value\":\"INC-001\"\n                     }\n                  ]\n               }\n            ]\n         }\n      },\n\n      \"messageId\":\"msg-001\",\n      \"contextId\":\"ctx-001\",\n      \"taskId\":\"task-001\",\n      \"promptRef\":\"urn:agentmanagement:prompts:network-diagnosis:v1\",\n      \"securePassport\":{\n         \"clientId\":\"agent-a\",\n         \"sessionId\":\"network-diagnosis-session-001\",\n         \"state\":{\n            \"tenantId\":\"tenant-001\",\n            \"siteId\":\"site-001\",\n            \"incidentId\":\"INC-001\",\n            \"accessScope\":[\n               \"diagnostics:read\"\n            ]\n         }\n      }\n   }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "registry agentA",
+      "request": {
+        "method": "post",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "disabled": false,
+            "type": "default"
+          }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "password",
+              "value": "Widecoup1",
+              "type": "string"
+            },
+            {
+              "key": "username",
+              "value": "api_user",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "https://stage-api.mef.dev/api/v2/fabric/agents",
+          "protocol": "https",
+          "host": [
+            "stage-api",
+            "mef",
+            "dev"
+          ],
+          "path": [
+            "api",
+            "v2",
+            "fabric",
+            "agents"
+          ],
+          "query": [],
+          "variable": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Agent A\",\n  \"description\": \"Trigger agent that starts the trusted-flow scenario.\",\n  \"provider\": {\n    \"organization\": \"MEF.DEV\",\n    \"url\": \"https://mef.dev\"\n  },\n  \"version\": \"0.1.0\",\n  \"functionalScenario\":\n\"FUNCTIONAL_SCENARIO_UNSPECIFIED\",\n  \"kind\": \"AGENT_KIND_SIMPLE_REFLEX\",\n  \"state\": \"AGENT_OPERATIONAL_STATE_ACTIVE\",\n  \"hostingType\": \"InternalHosted\",\n  \"agentKey\": \"agent-a\",\n  \"deployment\": {\n    \"url\": \"plugin://agent/agent-a\"\n  },\n  \"skills\": [\n    {\n      \"id\": \"trusted-flow-trigger\",\n      \"name\": \"Trusted Flow Trigger\",\n      \"description\": \"Starts the trusted-flow scenario for Agent B.\",\n      \"tags\": [\n        \"a2a\",\n        \"trusted-flow\",\n        \"trigger\"\n      ],\n      \"examples\": [\n        \"Start a trusted-flow network diagnosis\"\n      ],\n      \"inputModes\": [\n        \"application/json\"\n      ],\n      \"outputModes\": [\n        \"application/json\"\n      ]\n    }\n  ]\n}\n\n ",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "registry agentB",
+      "request": {
+        "method": "post",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "disabled": false,
+            "type": "default"
+          }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "password",
+              "value": "Widecoup1",
+              "type": "string"
+            },
+            {
+              "key": "username",
+              "value": "api_user",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "https://stage-api.mef.dev/api/v2/fabric/agents",
+          "protocol": "https",
+          "host": [
+            "stage-api",
+            "mef",
+            "dev"
+          ],
+          "path": [
+            "api",
+            "v2",
+            "fabric",
+            "agents"
+          ],
+          "query": [],
+          "variable": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n   \"name\":\"Agent B\",\n   \"description\":\"External executor agent that accepts trusted A2A requests.\",\n   \"provider\":{\n      \"organization\":\"AgentManagement Demo\",\n      \"url\":\"https://mef.dev\"\n   },\n   \"version\":\"0.1.0\",\n   \"functionalScenario\":\"FUNCTIONAL_SCENARIO_SERVICE_ASSURANCE\",\n   \"kind\":\"AGENT_KIND_MODEL_BASED\",\n   \"state\":\"AGENT_OPERATIONAL_STATE_ACTIVE\",\n   \"hostingType\":\"InternalHosted\",\n   \"agentKey\":\"agent-b\",\n   \"deployment\":{\n      \"layer\":\"NETWORK_LAYER_NETWORK\",\n      \"domain\":\"NETWORK_DOMAIN_CORE\",\n      \"region\":\"Kyiv\",\n      \"scope\":\"site\",\n      \"url\":\"plugin://agent/agent-b\"\n   },\n   \"aiModel\":{\n      \"llms\":[\n         {\n            \"modelName\":\"agent-b-executor\",\n            \"accessMode\":\"LLM_ACCESS_MODE_INTERNAL_SERVICE\",\n            \"url\":\"https://stage-api.mef.dev/api/v2/agent/agent-b\"\n         }\n      ]\n   },\n   \"securitySchemes\":{\n      \"TrustedFlowSecurity\":{\n         \"type\":\"apiKey\",\n         \"in\":\"header\",\n         \"name\":\"X-A2AT-JWS\"\n      }\n   },\n   \"securityRequirements\":[\n      \"TrustedFlowSecurity\"\n   ],\n   \"extensions\":[\n      {\n         \"uri\":\"urn:agentmanagement:extensions:trusted-flow:v1\",\n         \"description\":\"Trusted flow detached JWS receiver support.\",\n         \"required\":true,\n         \"params\":{\n            \"tokenFormat\":\"detached-jws\",\n            \"signatureHeader\":\"X-A2AT-JWS\",\n            \"alg\":\"RS256\",\n            \"issuerMode\":\"identity-sign\"\n         }\n      },\n      {\n         \"uri\":\"urn:agentmanagement:extensions:secure-passport:v1\",\n         \"description\":\"Secure Passport CallerContext support.\",\n         \"required\":false,\n         \"params\":{\n            \"supportedStateKeys\":[\n               \"tenantId\",\n               \"siteId\",\n               \"incidentId\",\n               \"accessScope\"\n            ]\n         }\n      }\n   ],\n   \"skills\":[\n      {\n         \"id\":\"trusted-flow-executor\",\n         \"name\":\"Trusted Flow Executor\",\n         \"description\":\"Receives signed A2A requests and records trusted-flow metadata.\",\n         \"tags\":[\n            \"a2a\",\n            \"trusted-flow\",\n            \"executor\"\n         ],\n         \"examples\":[\n            \"Execute a trusted A2A request\"\n         ],\n         \"inputModes\":[\n            \"application/json\"\n         ],\n         \"outputModes\":[\n            \"text/plain\"\n         ]\n      }\n   ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "agent-b message:send",
+      "request": {
+        "method": "post",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "disabled": false,
+            "type": "default"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "disabled": false,
+            "type": "default"
+          },
+          {
+            "key": "A2A-Version",
+            "value": "1.0",
+            "disabled": false,
+            "type": "default"
+          },
+          {
+            "key": "A2A-Extensions",
+            "value": "urn:agentmanagement:extensions:trusted-flow:v1,https://github.com/a2a-t/extensions-telecom/task-t/nl/v1",
+            "disabled": false,
+            "type": "default"
+          },
+          {
+            "key": "X-A2AT-JWS",
+            "value": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJ0cnVzdGVkLWZsb3ctc2lnbmluZy1rZXktMSIsImlzcyI6Imh0dHBzOi8vc3RhZ2UtYXBpLm1lZi5kZXYvYXBpL3YyL2F1dGgvaWRlbnRpdHkiLCJzdWIiOiJhZ2VudC1hIiwiYXVkIjoiYWdlbnQtYiIsInNwIjoidXJuOmFnZW50bWFuYWdlbWVudDpwcm9tcHRzOm5ldHdvcmstZGlhZ25vc2lzOnYxIiwiY3R4IjoiY3R4LTAwMSIsImV4cCI6MTc3NzI5NzIzOSwianRpIjpudWxsfQ..PmbRbJeiH0kYxC7biyaCzCrSXdNfRdHriEIhTY3v121FdvC9-Bz0GB9FC8CkHG45SizHngaxYZaBolphfdQ2OZHWrfw0gdgBOoUShT7OkeUHmxPEgx5uv23yqRyf9rJ32DV81CUJoGIrGUWyWxU8R8dFaP9IOlBEfiIcEWzi5yNq-x8tv4tfw_VE8IscGD3gUCwkTcaESu-arOvN3-L-9rAmkb5Vz2dv0C8nJWjjV554yjxtg8QoyQLQOmdtxgKQIxj3GqQOR1UuSrghXED42LvT_PAzIg3Jv8A7EbM3t43hYLfnlzsEBPz6BYJalbioFlgBZIXeNw_wW2R0tUPQZw",
+            "disabled": false,
+            "type": "default"
+          }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "password",
+              "value": "Widecoup1",
+              "type": "string"
+            },
+            {
+              "key": "username",
+              "value": "api_user",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "https://stage-api.mef.dev/api/v2/agent/agent-b/message:send",
+          "protocol": "https",
+          "host": [
+            "stage-api",
+            "mef",
+            "dev"
+          ],
+          "path": [
+            "api",
+            "v2",
+            "agent",
+            "agent-b",
+            "message:send"
+          ],
+          "query": [],
+          "variable": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n   \"message\":{\n      \"role\":\"ROLE_USER\",\n      \"parts\":[\n         {\n            \"metadata\":{\n               \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\":{\n                  \"taskDescription\":\"Run a network diagnosis for incident INC-001 and summarize the result.\",\n                  \"targetType\":\"Incident\",\n                  \"interactionMode\":\"INTERACTION_MODE_NATURAL_LANGUAGE\",\n                  \"constraints\":null,\n                  \"expectedOutput\":null,\n                  \"targetObject\":null,\n                  \"structuredPrompt\":{\n                     \"templateId\":\"network-diagnosis-v1\",\n                     \"interactionMode\":\"INTERACTION_MODE_NATURAL_LANGUAGE\",\n                     \"instructions\":[\n                        {\n                           \"name\":\"Goal\",\n                           \"required\":true,\n                           \"content\":\"Diagnose the incident and summarize the likely network issue.\",\n                           \"variables\":[\n                              {\n                                 \"name\":\"tenantId\",\n                                 \"description\":null,\n                                 \"value\":\"tenant-001\"\n                              },\n                              {\n                                 \"name\":\"siteId\",\n                                 \"description\":null,\n                                 \"value\":\"site-001\"\n                              },\n                              {\n                                 \"name\":\"incidentId\",\n                                 \"description\":null,\n                                 \"value\":\"INC-001\"\n                              }\n                           ]\n                        }\n                     ]\n                  }\n               }\n            },\n            \"filename\":null,\n            \"mediaType\":\"text/plain\"\n         }\n      ],\n      \"messageId\":\"msg-001\",\n      \"contextId\":\"ctx-001\",\n      \"taskId\":\"task-001\",\n      \"extensions\":[\n         \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\"\n      ],\n      \"metadata\":{\n         \"promptRef\":\"urn:agentmanagement:prompts:network-diagnosis:v1\",\n         \"urn:agentmanagement:extensions:secure-passport:v1\":{\n            \"clientId\":\"agent-a\",\n            \"sessionId\":\"network-diagnosis-session-001\",\n            \"state\":{\n               \"tenantId\":\"tenant-001\",\n               \"siteId\":\"site-001\",\n               \"incidentId\":\"INC-001\",\n               \"accessScope\":[\n                  \"diagnostics:read\"\n               ]\n            }\n         }\n      }\n   }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "variable": []
+}

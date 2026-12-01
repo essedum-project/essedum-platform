@@ -1,0 +1,124 @@
+{
+  "info": {
+    "name": "A2A-T Proxy Flow (Server / Adapter / Agent)",
+    "_postman_id": "a2a-t-proxy-flow-demo",
+    "description": "Three-party proxy-streaming demo at d:\\TMF\\proxy_flow with **mTLS on the Server<->Adapter leg, using the Catalyst-issued Infosys cert** from A2A-T/certs/infosys/.\n\nFlow:\n  1. POST http://localhost:9001/register   (plain HTTP)\n     Agent registers itself via Adapter's south leg (plain HTTP). The Adapter JWS-signs the card and forwards over mTLS to the Server. Response holds `kid`; a test script auto-saves it as the collection variable `kid`.\n  2. POST https://localhost:8000/a2a/{{kid}}/message:send   (HTTPS + mTLS)\n     Server forwards through Adapter (https://localhost:8501, mTLS) to Agent (http://localhost:9001). Agent responds with an SSE stream: ack, two WORKING, COMPLETED.\n\n=== ONE-TIME POSTMAN SETUP FOR mTLS ===\nThe Server requires Postman to present a client cert. Use the Infosys Catalyst bundle:\n\n  Option A — import the PKCS#12 bundle:\n    1. Postman -> Settings -> Certificates -> Add Certificate\n    2. Host:       localhost:8000\n    3. PFX file:   d:\\TMF\\A2A-T\\certs\\infosys\\intermediate\\certs\\infosys.p12\n    4. Passphrase: (blank)\n\n  Option B — import separate PEMs:\n    1. Postman -> Settings -> Certificates -> Add Certificate\n    2. Host:    localhost:8000\n    3. CRT file: d:\\TMF\\A2A-T\\certs\\infosys\\intermediate\\certs\\infosys.cert.pem\n       KEY file: d:\\TMF\\A2A-T\\certs\\infosys\\intermediate\\private\\infosys.key.pem\n\nThen on each delegate request: Settings tab -> SSL certificate verification: OFF.\nReason: the Catalyst CA isn't in Postman's default trust store and the cert has no SAN matching `localhost`.\n\n=== TASK-DELEGATION VARIANTS ===\n  2a. text only\n  2b. data only (structured JSON evidence)\n  2c. mixed (text + JSON)\n\nAll three carry the same Task-T extension metadata; only the Part content type differs.\n\nStart the three components in three terminals:\n  python server.py\n  python adapter.py\n  python agent.py\n\nNo cert generation needed — all cert material comes from A2A-T/certs/infosys/.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Register Agent (Agent -> Adapter -> Server)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const resp = pm.response.json();",
+              "if (resp && resp.kid) {",
+              "    pm.collectionVariables.set('kid', resp.kid);",
+              "    console.log('Saved kid:', resp.kid);",
+              "    pm.test('kid returned', function () { pm.expect(resp.kid).to.match(/.+--.+-[a-z0-9]{8}/); });",
+              "} else {",
+              "    pm.test('kid missing', function () { pm.expect.fail('No kid in response: ' + JSON.stringify(resp)); });",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": { "mode": "raw", "raw": "", "options": { "raw": { "language": "json" } } },
+        "url": {
+          "raw": "http://localhost:9001/register",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "9001",
+          "path": ["register"]
+        },
+        "description": "Tells the Agent to register itself with the Adapter (which forwards to the Server). The Adapter swaps the URL on the Agent Card to its own before forwarding, so the Server only sees the proxy. The Adapter keeps a private kid -> agent_url table for routing. The kid is auto-saved into the collection variable."
+      }
+    },
+    {
+      "name": "2a. Delegate Task — text part",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "A2A-Extensions", "value": "https://github.com/a2a-t/extensions-telecom/task-t/nl/v1" },
+          { "key": "Accept", "value": "text/event-stream" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": \"rpc-text-1\",\n  \"method\": \"message/send\",\n  \"params\": {\n    \"message\": {\n      \"messageId\": \"msg-text-1\",\n      \"role\": \"ROLE_USER\",\n      \"parts\": [\n        {\n          \"text\": \"Diagnose fault on cell site DUB-RAN-042\",\n          \"media_type\": \"text/plain\",\n          \"metadata\": {\n            \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\": {\n              \"taskDescription\": \"Diagnose fault on cell site DUB-RAN-042\",\n              \"targetType\": \"TELECOM_TASK_TYPE_FAULT_MANAGEMENT\",\n              \"constraints\": { \"priority\": \"TASK_PRIORITY_HIGH\" }\n            }\n          }\n        }\n      ],\n      \"extensions\": [\"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\"]\n    }\n  }\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "https://localhost:8000/a2a/{{kid}}/message:send",
+          "protocol": "https",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["a2a", "{{kid}}", "message:send"]
+        },
+        "description": "Plain-text Part. Agent log will show:\n  part[0] type=text   media=text/plain  value='Diagnose fault on cell site DUB-RAN-042'\n\nCOMPLETED event evidence summary: '1 text, 0 data, 0 raw, 0 url'."
+      }
+    },
+    {
+      "name": "2b. Delegate Task — JSON data part",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "A2A-Extensions", "value": "https://github.com/a2a-t/extensions-telecom/task-t/nl/v1" },
+          { "key": "Accept", "value": "text/event-stream" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": \"rpc-data-1\",\n  \"method\": \"message/send\",\n  \"params\": {\n    \"message\": {\n      \"messageId\": \"msg-data-1\",\n      \"role\": \"ROLE_USER\",\n      \"parts\": [\n        {\n          \"data\": {\n            \"incidentId\": \"INC-2026-001234\",\n            \"site\": \"DUB-RAN-042\",\n            \"kpis\": {\n              \"latency_ms\": 145,\n              \"jitter_ms\": 18,\n              \"loss_pct\": 0.42,\n              \"mos\": 2.1\n            },\n            \"alarms\": [\"ALM-88412\", \"ALM-88428\"]\n          },\n          \"media_type\": \"application/json\",\n          \"metadata\": {\n            \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\": {\n              \"taskDescription\": \"Diagnose SLA breach on DUB-RAN-042 (structured evidence)\",\n              \"targetType\": \"TELECOM_TASK_TYPE_FAULT_MANAGEMENT\",\n              \"constraints\": { \"priority\": \"TASK_PRIORITY_HIGH\" }\n            }\n          }\n        }\n      ],\n      \"extensions\": [\"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\"]\n    }\n  }\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "https://localhost:8000/a2a/{{kid}}/message:send",
+          "protocol": "https",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["a2a", "{{kid}}", "message:send"]
+        },
+        "description": "Pure JSON Part. Agent log will show:\n  part[0] type=data   media=application/json  value={\"incidentId\":\"INC-...\",\"site\":\"DUB-RAN-042\",\"kpis\":{...}}\n\nCOMPLETED event evidence.data_parts[0] will contain the full echoed JSON object — proof that structured data flows end-to-end through Adapter."
+      }
+    },
+    {
+      "name": "2c. Delegate Task — mixed (text + JSON)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "A2A-Extensions", "value": "https://github.com/a2a-t/extensions-telecom/task-t/nl/v1" },
+          { "key": "Accept", "value": "text/event-stream" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": \"rpc-mixed-1\",\n  \"method\": \"message/send\",\n  \"params\": {\n    \"message\": {\n      \"messageId\": \"msg-mixed-1\",\n      \"role\": \"ROLE_USER\",\n      \"parts\": [\n        {\n          \"text\": \"Customer complaint ENT-001: video buffering on BIP-VIDEO-001. KPI snapshot follows.\",\n          \"media_type\": \"text/plain\",\n          \"metadata\": {\n            \"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\": {\n              \"taskDescription\": \"Investigate ENT-001 service degradation\",\n              \"targetType\": \"TELECOM_TASK_TYPE_FAULT_MANAGEMENT\",\n              \"constraints\": { \"priority\": \"TASK_PRIORITY_HIGH\" }\n            }\n          }\n        },\n        {\n          \"data\": {\n            \"customer\": \"Contoso Manufacturing\",\n            \"serviceId\": \"BIP-VIDEO-001\",\n            \"slaProfile\": \"SLA-BIP-VIDEO-PLAT\",\n            \"kpis\": {\n              \"latency_ms\": { \"actual\": 145, \"sla\": 80, \"breach\": true },\n              \"jitter_ms\":  { \"actual\": 18,  \"sla\": 5,  \"breach\": true },\n              \"loss_pct\":   { \"actual\": 0.42, \"sla\": 0.05, \"breach\": true },\n              \"mos\":        { \"actual\": 2.1, \"sla\": 3.5, \"breach\": true }\n            },\n            \"backboneHint\": \"BACKBONE-TRK-07-segment\"\n          },\n          \"media_type\": \"application/json\"\n        }\n      ],\n      \"extensions\": [\"https://github.com/a2a-t/extensions-telecom/task-t/nl/v1\"]\n    }\n  }\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "https://localhost:8000/a2a/{{kid}}/message:send",
+          "protocol": "https",
+          "host": ["localhost"],
+          "port": "8000",
+          "path": ["a2a", "{{kid}}", "message:send"]
+        },
+        "description": "Mixed payload — modelled on the HVS2 scenario in the deck (Infovista -> Infosys A2A-T request at step 7 of the HVS2 slide).\n\nPart 0 = human brief (text, carries the Task-T metadata).\nPart 1 = machine evidence (structured JSON KPIs).\n\nAgent log will show:\n  part[0] type=text   media=text/plain          value='Customer complaint ENT-001: ...'\n  part[1] type=data   media=application/json    value={\"customer\":\"Contoso Manufacturing\",...}\n\nCOMPLETED event evidence summary: '2 part(s): 1 text, 1 data, 0 raw, 0 url'."
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "kid",
+      "value": "",
+      "type": "string",
+      "description": "Auto-populated by the test script on request 1 after a successful registration."
+    }
+  ]
+}
