@@ -13,15 +13,22 @@ Two flavours:
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 from typing import Any
 
-# Make the local A2A-T python package importable for this demo.
+# Make the A2A-T python package importable.
+# Order: A2AT_PYTHON_PATH env (used in the Docker image: /app/vendor), then the
+# in-repo source tree TMF-agents/A2A-T/src/python.
 _TMF_ROOT = Path(__file__).resolve().parents[2]
-_A2AT_PY = _TMF_ROOT / "A2A-T" / "src" / "python"
-if _A2AT_PY.exists() and str(_A2AT_PY) not in sys.path:
-    sys.path.insert(0, str(_A2AT_PY))
+_A2AT_CANDIDATES = [
+    Path(os.environ["A2AT_PYTHON_PATH"]) if os.environ.get("A2AT_PYTHON_PATH") else None,
+    _TMF_ROOT / "A2A-T" / "src" / "python",
+]
+for _cand in _A2AT_CANDIDATES:
+    if _cand and _cand.exists() and str(_cand) not in sys.path:
+        sys.path.insert(0, str(_cand))
 
 from a2a_telecom.agent_card import TelecomAgentProfile, build_agent_card  # noqa: E402
 from a2a_telecom.extension import TASK_T_NL_URI  # noqa: E402
@@ -32,7 +39,17 @@ from a2a_telecom.task_t import (  # noqa: E402
 )
 
 
-PUBLIC_AGENT_URL = "https://35-241-11-120.nip.io/"
+# Address that the Adapter / Fabric / other services use to reach this agent.
+# Set PUBLIC_AGENT_URL per environment (e.g. the agent's Ingress/Service URL).
+# No hardcoded host: the old default pointed at a GCP demo load balancer.
+PUBLIC_AGENT_URL = os.environ.get(
+    "PUBLIC_AGENT_URL",
+    f"http://127.0.0.1:{os.environ.get('AGENT_PORT', '8086')}/",
+)
+if "PUBLIC_AGENT_URL" not in os.environ:
+    print(f"[card] WARNING: PUBLIC_AGENT_URL not set, using {PUBLIC_AGENT_URL}. "
+          "Registration will advertise an address other services cannot reach.",
+          flush=True)
 
 
 def build_registration_payload() -> dict[str, Any]:

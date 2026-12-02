@@ -9,6 +9,7 @@ transport from the official MCP Python SDK.
 """
 from __future__ import annotations
 
+import logging
 import os
 import sys
 from pathlib import Path
@@ -441,7 +442,19 @@ def get_latest_execution_id(agent_name: str = "tmf-supervisor-agent") -> dict[st
 # Entry point
 # =========================================================================
 
+class _DropClientDisconnect(logging.Filter):
+    """The MCP SDK logs a full traceback ("Error in standalone SSE writer")
+    every time a client closes its stream after a request, e.g. after the agent
+    lists tools. It is a normal disconnect (anyio.ClosedResourceError), not a
+    server fault, so drop exactly that record and keep every other error."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        exc = record.exc_info[1] if record.exc_info else None
+        return type(exc).__name__ != "ClosedResourceError"
+
+
 def main() -> None:
+    logging.getLogger("mcp.server.streamable_http").addFilter(_DropClientDisconnect())
     transport = os.environ.get("MCP_TRANSPORT", "streamable-http")
     print(f"[mcp_server] Starting on http://127.0.0.1:8800/mcp "
           f"(transport={transport})", flush=True)

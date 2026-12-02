@@ -77,23 +77,29 @@ FABRIC_REGISTRY_URI = (
 )
 
 AGENT_HOST = "0.0.0.0"
-AGENT_PORT = int(os.environ.get("AGENT_PORT", "8076"))
+AGENT_PORT = int(os.environ.get("AGENT_PORT", "8086"))
 AGENT_URL = f"http://{AGENT_HOST}:{AGENT_PORT}"
 
 AGENT_INTERNAL_URL = os.environ.get(
-    "AGENT_INTERNAL_URL", f"http://100.88.40.47:{AGENT_PORT}/a2a"
+    "AGENT_INTERNAL_URL", f"http://127.0.0.1:{AGENT_PORT}/a2a"
 )
-PROXY_REGISTER_URL = os.environ.get(
-    "PROXY_REGISTER_URL", "http://100.88.40.47:8082/agents/register"
-)
-PROXY_LOOKUP_URL = os.environ.get(
-    "PROXY_LOOKUP_URL", "http://100.88.40.47:8082/agents/by-url"
-)
-PROXY_AGENTS_URL = os.environ.get(
-    "PROXY_AGENTS_URL", "http://100.88.40.47:8082/agents"
-)
+# Proxy (TMF agent_proxy) is OPTIONAL: unset/empty disables the proxy steps.
+# The old defaults pointed at a TMF-internal host (100.88.40.47) that is not
+# reachable elsewhere and made every registration attempt wait for a timeout.
+PROXY_REGISTER_URL = os.environ.get("PROXY_REGISTER_URL", "")
+PROXY_LOOKUP_URL = os.environ.get("PROXY_LOOKUP_URL", "")
+PROXY_AGENTS_URL = os.environ.get("PROXY_AGENTS_URL", "")
 
 MCP_URL = os.environ.get("MCP_SERVER_URL", "http://127.0.0.1:8800/mcp")
+
+# Empty PROXY_* values (docker-compose passes "" when unset) mean "no Essedum/TMF
+# proxy in this environment": the proxy steps are skipped instead of calling
+# nonsense URLs. Registration with the Adapter/Fabric is retried in the
+# background until it succeeds (the Adapter may be down at startup).
+PROXY_ENABLED = bool(PROXY_REGISTER_URL and PROXY_LOOKUP_URL and PROXY_AGENTS_URL)
+REGISTER_RETRY_INTERVAL_S = float(os.environ.get("REGISTER_RETRY_INTERVAL_S", "60"))
+# Backoff cap: retries double from REGISTER_RETRY_INTERVAL_S up to this.
+REGISTER_RETRY_MAX_S = float(os.environ.get("REGISTER_RETRY_MAX_S", "600"))
 
 # Existing-execution lookup: when a complaint arrives we check whether our own
 # autonomous system (the TMF supervisor) has already detected this issue, and if
@@ -288,6 +294,14 @@ def _sse_chunk(event_type: str, data: dict) -> bytes:
     return f"event: {event_type}\ndata: {json.dumps(data)}\n\n".encode("utf-8")
 
 
+def _short(text: str, limit: int = 160) -> str:
+    """Collapse an HTTP error body (often a full HTML page) to one short line."""
+    import re
+    text = re.sub(r"<[^>]+>", " ", text or "")
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:limit] + ("..." if len(text) > limit else "")
+
+
 def register_with_adapter() -> dict:
     payload = build_registration_payload()
     body = json.dumps(payload).encode("utf-8")
@@ -303,8 +317,8 @@ def register_with_adapter() -> dict:
         with request.urlopen(req, timeout=30) as resp:
             resp_body = json.loads(resp.read())
     except error.HTTPError as e:
-        err_body = e.read().decode("utf-8", errors="replace")
-        print(f"[AGENT]   Adapter rejected /register: HTTP {e.code} body={err_body}")
+        err_body = _short(e.read().decode("utf-8", errors="replace"))
+        print(f"[AGENT]   Adapter rejected /register: HTTP {e.code} {err_body}")
         raise RuntimeError(f"adapter HTTP {e.code}: {err_body}") from e
     print(f"[AGENT]   Registered via Adapter  kid={resp_body.get('kid')}  "
           f"agent_id={resp_body.get('agent_id')}")
@@ -313,6 +327,9 @@ def register_with_adapter() -> dict:
 
 def register_with_proxy(kid: str, agent_id: str | None,
                         name: str = "Infosys Network Triaging Agent") -> None:
+    if not PROXY_ENABLED:
+        print("[AGENT]   proxy registration skipped (PROXY_* URLs not set)")
+        return
     payload = {
         "kid": kid,
         "name": name,
@@ -348,8 +365,8 @@ def deregister_with_adapter(agent_id: str) -> dict:
         with request.urlopen(req, timeout=30) as resp:
             raw = resp.read()
     except error.HTTPError as e:
-        err_body = e.read().decode("utf-8", errors="replace")
-        print(f"[AGENT]   Adapter rejected DELETE: HTTP {e.code} body={err_body}")
+        err_body = _short(e.read().decode("utf-8", errors="replace"))
+        print(f"[AGENT]   Adapter rejected DELETE: HTTP {e.code} {err_body}")
         raise RuntimeError(f"adapter HTTP {e.code}: {err_body}") from e
     try:
         body = json.loads(raw) if raw else {}
@@ -360,6 +377,8 @@ def deregister_with_adapter(agent_id: str) -> dict:
 
 
 def deregister_with_proxy(kid: str) -> None:
+    if not PROXY_ENABLED:
+        return
     url = f"{PROXY_AGENTS_URL}/{kid}"
     print(f"[AGENT]   -> Proxy DELETE {url}")
     try:
@@ -405,18 +424,21 @@ def _build_status_report() -> dict:
         "fabric": "unknown",
         "in_sync": False,
     }
-    try:
-        with request.urlopen(
-            f"{PROXY_LOOKUP_URL}?url={AGENT_INTERNAL_URL}", timeout=5
-        ) as resp:
-            proxy_row = json.loads(resp.read())
-        report["proxy_db"] = (proxy_row.get("status") or "").upper() or "UNKNOWN"
-        report["proxy_kid"] = proxy_row.get("kid")
-        report["proxy_agent_id"] = proxy_row.get("agent_id")
-    except error.HTTPError as e:
-        report["proxy_db"] = "MISSING" if e.code == 404 else f"HTTP_{e.code}"
-    except Exception as exc:
-        report["proxy_db"] = f"UNREACHABLE: {exc}"
+    if not PROXY_ENABLED:
+        report["proxy_db"] = "DISABLED"
+    else:
+        try:
+            with request.urlopen(
+                f"{PROXY_LOOKUP_URL}?url={AGENT_INTERNAL_URL}", timeout=5
+            ) as resp:
+                proxy_row = json.loads(resp.read())
+            report["proxy_db"] = (proxy_row.get("status") or "").upper() or "UNKNOWN"
+            report["proxy_kid"] = proxy_row.get("kid")
+            report["proxy_agent_id"] = proxy_row.get("agent_id")
+        except error.HTTPError as e:
+            report["proxy_db"] = "MISSING" if e.code == 404 else f"HTTP_{e.code}"
+        except Exception as exc:
+            report["proxy_db"] = f"UNREACHABLE: {exc}"
 
     if MY_AGENT_ID:
         state, _body = check_fabric_status(MY_AGENT_ID)
@@ -424,10 +446,10 @@ def _build_status_report() -> dict:
     else:
         report["fabric"] = "NO_AGENT_ID"
 
-    report["in_sync"] = (
-        report["proxy_db"] == "ACTIVE"
-        and report["fabric"] == "ACTIVE"
-        and report.get("proxy_kid") == MY_KID
+    report["mcp_url"] = MCP_URL
+    report["in_sync"] = report["fabric"] == "ACTIVE" and bool(MY_KID) and (
+        not PROXY_ENABLED
+        or (report["proxy_db"] == "ACTIVE" and report.get("proxy_kid") == MY_KID)
     )
     return report
 
@@ -441,19 +463,22 @@ def bootstrap_registration() -> None:
 
     lookup = f"{PROXY_LOOKUP_URL}?url={AGENT_INTERNAL_URL}"
     existing: dict | None = None
-    try:
-        print(f"[AGENT]   bootstrap: GET {lookup}")
-        with request.urlopen(lookup, timeout=10) as resp:
-            existing = json.loads(resp.read())
-        print(f"[AGENT]   bootstrap: proxy returned status="
-              f"{existing.get('status')} kid={existing.get('kid')}")
-    except error.HTTPError as e:
-        if e.code == 404:
-            print("[AGENT]   bootstrap: no prior registration found")
-        else:
-            print(f"[AGENT]   WARNING: lookup failed HTTP {e.code}")
-    except Exception as exc:
-        print(f"[AGENT]   WARNING: lookup failed: {exc}")
+    if PROXY_ENABLED:
+        try:
+            print(f"[AGENT]   bootstrap: GET {lookup}")
+            with request.urlopen(lookup, timeout=10) as resp:
+                existing = json.loads(resp.read())
+            print(f"[AGENT]   bootstrap: proxy returned status="
+                  f"{existing.get('status')} kid={existing.get('kid')}")
+        except error.HTTPError as e:
+            if e.code == 404:
+                print("[AGENT]   bootstrap: no prior registration found")
+            else:
+                print(f"[AGENT]   WARNING: lookup failed HTTP {e.code}")
+        except Exception as exc:
+            print(f"[AGENT]   WARNING: lookup failed: {exc}")
+    else:
+        print("[AGENT]   bootstrap: PROXY_* not set, skipping proxy lookup")
 
     if existing and existing.get("status") == "ACTIVE":
         proxy_kid = existing.get("kid")
@@ -488,6 +513,25 @@ def bootstrap_registration() -> None:
     MY_AGENT_ID = body.get("agent_id")
     if MY_KID:
         register_with_proxy(MY_KID, MY_AGENT_ID)
+
+
+def _registration_retry_loop() -> None:
+    """Keep trying bootstrap_registration() until a kid is obtained."""
+    import time
+    delay = REGISTER_RETRY_INTERVAL_S
+    while not MY_KID:
+        time.sleep(delay)
+        if MY_KID:  # registered meanwhile via POST /register
+            return
+        print(f"[AGENT]   retry: not registered yet, retrying "
+              f"(next in {min(delay * 2, REGISTER_RETRY_MAX_S):.0f}s if this fails)",
+              flush=True)
+        delay = min(delay * 2, REGISTER_RETRY_MAX_S)
+        try:
+            bootstrap_registration()
+        except Exception as exc:
+            print(f"[AGENT]   retry failed (non-fatal): {exc}", flush=True)
+    print(f"[AGENT]   retry: registered kid={MY_KID}", flush=True)
 
 
 # ---------------------------------------------------------------------------
@@ -1202,6 +1246,27 @@ def health() -> dict:
     return {"status": "ok"}
 
 
+@app.get("/readyz")
+async def ready() -> Response:
+    """Deep check: the agent can reach the MCP server and list its tools.
+    Returns 200 when ready, 503 otherwise. Registration state is reported but
+    does not gate readiness (see GET /status for Fabric/proxy sync)."""
+    info: dict = {"mcp_url": MCP_URL, "registered": bool(MY_KID), "kid": MY_KID,
+                  "anthropic_key_set": bool(os.environ.get("ANTHROPIC_API_KEY"))}
+    try:
+        async def _probe():
+            async with mcp_session(MCP_URL) as session:
+                return (await session.list_tools()).tools
+        tools = await asyncio.wait_for(_probe(), timeout=8)
+        info.update(status="ready", mcp="ok", tool_count=len(tools))
+        code = 200
+    except Exception as exc:
+        info.update(status="not_ready", mcp=f"unreachable: {exc!r}")
+        code = 503
+    return Response(status_code=code, content=json.dumps(info),
+                    media_type="application/json")
+
+
 @app.get("/.well-known/agent.json")
 def agent_card() -> dict:
     return build_a2a_agent_card()
@@ -1224,6 +1289,10 @@ def main() -> None:
     except Exception as exc:
         print(f"[triaging_agent] bootstrap_registration FAILED (non-fatal): "
               f"{exc}", flush=True)
+    if not MY_KID:
+        import threading
+        threading.Thread(target=_registration_retry_loop, daemon=True,
+                         name="register-retry").start()
     uvicorn.run(app, host=AGENT_HOST, port=AGENT_PORT)
 
 
