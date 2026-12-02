@@ -13,15 +13,27 @@ Two flavours:
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 from typing import Any
 
-# Make the local A2A-T python package importable for this demo.
-_TMF_ROOT = Path(__file__).resolve().parents[2]
-_A2AT_PY = _TMF_ROOT / "A2A-T" / "src" / "python"
-if _A2AT_PY.exists() and str(_A2AT_PY) not in sys.path:
-    sys.path.insert(0, str(_A2AT_PY))
+# Make the A2A-T python package (`a2a_telecom`) importable. Search order:
+#   1. A2AT_PYTHON_PATH env var
+#   2. ./vendor/ next to this agent (used inside the deployed Docker image)
+#   3. ../../A2A-T/src/python (original in-repo dev layout)
+_AGENT_ROOT = Path(__file__).resolve().parents[1]
+_A2AT_CANDIDATES = [
+    Path(p) for p in [os.environ.get("A2AT_PYTHON_PATH")] if p
+] + [
+    _AGENT_ROOT / "vendor",
+    Path(__file__).resolve().parents[2] / "A2A-T" / "src" / "python",
+]
+for _A2AT_PY in _A2AT_CANDIDATES:
+    if (_A2AT_PY / "a2a_telecom").is_dir():
+        if str(_A2AT_PY) not in sys.path:
+            sys.path.insert(0, str(_A2AT_PY))
+        break
 
 from a2a_telecom.agent_card import TelecomAgentProfile, build_agent_card  # noqa: E402
 from a2a_telecom.extension import TASK_T_NL_URI  # noqa: E402
@@ -32,7 +44,9 @@ from a2a_telecom.task_t import (  # noqa: E402
 )
 
 
-PUBLIC_AGENT_URL = "https://35-241-11-120.nip.io/"
+# Address other services use to reach this agent. Set it in .env for a real
+# deployment; the default only keeps the container booting.
+PUBLIC_AGENT_URL = os.environ.get("PUBLIC_AGENT_URL", "http://localhost:8080").rstrip("/")
 
 
 def build_registration_payload() -> dict[str, Any]:
@@ -139,7 +153,7 @@ def build_a2a_agent_card() -> dict[str, Any]:
                 "remediation summary."
             ),
             "version": "1.0.0",
-            "url": "http://127.0.0.1:8086",
+            "url": PUBLIC_AGENT_URL,
             "skills": [
                 {"id": "investigate-service-degradation",
                  "name": "Investigate Service Degradation",

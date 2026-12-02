@@ -1,0 +1,17 @@
+{
+  "id": "telecom-mcp-server",
+  "name": "TelecomMCPServer",
+  "type": "mcp",
+  "version": "1.0.0",
+  "description": "FastMCP tool server with 20 telecom tools (BSS/CRM lookup, service KPIs, topology, telemetry, alarms, playbooks, NETCONF remediation) for the network triaging agent.",
+
+  "framework": {
+    "serverFramework": "fastapi",
+    "protocolSupport": ["http-stream", "sse"]
+  },
+
+  "entryPoint": "app.py",
+  "runtime": "python3.11",
+
+  "owner": "team-network-ai"
+}
