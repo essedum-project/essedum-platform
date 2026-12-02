@@ -1,6 +1,8 @@
 # Network Triaging Agent (A2A-T, FastAPI, port 8086).
-# Build context: TMF-agents/   (docker build -f new-triaging-agent/Dockerfile .)
-# a2a_telecom is copied from A2A-T/src/python, so no manual vendor/ step.
+# Build context: the new-triaging-agent/ folder itself (this is what the
+# deployment pipeline zips and builds). All COPY paths are relative to it.
+# a2a_telecom and a2a_fabric are vendored under vendor/ (copied from
+# A2A-T/src/python) so the image builds without the rest of the repo.
 FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1 \
@@ -11,13 +13,12 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-COPY new-triaging-agent/requirements.txt .
+COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY A2A-T/src/python/a2a_telecom/ ./vendor/a2a_telecom/
-COPY A2A-T/src/python/a2a_fabric/  ./vendor/a2a_fabric/
-COPY new-triaging-agent/shared/ ./shared/
-COPY new-triaging-agent/triaging_agent/ ./triaging_agent/
+COPY vendor/ ./vendor/
+COPY shared/ ./shared/
+COPY triaging_agent/ ./triaging_agent/
 
 RUN useradd -r -u 10001 app && chown -R app /app
 USER app

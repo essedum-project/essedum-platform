@@ -41,6 +41,15 @@ Everything else from the original TMF bundle (RCA and remediation agents, transp
 4. **Environment configuration is incomplete.** No `.env` exists for this deployment, so the agent runs on defaults. The proxy, gateway and observability URLs are unknown.
 5. **Deployment work is not done.** `docker/docker-compose.yml` has no `mcp-server` or `triaging-agent` service and there are no Nginx routes.
 
+### Blockers, as of the latest check
+
+| Blocker | Status |
+|---|---|
+| Deployment source decided | **Resolved.** `TMF-agents/` is the source. |
+| Adapter returns HTTP 500 (root path and `POST /register`) | **Open.** Checked again: the root URL still returns 500. Owned by the Adapter / Agent Fabric team. |
+| Environment URLs (proxy, gateway, observability, Adapter) for this deployment | **Open.** Only TMF defaults are known. |
+| Compose services and Nginx routes | **Open.** Not written yet. |
+
 ### What is needed to finish onboarding
 
 - Confirm with the Adapter and Agent Fabric owners that their service is healthy and that they accept this agent's registration body.
@@ -151,4 +160,4 @@ curl http://127.0.0.1:8086/.well-known/agent.json  # 200, agent card
 - `TMF-agents/README.md` describes the original three-agent setup. Parts of it no longer apply.
 - A stray `triaging_agent/` folder sits at the top level of `TMF-agents/`. The agent uses `new-triaging-agent/triaging_agent/`. Remove the stray copy after confirming it is not used.
 - The MCP tools appear to return simulated data (CMDB, KPIs, NETCONF). Confirm real backends before production.
-- The root-level `mcp_server/` and `new-triaging-agent/` folders in the essedum repo are the earlier onboarding. They differ from `TMF-agents/`. Decide which copy is the deployment source.
+- The root-level `mcp_server/` and `new-triaging-agent/` folders in the essedum repo are the earlier onboarding. They differ from `TMF-agents/`. **Decision:** `TMF-agents/` is the deployment source. The root-level copies are superseded and should be removed or kept only as reference.
