@@ -1,0 +1,30 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/MLModel",
+    "definitions": {
+        "MLModel": {
+            "properties": {
+                "modelName": {
+                    "type": "string",
+                    "description": "Model name."
+                },
+                "framework": {
+                    "type": "string",
+                    "description": "ML framework (e.g., \"TensorFlow\", \"PyTorch\")."
+                },
+                "version": {
+                    "type": "string",
+                    "description": "Model version."
+                },
+                "url": {
+                    "type": "string",
+                    "description": "Optional. Model endpoint URL."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "ML Model",
+            "description": "Machine learning model configuration."
+        }
+    }
+}

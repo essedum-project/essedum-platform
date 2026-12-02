@@ -1,0 +1,19 @@
+name: Breaking Change Detection
+
+on:
+  pull_request:
+    paths:
+      - 'specification/**/*.proto'
+
+jobs:
+  breaking:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: bufbuild/buf-setup-action@v1
+
+      - name: Buf breaking change detection
+        run: buf breaking specification/ --against '.git#branch=main'

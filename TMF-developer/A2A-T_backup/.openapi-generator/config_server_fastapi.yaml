@@ -1,0 +1,6 @@
+# OpenAPI Generator config for FastAPI server stubs
+generatorName: python-fastapi
+outputDir: ../src/python/generated/server
+additionalProperties:
+  packageName: a2a_telecom_server
+  generateSourceCodeOnly: true

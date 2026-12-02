@@ -1,0 +1,514 @@
+// A2A-T: Agent-to-Agent Protocol for Telecoms Extension
+// Extension of the Linux Foundation A2A protocol (lf.a2a.v1)
+// Based on TM Forum IG1453 v2.1.0 and IG1453A v1.1.0
+//
+// This extension defines three interoperable profiles:
+//   1. Task-T    - Telecom task structuring with domain-specific metadata
+//   2. Event-T - Event subscription and notification for network events
+//   3. Negotiation-T - Multi-round negotiation for task goal clarification,
+//                       feasibility assessment, and information supplementation
+//
+// Extension URIs (pre-graduation, hosted on GitHub):
+//   Task-T (NL):          https://github.com/a2a-t/extensions-telecom/task-t/nl/v1
+//   Task-T (3GPP):        https://github.com/a2a-t/extensions-telecom/task-t/3gpp-intent/v19
+//   Event-T (NL):         https://github.com/a2a-t/extensions-telecom/event-t/nl/v1
+//   Event-T (3GPP):       https://github.com/a2a-t/extensions-telecom/event-t/3gpp-intent/v19
+//   Negotiation-T (NL):   https://github.com/a2a-t/extensions-telecom/negotiation-t/nl/v1
+//
+// After TSC graduation, official URIs will become:
+//   Task-T (NL):          https://a2a-protocol.org/extensions/telecom/task-t/nl/v1
+//   Task-T (3GPP):        https://a2a-protocol.org/extensions/telecom/task-t/3gpp-intent/v19
+//   Event-T (NL):         https://a2a-protocol.org/extensions/telecom/event-t/nl/v1
+//   Event-T (3GPP):       https://a2a-protocol.org/extensions/telecom/event-t/3gpp-intent/v19
+//   Negotiation-T (NL):   https://a2a-protocol.org/extensions/telecom/negotiation-t/nl/v1
+
+syntax = "proto3";
+package a2a.ext.telecom.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "A2ATelecom";
+option java_package = "org.a2aprotocol.ext.telecom.v1";
+option go_package = "a2aprotocol.org/a2a/ext/telecom/v1";
+
+// =============================================================================
+// Common Enumerations
+// =============================================================================
+
+// Telecom task domain categories aligned with eTOM business process framework.
+enum TelecomTaskType {
+  // Unspecified task type.
+  TELECOM_TASK_TYPE_UNSPECIFIED = 0;
+  // Fault management and diagnosis.
+  TELECOM_TASK_TYPE_FAULT_MANAGEMENT = 1;
+  // Fault repair operations.
+  TELECOM_TASK_TYPE_FAULT_REPAIR = 2;
+  // Customer complaint handling.
+  TELECOM_TASK_TYPE_COMPLAINT_HANDLING = 3;
+  // Network performance optimization.
+  TELECOM_TASK_TYPE_PERFORMANCE_OPTIMIZATION = 4;
+  // Energy efficiency optimization.
+  TELECOM_TASK_TYPE_ENERGY_EFFICIENCY = 5;
+  // End-to-end service delivery.
+  TELECOM_TASK_TYPE_SERVICE_DELIVERY = 6;
+  // Network configuration management.
+  TELECOM_TASK_TYPE_CONFIGURATION_MANAGEMENT = 7;
+}
+
+// Priority levels for telecom task conflict resolution.
+enum TaskPriority {
+  // Unspecified priority.
+  TASK_PRIORITY_UNSPECIFIED = 0;
+  // Low priority task.
+  TASK_PRIORITY_LOW = 1;
+  // Medium priority task.
+  TASK_PRIORITY_MEDIUM = 2;
+  // High priority task.
+  TASK_PRIORITY_HIGH = 3;
+}
+
+// Network domain types for cross-domain operations.
+enum NetworkDomain {
+  // Unspecified domain.
+  NETWORK_DOMAIN_UNSPECIFIED = 0;
+  // Radio access network domain.
+  NETWORK_DOMAIN_RAN = 1;
+  // Transport/backhaul network domain.
+  NETWORK_DOMAIN_TRANSPORT = 2;
+  // Core network domain.
+  NETWORK_DOMAIN_CORE = 3;
+  // IP network domain.
+  NETWORK_DOMAIN_IP = 4;
+}
+
+// Network layer in the telecom architecture hierarchy.
+enum NetworkLayer {
+  // Unspecified layer.
+  NETWORK_LAYER_UNSPECIFIED = 0;
+  // Business/customer-facing layer.
+  NETWORK_LAYER_BUSINESS = 1;
+  // Service layer (service orchestration).
+  NETWORK_LAYER_SERVICE = 2;
+  // Network/infrastructure layer.
+  NETWORK_LAYER_NETWORK = 3;
+}
+
+// Collaboration patterns for multi-agent telecom operations (IG1251E).
+enum CollaborationPattern {
+  // Unspecified pattern.
+  COLLABORATION_PATTERN_UNSPECIFIED = 0;
+  // Manager-worker hierarchical pattern.
+  COLLABORATION_PATTERN_HIERARCHICAL = 1;
+  // Federated pattern with domain autonomy.
+  COLLABORATION_PATTERN_FEDERATED = 2;
+  // Peer-to-peer cooperative pattern.
+  COLLABORATION_PATTERN_PEER_TO_PEER = 3;
+  // Event-driven publish-subscribe pattern.
+  COLLABORATION_PATTERN_EVENT_DRIVEN = 4;
+  // Auction-based task allocation pattern.
+  COLLABORATION_PATTERN_AUCTION = 5;
+}
+
+// Interaction mode for task content: natural language, structured, or hybrid.
+enum InteractionMode {
+  // Unspecified mode.
+  INTERACTION_MODE_UNSPECIFIED = 0;
+  // Pure natural language interaction.
+  INTERACTION_MODE_NATURAL_LANGUAGE = 1;
+  // Pure structured data interaction (e.g. 3GPP intent).
+  INTERACTION_MODE_STRUCTURED = 2;
+  // Hybrid: natural language augmented with structured data.
+  INTERACTION_MODE_HYBRID = 3;
+}
+
+// =============================================================================
+// Structured Prompt Framework (IG1453A)
+// =============================================================================
+
+// A structured prompt following the IG1453A syntax specification.
+// Structured prompts balance natural language flexibility with the precision
+// required for telecom operations.
+message StructuredPrompt {
+  // The instructions forming the prompt skeleton.
+  // Each instruction corresponds to a ## heading in the prompt template.
+  repeated Instruction instructions = 1;
+
+  // The interaction mode used for this prompt.
+  InteractionMode interaction_mode = 2;
+
+  // Optional. The template identifier this prompt was instantiated from.
+  string template_id = 3;
+}
+
+// A single instruction block within a structured prompt.
+// Instructions are the fixed structural elements (## headings) of the prompt.
+message Instruction {
+  // The instruction name (e.g. "Task Description", "Expected Output").
+  string name = 1;
+
+  // Whether this instruction is mandatory in the template.
+  bool required = 2;
+
+  // The content of this instruction, which may contain resolved variables.
+  string content = 3;
+
+  // Variables embedded within this instruction's content.
+  repeated Variable variables = 4;
+}
+
+// A variable slot within an instruction that is filled with specific data.
+// Variables are declared with double curly braces {{variable_name}} in templates.
+message Variable {
+  // The variable name (e.g. "Identifier", "Fault Occurrence Time").
+  string name = 1;
+
+  // The resolved value of this variable. Can be natural language text
+  // or a tag:value formatted string.
+  string value = 2;
+
+  // Optional. A description of what this variable represents.
+  string description = 3;
+}
+
+// =============================================================================
+// Extension Profile 1: Task-T (Telecom Task Extension)
+// =============================================================================
+// Carried in message.parts[].metadata with key = Task-T extension URI.
+// Provides telecom-domain structuring for A2A tasks.
+
+// Telecom task metadata attached to A2A Message parts via the metadata map.
+message TelecomTask {
+  // Mandatory. Fundamental requirements and description of the task.
+  // In NL mode this is free text; in structured mode it may contain
+  // a 3GPP intent expression.
+  string task_description = 1;
+
+  // Optional. The telecom domain category of this task.
+  TelecomTaskType target_type = 2;
+
+  // Optional. The direct object/goal of the task.
+  // Examples: incident ID, complaint ticket number, optimization target.
+  TargetObject target_object = 3;
+
+  // Optional. Environmental context for task execution.
+  EnvironmentalInfo environmental_info = 4;
+
+  // Optional. Constraints on task execution.
+  TaskConstraints constraints = 5;
+
+  // Optional. Specification of the expected output format and content.
+  ExpectedOutput expected_output = 6;
+
+  // Optional. Structured prompt representation of this task (IG1453A).
+  StructuredPrompt structured_prompt = 7;
+
+  // Optional. 3GPP TS 28.312 intent payload for structured mode.
+  // When present, this carries the full 3GPP intent expression.
+  google.protobuf.Struct intent_3gpp = 8;
+
+  // The interaction mode used for this task.
+  InteractionMode interaction_mode = 9;
+}
+
+// Identifies the target object of a telecom task.
+message TargetObject {
+  // A human-readable or machine-parseable identifier for the target.
+  // Examples: "INC-2024-001234", "COMPLAINT-5678"
+  string identifier = 1;
+
+  // Optional. The type/category of the target object.
+  string object_type = 2;
+
+  // Optional. A natural language description of the target.
+  string description = 3;
+
+  // Optional. Additional structured attributes of the target.
+  google.protobuf.Struct attributes = 4;
+}
+
+// Environmental context for a telecom task.
+message EnvironmentalInfo {
+  // Optional. Timestamp when the triggering event occurred.
+  google.protobuf.Timestamp event_time = 1;
+
+  // Optional. Geographic or logical location context.
+  string location = 2;
+
+  // Optional. Network domains involved in this task.
+  repeated NetworkDomain domains = 3;
+
+  // Optional. Identifiers of neighboring/related agents or domains.
+  repeated string related_agents = 4;
+
+  // Optional. The network layer this task operates at.
+  NetworkLayer network_layer = 5;
+
+  // Optional. Additional context as key-value pairs.
+  google.protobuf.Struct additional_context = 6;
+}
+
+// Constraints on telecom task execution.
+message TaskConstraints {
+  // Optional. Priority level for conflict resolution.
+  TaskPriority priority = 1;
+
+  // Optional. Maximum allowed time for task completion.
+  string time_limit = 2;
+
+  // Optional. Performance requirements or SLA targets.
+  repeated string performance_requirements = 3;
+
+  // Optional. Resource constraints or limitations.
+  google.protobuf.Struct resource_constraints = 4;
+}
+
+// Specification of expected task output.
+message ExpectedOutput {
+  // Optional. Description of the anticipated output format.
+  // Examples: "success/failure status", "operation records",
+  // "manual intervention suggestions"
+  string format_description = 1;
+
+  // Optional. Structured schema for the expected output.
+  google.protobuf.Struct output_schema = 2;
+}
+
+// =============================================================================
+// Extension Profile 2: Event-T (Event Subscription Extension)
+// =============================================================================
+// Carried in message.parts[].metadata with key = Event-T extension URI.
+// Enables proactive (bottom-up) and reactive (top-down) event notification.
+
+// Telecom event types for subscription filtering.
+enum TelecomEventSubject {
+  // Unspecified event subject.
+  TELECOM_EVENT_SUBJECT_UNSPECIFIED = 0;
+  // Network incident/fault event.
+  TELECOM_EVENT_SUBJECT_INCIDENT = 1;
+  // Energy efficiency related event.
+  TELECOM_EVENT_SUBJECT_ENERGY_EFFICIENCY = 2;
+  // Network performance/quality event.
+  TELECOM_EVENT_SUBJECT_PERFORMANCE = 3;
+  // Security related event.
+  TELECOM_EVENT_SUBJECT_SECURITY = 4;
+  // Configuration change event.
+  TELECOM_EVENT_SUBJECT_CONFIGURATION = 5;
+}
+
+// Status of an event subscription.
+enum SubscriptionStatus {
+  // Unspecified status.
+  SUBSCRIPTION_STATUS_UNSPECIFIED = 0;
+  // Subscription is active.
+  SUBSCRIPTION_STATUS_ACTIVE = 1;
+  // Subscription request failed.
+  SUBSCRIPTION_STATUS_FAILED = 2;
+  // Subscription was canceled.
+  SUBSCRIPTION_STATUS_CANCELED = 3;
+}
+
+// Event subscription request metadata for the Event-T extension.
+message EventSubscription {
+  // Mandatory. Basic requirements for event subscription in natural language.
+  string subscription_instructions = 1;
+
+  // Optional. The type of events to subscribe to.
+  TelecomEventSubject event_subject = 2;
+
+  // Optional. Conditions that trigger notification.
+  repeated NotificationCondition notification_conditions = 3;
+
+  // Optional. Monitoring area and associated network objects.
+  repeated AssociatedObject associated_objects = 4;
+
+  // Optional. Expected format for event data reporting.
+  string reporting_format = 5;
+
+  // Current status of this subscription.
+  SubscriptionStatus status = 6;
+
+  // Optional. Structured prompt for this subscription (IG1453A).
+  StructuredPrompt structured_prompt = 7;
+}
+
+// A condition that triggers an event notification.
+message NotificationCondition {
+  // The monitored parameter name.
+  string parameter = 1;
+
+  // The threshold or trigger expression.
+  // Examples: "> 90%", "< 50 Mbps", "== critical"
+  string threshold = 2;
+
+  // Optional. Natural language description of the condition.
+  string description = 3;
+}
+
+// An object associated with an event subscription's monitoring scope.
+message AssociatedObject {
+  // Identifier of the monitored object.
+  string identifier = 1;
+
+  // Optional. Type of the monitored object (e.g. "cell", "link", "node").
+  string object_type = 2;
+
+  // Optional. Network domain of the monitored object.
+  NetworkDomain domain = 3;
+
+  // Optional. Additional attributes.
+  google.protobuf.Struct attributes = 4;
+}
+
+// An event notification payload sent from a subscribed agent.
+message TelecomEvent {
+  // Unique identifier for this event.
+  string event_id = 1;
+
+  // The event subject category.
+  TelecomEventSubject subject = 2;
+
+  // Timestamp when the event occurred.
+  google.protobuf.Timestamp event_time = 3;
+
+  // Human-readable event summary.
+  string summary = 4;
+
+  // Optional. Severity of the event.
+  string severity = 5;
+
+  // Optional. The affected network objects.
+  repeated AssociatedObject affected_objects = 6;
+
+  // Optional. Structured event data.
+  google.protobuf.Struct event_data = 7;
+
+  // Optional. Reference to the subscription that triggered this notification.
+  string subscription_id = 8;
+}
+
+// =============================================================================
+// Extension Profile 3: Negotiation-T (Task Negotiation Extension)
+// =============================================================================
+// Carried in message.parts[].metadata with key = Negotiation-T extension URI.
+// Enables multi-round negotiation between task requester and executor.
+
+// Types of negotiation in the A2A-T protocol.
+enum NegotiationType {
+  // Unspecified negotiation type.
+  NEGOTIATION_TYPE_UNSPECIFIED = 0;
+  // Target/intent negotiation: disambiguating task goals.
+  NEGOTIATION_TYPE_TARGET = 1;
+  // Feasibility negotiation: assessing whether a task can be executed.
+  NEGOTIATION_TYPE_FEASIBILITY = 2;
+  // Information negotiation: requesting supplementary data during execution.
+  NEGOTIATION_TYPE_INFORMATION = 3;
+}
+
+// Envelope for all negotiation types.
+message Negotiation {
+  // The type of negotiation being conducted.
+  NegotiationType negotiation_type = 1;
+
+  // The negotiation payload, exactly one of the three negotiation types.
+  oneof negotiation {
+    // Target/intent negotiation payload.
+    TargetNegotiation target_negotiation = 2;
+    // Feasibility negotiation payload.
+    FeasibilityNegotiation feasibility_negotiation = 3;
+    // Information supplement negotiation payload.
+    InformationNegotiation information_negotiation = 4;
+  }
+
+  // Optional. Structured prompt for this negotiation round (IG1453A).
+  StructuredPrompt structured_prompt = 5;
+}
+
+// Target/intent negotiation: clarifying and confirming task goals.
+// Used when the executor needs to disambiguate the requester's intent.
+message TargetNegotiation {
+  // The executor's request for goal clarification.
+  string objective_confirmation = 1;
+
+  // The original goal as stated by the requester.
+  string original_objective = 2;
+
+  // The executor's summarized understanding of the task.
+  string objective_recognition = 3;
+
+  // Request for supplementary information when the goal is ambiguous.
+  string follow_up_information = 4;
+}
+
+// Feasibility negotiation: assessing whether a task can be executed.
+// Used when the requester wants to verify the executor's capability.
+message FeasibilityNegotiation {
+  // The requester's request for feasibility assessment.
+  string feasibility_confirmation = 1;
+
+  // Description of the task requirements.
+  string task_information = 2;
+
+  // Desired execution constraints (timing, resources, etc.).
+  string constraints = 3;
+
+  // Expected response format (feasible/not, alternatives, additional resources).
+  string output_format = 4;
+}
+
+// Information negotiation: supplementary data exchange during execution.
+// Used when the executor needs additional data from the requester to proceed.
+message InformationNegotiation {
+  // The executor's request for additional data.
+  string information_supplement_request = 1;
+
+  // Optional. Specific information items needed.
+  repeated string required_information_items = 2;
+
+  // Optional. Expected format for the requested information.
+  string output_format_specification = 3;
+
+  // Optional. Requester's confirmation that data can be provided.
+  string data_return_confirmation = 4;
+
+  // Optional. Requester's indication that data cannot be provided.
+  string data_request_rejection = 5;
+
+  // Optional. Explanation for why data cannot be provided.
+  string reason_for_rejection = 6;
+
+  // Optional. Alternative approach when requested data is unavailable.
+  string alternative_solution_proposal = 7;
+}
+
+// =============================================================================
+// Telecom Agent Card Extension
+// =============================================================================
+// These types augment the core A2A AgentCard via the extensions[] and
+// metadata fields to describe telecom-specific agent capabilities.
+
+// Telecom-specific agent profile information, carried in AgentCard metadata
+// or as AgentExtension params.
+message TelecomAgentProfile {
+  // The network domain(s) this agent manages.
+  repeated NetworkDomain management_domains = 1;
+
+  // The network layer this agent operates at.
+  NetworkLayer network_layer = 2;
+
+  // The vendor/manufacturer of this agent's managed equipment.
+  string vendor = 3;
+
+  // The collaboration patterns this agent supports (IG1251E).
+  repeated CollaborationPattern supported_patterns = 4;
+
+  // Optional. eTOM process identifiers this agent is aligned with.
+  repeated string etom_processes = 5;
+
+  // Optional. 3GPP management function identifiers.
+  repeated string management_functions_3gpp = 6;
+
+  // Optional. Additional telecom-specific attributes.
+  google.protobuf.Struct additional_attributes = 7;
+}

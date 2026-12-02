@@ -1,0 +1,60 @@
+name: "energy_optimization"
+version: "1.0"
+profile: "task-t"
+interaction_mode: "NL"
+
+instructions:
+  - name: "Task Description"
+    required: true
+    content: >-
+      Execute energy optimization for intent {{Intent Identifier}}.
+      Operation: {{Optimization Operation}}.
+      Goals: {{Optimization Goals}}.
+    variables:
+      - name: "Intent Identifier"
+        description: "Energy optimization intent ID"
+        required: true
+      - name: "Optimization Operation"
+        description: "Specific operation (e.g., cell shutdown, sleep mode, power reduction, carrier shutdown)"
+        required: true
+      - name: "Optimization Goals"
+        description: "Target energy savings and constraints (e.g., reduce consumption by 20%)"
+        required: true
+
+  - name: "Context"
+    required: true
+    content: >-
+      Optimization context: {{Optimization Context}}.
+      Current traffic patterns and cell load data should inform
+      the optimization decisions.
+    variables:
+      - name: "Optimization Context"
+        description: "Current traffic patterns, cell load, time-of-day, weather conditions"
+        required: true
+
+  - name: "Constraints"
+    required: false
+    content: >-
+      Service quality floor: {{Service Quality Floor}}.
+      Coverage requirements: {{Coverage Requirements}}.
+      Time window: {{Time Window}}.
+    variables:
+      - name: "Service Quality Floor"
+        description: "Minimum acceptable service quality during optimization"
+        required: false
+      - name: "Coverage Requirements"
+        description: "Minimum coverage area that must be maintained"
+        required: false
+      - name: "Time Window"
+        description: "Time period for optimization execution"
+        required: false
+
+  - name: "Expected Output"
+    required: true
+    content: >-
+      Provide an energy optimization report including:
+      1. Actions taken (cells shutdown, power reduced, etc.)
+      2. Energy savings achieved (kWh, percentage)
+      3. Service quality impact assessment
+      4. Recommended reversal triggers
+    variables: []

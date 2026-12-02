@@ -1,0 +1,99 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/TelecomAgentProfile",
+    "definitions": {
+        "TelecomAgentProfile": {
+            "properties": {
+                "managementDomains": {
+                    "items": {
+                        "enum": [
+                            "NETWORK_DOMAIN_UNSPECIFIED",
+                            0,
+                            "NETWORK_DOMAIN_RAN",
+                            1,
+                            "NETWORK_DOMAIN_TRANSPORT",
+                            2,
+                            "NETWORK_DOMAIN_CORE",
+                            3,
+                            "NETWORK_DOMAIN_IP",
+                            4
+                        ]
+                    },
+                    "type": "array",
+                    "title": "Network Domain",
+                    "description": "Network domain types for cross-domain operations."
+                },
+                "networkLayer": {
+                    "enum": [
+                        "NETWORK_LAYER_UNSPECIFIED",
+                        0,
+                        "NETWORK_LAYER_BUSINESS",
+                        1,
+                        "NETWORK_LAYER_SERVICE",
+                        2,
+                        "NETWORK_LAYER_NETWORK",
+                        3
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Network Layer",
+                    "description": "Network layer in the telecom architecture hierarchy."
+                },
+                "vendor": {
+                    "type": "string",
+                    "description": "The vendor/manufacturer of this agent's managed equipment."
+                },
+                "supportedPatterns": {
+                    "items": {
+                        "enum": [
+                            "COLLABORATION_PATTERN_UNSPECIFIED",
+                            0,
+                            "COLLABORATION_PATTERN_HIERARCHICAL",
+                            1,
+                            "COLLABORATION_PATTERN_FEDERATED",
+                            2,
+                            "COLLABORATION_PATTERN_PEER_TO_PEER",
+                            3,
+                            "COLLABORATION_PATTERN_EVENT_DRIVEN",
+                            4,
+                            "COLLABORATION_PATTERN_AUCTION",
+                            5
+                        ]
+                    },
+                    "type": "array",
+                    "title": "Collaboration Pattern",
+                    "description": "Collaboration patterns for multi-agent telecom operations (IG1251E)."
+                },
+                "etomProcesses": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Optional. eTOM process identifiers this agent is aligned with."
+                },
+                "managementFunctions3gpp": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Optional. 3GPP management function identifiers."
+                },
+                "additionalAttributes": {
+                    "additionalProperties": true,
+                    "type": "object",
+                    "description": "Optional. Additional telecom-specific attributes."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "=============================================================================\n Telecom Agent Card Extension\n =============================================================================\n These types augment the core A2A AgentCard via the extensions[] and\n metadata fields to describe telecom-specific agent capabilities.",
+            "description": "============================================================================= Telecom Agent Card Extension ============================================================================= These types augment the core A2A AgentCard via the extensions[] and metadata fields to describe telecom-specific agent capabilities.  Telecom-specific agent profile information, carried in AgentCard metadata or as AgentExtension params."
+        }
+    }
+}

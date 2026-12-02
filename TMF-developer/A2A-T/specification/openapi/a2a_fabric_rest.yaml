@@ -1,0 +1,4934 @@
+openapi: 3.1.0
+info:
+  title: A2A-T REST API
+  description: 'Alias: <b>fabric</b> Service type: <b>API</b> Date: <b>27 April 2026</b><br/><br/><b></b><br/><br/>'
+  termsOfService: https://stage-app.mef.dev//terms
+  contact:
+    name: MEF.DEV
+    url: https://stage-app.mef.dev//store/tenant/1
+    email: dev@mef.dev
+  version: 1.1.0
+servers:
+- url: https://stage-api.mef.dev/api/v2/fabric
+  description: Main server
+paths:
+  /a2a/{agentKey}/.well-known/agent-card.json:
+    get:
+      tags:
+      - A2A Core
+      summary: Get Agent Card from the canonical well-known path.
+      operationId: GET_a_a_agentKey_well_known_agent_card_json
+      parameters:
+      - name: agentKey
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentCard'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /a2a/{agentKey}/agent-card:
+    get:
+      tags:
+      - A2A Core
+      summary: Get Agent Card.
+      operationId: GET_a_a_agentKey_agent_card
+      parameters:
+      - name: agentKey
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentCard'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /a2a/{agentKey}/message:send:
+    post:
+      tags:
+      - A2A Core
+      summary: Send a message (with optional A2A-T extension metadata).
+      operationId: POST_a_a_agentKey_message_send
+      parameters:
+      - name: agentKey
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: A2A-Extensions
+        in: header
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendMessageResponse'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /a2a/{agentKey}/tasks/{taskId}:
+    get:
+      tags:
+      - A2A Core
+      summary: Get task by ID.
+      operationId: GET_a_a_agentKey_tasks_taskId
+      parameters:
+      - name: agentKey
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/A2ATask'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /a2a/{agentKey}/tasks:
+    get:
+      tags:
+      - A2A Core
+      summary: List tasks.
+      operationId: GET_a_a_agentKey_tasks
+      parameters:
+      - name: agentKey
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: contextId
+        in: query
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: "A2A Task state enum\r\n            https://a2a-protocol.org/latest/specification/#taskstatus\n\n"
+        schema:
+          $ref: '#/components/schemas/TaskState'
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          format: int32
+          default: 50
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListTasksResponse'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /a2a/{agentKey}/tasks/{taskId}:cancel:
+    post:
+      tags:
+      - A2A Core
+      summary: Cancel a task.
+      operationId: POST_a_a_agentKey_tasks_taskId_cancel
+      parameters:
+      - name: agentKey
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/A2ATask'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /a2a/{agentKey}/tasks/{taskId}:subscribe:
+    post:
+      tags:
+      - A2A Core
+      summary: Subscribe to task updates.
+      operationId: POST_a_a_agentKey_tasks_taskId_subscribe
+      parameters:
+      - name: agentKey
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /a2a/{agentKey}/message:stream:
+    post:
+      tags:
+      - A2A Core
+      summary: Send a streaming message (SSE).
+      operationId: POST_a_a_agentKey_message_stream
+      parameters:
+      - name: agentKey
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: A2A-Extensions
+        in: header
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /a2a/{agentKey}/extendedAgentCard:
+    get:
+      tags:
+      - A2A Core
+      summary: Get extended Agent Card with A2A-T profile.
+      operationId: GET_a_a_agentKey_extendedAgentCard
+      parameters:
+      - name: agentKey
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentCard'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /agents:
+    get:
+      tags:
+      - Agent Registry
+      summary: List all registered agents.
+      operationId: ListAgents
+      parameters:
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          format: int32
+          default: 100
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AgentRegistryRecord'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+    post:
+      tags:
+      - Agent Registry
+      summary: Register a new agent with the Fabric.
+      operationId: RegisterAgent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/A2AAgentRegistrationRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpsertAgentResponse2xx'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /agents/{agentId}/status:
+    get:
+      tags:
+      - Agent Registry
+      summary: Get agent operational status.
+      operationId: GetAgentStatus
+      parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  agentId:
+                    type: string
+                  operationalState:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Void'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /agents/{agentId}/goals:
+    get:
+      tags:
+      - Agent Lifecycle
+      summary: List agent goals.
+      operationId: listAgentGoals
+      parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Agent goals
+    put:
+      tags:
+      - Agent Lifecycle
+      summary: Create or update agent goals.
+      operationId: upsertAgentGoals
+      parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Goals updated
+  /agents/{agentId}/goals/{goalId}:
+    delete:
+      tags:
+      - Agent Lifecycle
+      summary: Delete an agent goal.
+      operationId: deleteAgentGoal
+      parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: goalId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Goal deleted
+  /agents/{agentId}/objectives:
+    get:
+      tags:
+      - Agent Lifecycle
+      summary: List agent objectives.
+      operationId: listAgentObjectives
+      parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Agent objectives
+    put:
+      tags:
+      - Agent Lifecycle
+      summary: Create or update agent objectives.
+      operationId: upsertAgentObjectives
+      parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Objectives updated
+  /agents/{agentId}/objectives/{objectiveId}:
+    delete:
+      tags:
+      - Agent Lifecycle
+      summary: Delete an agent objective.
+      operationId: deleteAgentObjective
+      parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: objectiveId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Objective deleted
+  /agents/{agentId}:
+    get:
+      tags:
+      - Agent Registry
+      summary: Get agent details.
+      operationId: GetAgentById
+      parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentRegistryRecord'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Void'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+    delete:
+      tags:
+      - Agent Registry
+      summary: Remove agent from registry.
+      operationId: DeregisterAgentById
+      parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Void'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+    put:
+      tags:
+      - Agent Registry
+      summary: Update an agent.
+      operationId: UpdateAgent
+      parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/A2AAgentRegistrationRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpsertAgentResponse2xx'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Void'
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /agents/external:
+    post:
+      tags:
+      - Agent Registry
+      summary: Register an external agent by its Agent Card well-known URI.
+      operationId: RegisterExternalAgent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterExternalAgentRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpsertAgentResponse2xx'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Void'
+        '502':
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Void'
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /agents:search:
+    post:
+      tags:
+      - Agent Registry
+      summary: Search agents with filters.
+      operationId: SearchAgents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchAgentRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AgentRegistryRecord'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /agentmanagement-db/migrate:
+    get:
+      tags:
+      - agentmanagement-db
+      summary: Apply AgentManagement database migrations.
+      operationId: GET_agentmanagement_db_migrate
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: boolean
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /llms:
+    get:
+      tags:
+      - LLM Registry
+      summary: List LLMs.
+      operationId: ListLlm
+      parameters:
+      - name: agentId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FabricLlmLocatorDto'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+    post:
+      tags:
+      - LLM Registry
+      summary: Register LLM.
+      operationId: CreateLlm
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricLlmLocatorDto'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /llms/{modelId}:
+    get:
+      tags:
+      - LLM Registry
+      summary: Get LLM details.
+      operationId: GetLlmById
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricLlmLocatorDto'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+    put:
+      tags:
+      - LLM Registry
+      summary: Update LLM.
+      operationId: UpdateLlm
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricLlmLocatorDto'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+    delete:
+      tags:
+      - LLM Registry
+      summary: Delete LLM.
+      operationId: DeleteLlmById
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Void'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /resources:
+    get:
+      tags:
+      - Resource Catalog
+      summary: List resources.
+      operationId: ListAllResources
+      parameters:
+      - name: agentId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FabricResourceDto'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+    post:
+      tags:
+      - Resource Catalog
+      summary: Register resource.
+      operationId: CreateResourceCatalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricResourceDto'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricResourceDto'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /resources/{resourceId}:
+    get:
+      tags:
+      - Resource Catalog
+      summary: Get resource details.
+      operationId: GetResourceCatalog
+      parameters:
+      - name: resourceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricResourceDto'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+    put:
+      tags:
+      - Resource Catalog
+      summary: Update resource.
+      operationId: UpdateResourceCatalog
+      parameters:
+      - name: resourceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricResourceDto'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+    delete:
+      tags:
+      - Resource Catalog
+      summary: Delete resource.
+      operationId: DeleteResourceCatalog
+      parameters:
+      - name: resourceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /tools:
+    get:
+      tags:
+      - Tool Catalog
+      summary: List tools.
+      operationId: ListAllTools
+      parameters:
+      - name: agentId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FabricToolDto'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+    post:
+      tags:
+      - Tool Catalog
+      summary: Register tool.
+      operationId: CreateToolCatalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricToolDto'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricToolDto'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+  /tools/{toolId}:
+    get:
+      tags:
+      - Tool Catalog
+      summary: Get tool details.
+      operationId: GetToolCatalog
+      parameters:
+      - name: toolId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricToolDto'
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+    put:
+      tags:
+      - Tool Catalog
+      summary: Update tool.
+      operationId: UpdateToolCatalog
+      parameters:
+      - name: toolId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricToolDto'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+    delete:
+      tags:
+      - Tool Catalog
+      summary: Delete tool.
+      operationId: DeleteToolCatalog
+      parameters:
+      - name: toolId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        '400':
+          description: The server cannot or will not process the request. The client should not repeat this request without
+            modification
+          content:
+            application/json:
+              example:
+                status: 400
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '401':
+          description: The specified login/password pair is incorrect
+          content:
+            application/json:
+              example:
+                status: 401
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '403':
+          description: You do not have access to requested resource
+          content:
+            application/json:
+              example:
+                status: 403
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '404':
+          description: The request URL is incorrect
+          content:
+            application/json:
+              example:
+                status: 404
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '405':
+          description: The resource you are requesting doesn't support the request HTTP method
+          content:
+            application/json:
+              example:
+                status: 405
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '408':
+          description: You need to repeat the request immediately
+          content:
+            application/json:
+              example:
+                status: 408
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '409':
+          description: The request cannot be processed due to a conflict, for example, a parallel request conflict - is usually
+            the result of an incorrect (too short) timeout waiting for a response or command execution. It is necessary to
+            repeat the request after a while
+          content:
+            application/json:
+              example:
+                status: 409
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '500':
+          description: Business logic error, detailed description in Message and Data tags
+          content:
+            application/json:
+              example:
+                status: 500
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+        '503':
+          description: There is no API access to the linked database or the authorization parameters of the server itself
+            are outdated (not related to API authorization - the technical account is blocked, etc.)
+          content:
+            application/json:
+              example:
+                status: 503
+                code: -2146233088
+                message: Error message
+                type: ErrorType
+components:
+  schemas:
+    A2AAgentRegistrationRequest:
+      type: object
+      properties:
+        Id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        Name:
+          type:
+          - string
+          - 'null'
+        Description:
+          type:
+          - string
+          - 'null'
+        Provider:
+          $ref: '#/components/schemas/Provider'
+        Version:
+          type:
+          - string
+          - 'null'
+        FunctionalScenario:
+          $ref: '#/components/schemas/FunctionalScenarioEnum'
+        AiModel:
+          $ref: '#/components/schemas/A2AAiModelProfile'
+        Kind:
+          $ref: '#/components/schemas/KindEnum'
+        Learning:
+          type:
+          - boolean
+          - 'null'
+        MetaAgent:
+          type:
+          - boolean
+          - 'null'
+        Deployment:
+          $ref: '#/components/schemas/Deployment'
+        Skills:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/Skill'
+        State:
+          $ref: '#/components/schemas/State'
+        securitySchemes:
+          type:
+          - object
+          - 'null'
+          additionalProperties:
+            $ref: '#/components/schemas/SecurityScheme'
+        securityRequirements:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+        extensions:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/ExtensionReference'
+        HostingType:
+          $ref: '#/components/schemas/AgentHostingType'
+        AgentKey:
+          type:
+          - string
+          - 'null'
+        WellKnownUri:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+      description: A2A-facing agent registration payload. Tools and resources are managed separately from the core A2A profile.
+    A2AAiModelProfile:
+      type: object
+      properties:
+        ModelName:
+          type:
+          - string
+          - 'null'
+        Algorithm:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+      description: A2A-facing AI model profile metadata. Linked model locators are managed through the model registry API.
+    A2AMessage:
+      type: object
+      properties:
+        role:
+          type:
+          - string
+          - 'null'
+          description: 'Message role: ROLE_USER or ROLE_AGENT'
+        parts:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/Part'
+          description: Message parts (text, file, data)
+        messageId:
+          type:
+          - string
+          - 'null'
+          description: Unique message identifier
+        contextId:
+          type:
+          - string
+          - 'null'
+          description: Context identifier for the message thread
+        taskId:
+          type:
+          - string
+          - 'null'
+          description: Task identifier associated with the message
+        referenceTaskIds:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: Reference to related task IDs
+        extensions:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: Protocol extensions attached to the message
+        metadata:
+          type:
+          - object
+          - 'null'
+          additionalProperties: {}
+          description: Message metadata
+      additionalProperties: false
+      description: A2A Message
+    A2ATask:
+      type: object
+      properties:
+        id:
+          type:
+          - string
+          - 'null'
+          description: Unique task identifier
+        contextId:
+          type:
+          - string
+          - 'null'
+          description: Context identifier (groups related tasks)
+        status:
+          $ref: '#/components/schemas/A2ATaskStatus'
+        artifacts:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/Artifact'
+          description: Artifacts produced by the task
+        history:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/A2AMessage'
+          description: Messages in the task
+        metadata:
+          type:
+          - object
+          - 'null'
+          additionalProperties: {}
+          description: Task metadata
+      additionalProperties: false
+      description: A2A Task
+    A2ATaskStatus:
+      type: object
+      properties:
+        state:
+          $ref: '#/components/schemas/TaskState'
+        message:
+          $ref: '#/components/schemas/A2AMessage'
+        timestamp:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      additionalProperties: false
+      description: A2A task status wrapper
+    AccessModeEnum:
+      enum:
+      - LLM_ACCESS_MODE_DIRECT
+      - LLM_ACCESS_MODE_INTERNAL_SERVICE
+      - LLM_ACCESS_MODE_EXTERNAL_SERVICE
+      type: string
+      description: ''
+    AgentCard:
+      type: object
+      properties:
+        name:
+          type:
+          - string
+          - 'null'
+          description: Agent name (REQUIRED)
+        description:
+          type:
+          - string
+          - 'null'
+          description: Agent description (REQUIRED)
+        version:
+          type:
+          - string
+          - 'null'
+          description: Agent version (semver) - RECOMMENDED
+        provider:
+          $ref: '#/components/schemas/Provider'
+        capabilities:
+          $ref: '#/components/schemas/Capabilities'
+        skills:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/Skill'
+          description: Agent skills for discovery - RECOMMENDED
+        defaultInputModes:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: Default input MIME types - RECOMMENDED
+        defaultOutputModes:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: Default output MIME types - RECOMMENDED
+        supportedInterfaces:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/AgentInterface'
+          description: Supported protocol interfaces - REQUIRED
+        documentationUrl:
+          type:
+          - string
+          - 'null'
+          description: Documentation URL - MAY
+        iconUrl:
+          type:
+          - string
+          - 'null'
+          description: Icon URL - MAY
+        securitySchemes:
+          type:
+          - object
+          - 'null'
+          additionalProperties:
+            $ref: '#/components/schemas/SecurityScheme'
+          description: Security schemes - MAY
+        securityRequirements:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: Security requirements - MAY
+        metadata:
+          $ref: '#/components/schemas/AgentCardMetadata'
+      additionalProperties: false
+      description: 'A2A Agent Card - public description of an agent for discovery
+
+        https://a2a-protocol.org/latest/specification/#8-agent-card'
+    AgentCardMetadata:
+      type: object
+      properties:
+        telecomAgentProfile:
+          $ref: '#/components/schemas/TelecomAgentProfile'
+      additionalProperties: false
+    AgentHostingType:
+      enum:
+      - InternalHosted
+      - External
+      type: string
+      description: "Defines how the agent is hosted and discovered.\n\n* `InternalHosted` - Agent is a UCP internal plugin\
+        \ hosted behind the AgentManagement facade.\r\n            Discovery uses internal routes; A2A requests are routed\
+        \ through the hosted facade.\n* `External` - Agent is an external autonomous A2A server.\r\n            Discovery\
+        \ uses wellKnownUri; clients communicate with the agent directly.\n"
+    AgentInterface:
+      type: object
+      properties:
+        url:
+          type:
+          - string
+          - 'null'
+          description: URL of the interface endpoint
+        protocolBinding:
+          type:
+          - string
+          - 'null'
+          description: Protocol binding (JSONRPC, GRPC, HTTP+JSON)
+        tenant:
+          type:
+          - string
+          - 'null'
+          description: Tenant ID to be used in the request when calling the agent
+        protocolVersion:
+          type:
+          - string
+          - 'null'
+          description: Protocol version
+      additionalProperties: false
+      description: A2A Agent Interface declaration
+    AgentRegistryRecord:
+      type: object
+      properties:
+        Id:
+          type: string
+          format: uuid
+        Name:
+          type:
+          - string
+          - 'null'
+        Description:
+          type:
+          - string
+          - 'null'
+        HostingType:
+          $ref: '#/components/schemas/AgentHostingType'
+        AgentKey:
+          type:
+          - string
+          - 'null'
+        WellKnownUri:
+          type:
+          - string
+          - 'null'
+          description: 'Canonical A2A well-known URI. For external agents, this is the agent''s own well-known location.
+
+            For internal-hosted agents, this is the generated registry URI.'
+        Provider:
+          $ref: '#/components/schemas/Provider'
+        Version:
+          type:
+          - string
+          - 'null'
+        FunctionalScenario:
+          $ref: '#/components/schemas/FunctionalScenarioEnum'
+        AiModel:
+          $ref: '#/components/schemas/AiModel'
+        Kind:
+          $ref: '#/components/schemas/KindEnum'
+        MetaAgent:
+          type:
+          - boolean
+          - 'null'
+        Deployment:
+          $ref: '#/components/schemas/Deployment'
+        SecuritySchemes:
+          type:
+          - object
+          - 'null'
+          additionalProperties:
+            $ref: '#/components/schemas/SecurityScheme'
+        SecurityRequirements:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+        Extensions:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/ExtensionReference'
+        Skills:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/Skill'
+        Memories:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/Memory'
+        State:
+          $ref: '#/components/schemas/State'
+      additionalProperties: false
+      description: 'Registry-facing response record for agent discovery.
+
+        Distinct from runtime AgentCard - carries explicit hosting metadata
+
+        and does not pretend the registry host is the agent itself.'
+    AiModel:
+      type: object
+      properties:
+        models:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/LLMLocator'
+          description: Gets or Sets Models
+        model_name:
+          type:
+          - string
+          - 'null'
+          description: The name of the machine learning model used by the agent.
+        algorithm:
+          type:
+          - string
+          - 'null'
+          description: The algorithm or model type used used by the machine learning agent.
+      additionalProperties: false
+      description: This is the agent classification based on the type of AI model used. It can be either an LLM (Large Language
+        Model) or ML (Machine Learning) based agent.
+    Artifact:
+      type: object
+      properties:
+        artifactId:
+          type:
+          - string
+          - 'null'
+          description: Unique artifact identifier
+        name:
+          type:
+          - string
+          - 'null'
+          description: Artifact display name
+        description:
+          type:
+          - string
+          - 'null'
+          description: Artifact description
+        parts:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/Part'
+          description: Artifact parts (text, file, data)
+        extensions:
+          type:
+          - object
+          - 'null'
+          additionalProperties: {}
+          description: Protocol extensions attached to the artifact
+        metadata:
+          type:
+          - object
+          - 'null'
+          additionalProperties: {}
+          description: Metadata for extensions
+      additionalProperties: false
+      description: A2A Artifact - output produced by the agent
+    Capabilities:
+      type: object
+      properties:
+        streaming:
+          type:
+          - boolean
+          - 'null'
+          description: Supports streaming responses
+        pushNotifications:
+          type:
+          - boolean
+          - 'null'
+          description: Supports push notifications
+        extendedAgentCard:
+          type:
+          - boolean
+          - 'null'
+          description: Indicates support for an authenticated extended agent card
+        extensions:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/ExtensionReference'
+          description: Supported extension URIs
+      additionalProperties: false
+      description: A2A Capabilities object
+    CollaborationPattern:
+      enum:
+      - COLLABORATION_PATTERN_UNSPECIFIED
+      - COLLABORATION_PATTERN_HIERARCHICAL
+      - COLLABORATION_PATTERN_FEDERATED
+      - COLLABORATION_PATTERN_PEER_TO_PEER
+      - COLLABORATION_PATTERN_EVENT_DRIVEN
+      - COLLABORATION_PATTERN_AUCTION
+      type: string
+      description: ''
+    Content:
+      type: object
+      properties:
+        text:
+          type:
+          - string
+          - 'null'
+          description: Gets or Sets Text
+        blob:
+          type:
+          - string
+          - 'null'
+          description: Gets or Sets Blob
+      additionalProperties: false
+      description: Optional data embedded in the resource object. This could be the actual content of the resource, if available.
+    Deployment:
+      type: object
+      properties:
+        layer:
+          $ref: '#/components/schemas/Layer'
+        domain:
+          $ref: '#/components/schemas/Domain'
+        region:
+          type:
+          - string
+          - 'null'
+          description: The geographical region where the agent is hosted.
+        scope:
+          type:
+          - string
+          - 'null'
+          description: 'The scope of the agent''s deployment; e.g.: the network part the agent is deployed in. This can be
+            a specific network, data center, or cloud environment.'
+        url:
+          type:
+          - string
+          - 'null'
+          description: The URL endpoint where the agent can be accessed.
+      additionalProperties: false
+      description: Information about where and how the agent is deployed.
+    Domain:
+      enum:
+      - NETWORK_DOMAIN_CORE
+      - NETWORK_DOMAIN_TRANSPORT
+      - NETWORK_DOMAIN_RAN
+      - NETWORK_DOMAIN_UNSPECIFIED
+      type: string
+      description: 'The domain in which the agent operates, such as CORE, TRANSPORT, WIRELESS.
+
+
+        * `NETWORK_DOMAIN_CORE` - Enum COREEnum for CORE
+
+        * `NETWORK_DOMAIN_TRANSPORT` - Enum TRANSPORTEnum for TRANSPORT
+
+        * `NETWORK_DOMAIN_RAN` - Enum WIRELESSEnum for WIRELESS
+
+        * `NETWORK_DOMAIN_UNSPECIFIED` - Enum CROSSDOMAINEnum for CROSSDOMAIN
+
+        '
+    ExtensionReference:
+      type: object
+      properties:
+        uri:
+          type:
+          - string
+          - 'null'
+          description: URI of the extension
+        description:
+          type:
+          - string
+          - 'null'
+          description: Description of the extension
+        required:
+          type:
+          - boolean
+          - 'null'
+          description: If true, clients must understand and comply with this extension.
+        params:
+          type:
+          - object
+          - 'null'
+          additionalProperties: {}
+          description: Optional extension-specific configuration.
+      additionalProperties: false
+      description: Reference to an A2A extension
+    FabricDeploymentDto:
+      type: object
+      properties:
+        layer:
+          type:
+          - string
+          - 'null'
+        domain:
+          type:
+          - string
+          - 'null'
+        region:
+          type:
+          - string
+          - 'null'
+        scope:
+          type:
+          - string
+          - 'null'
+        url:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    FabricLlmLocatorDto:
+      type: object
+      properties:
+        modelName:
+          type:
+          - string
+          - 'null'
+        accessMode:
+          $ref: '#/components/schemas/AccessModeEnum'
+        url:
+          type:
+          - string
+          - 'null'
+        apiKeyRef:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    FabricResourceDto:
+      type: object
+      properties:
+        resourceId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        uri:
+          type:
+          - string
+          - 'null'
+        name:
+          type:
+          - string
+          - 'null'
+        description:
+          type:
+          - string
+          - 'null'
+        mimeType:
+          type:
+          - string
+          - 'null'
+        deployment:
+          $ref: '#/components/schemas/FabricDeploymentDto'
+        attributes:
+          type:
+          - object
+          - 'null'
+          additionalProperties: {}
+      additionalProperties: false
+    FabricToolDto:
+      type: object
+      properties:
+        toolId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        name:
+          type:
+          - string
+          - 'null'
+        description:
+          type:
+          - string
+          - 'null'
+        inputParameters:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/FabricToolInputParameterDto'
+        outputSchema:
+          $ref: '#/components/schemas/FabricToolOutputSchemaDto'
+        deployment:
+          $ref: '#/components/schemas/FabricDeploymentDto'
+      additionalProperties: false
+    FabricToolInputParameterDto:
+      type: object
+      properties:
+        name:
+          type:
+          - string
+          - 'null'
+        type:
+          type:
+          - string
+          - 'null'
+        description:
+          type:
+          - string
+          - 'null'
+        required:
+          type:
+          - boolean
+          - 'null'
+        defaultValue:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    FabricToolOutputSchemaDto:
+      type: object
+      properties:
+        format:
+          type:
+          - string
+          - 'null'
+        schemaRef:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    FunctionalScenarioEnum:
+      enum:
+      - FUNCTIONAL_SCENARIO_SERVICE_MARKETING
+      - FUNCTIONAL_SCENARIO_SERVICE_PROVISIONING
+      - FUNCTIONAL_SCENARIO_SERVICE_ASSURANCE
+      - FUNCTIONAL_SCENARIO_COMPLAINT_HANDLING
+      - FUNCTIONAL_SCENARIO_NETWORK_PLANNING
+      - FUNCTIONAL_SCENARIO_NETWORK_DEPLOYMENT
+      - FUNCTIONAL_SCENARIO_FAULT_MANAGEMENT
+      - FUNCTIONAL_SCENARIO_NETWORK_CHANGE
+      - FUNCTIONAL_SCENARIO_QUALITY_OPTIMIZATION
+      - FUNCTIONAL_SCENARIO_ENERGY_EFFICIENCY
+      - FUNCTIONAL_SCENARIO_RESOURCE_MANAGEMENT
+      - FUNCTIONAL_SCENARIO_UNSPECIFIED
+      type: string
+      description: ''
+    KindEnum:
+      enum:
+      - AGENT_KIND_SIMPLE_REFLEX
+      - AGENT_KIND_MODEL_BASED
+      - AGENT_KIND_GOAL_BASED
+      - AGENT_KIND_UTILITY_BASED
+      - AGENT_KIND_COPILOT
+      type: string
+      description: ''
+    LLMLocator:
+      required:
+      - model_name
+      type: object
+      properties:
+        '@type':
+          type:
+          - string
+          - 'null'
+          readOnly: true
+        model_id:
+          type: string
+          format: uuid
+        model_name:
+          minLength: 1
+          type: string
+        access_mode:
+          $ref: '#/components/schemas/AccessModeEnum'
+        is_required:
+          type: boolean
+        url:
+          type:
+          - string
+          - 'null'
+        api_key:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    Layer:
+      enum:
+      - NETWORK_LAYER_BUSINESS
+      - NETWORK_LAYER_SERVICE
+      - NETWORK_LAYER_NETWORK
+      - NETWORK_LAYER_UNSPECIFIED
+      type: string
+      description: 'The operational layer or the Knowledge Functional Block where the agent operates.  References: - [TM Forum
+        IG1251C - Operational Layers](https://projects.tmforum.org/wiki/pages/viewpage.action?pageId=354689994#IG1251CANLevel4TargetArchitecturev1.0.0DRAFT(ANP1241)-AutonomythroughSeparation%C3%A0OperationalLayers)
+
+
+        * `NETWORK_LAYER_BUSINESS` - Enum BUSINESSEnum for BUSINESS
+
+        * `NETWORK_LAYER_SERVICE` - Enum SERVICEEnum for SERVICE
+
+        * `NETWORK_LAYER_NETWORK` - Enum RESOURCEEnum for RESOURCE
+
+        * `NETWORK_LAYER_UNSPECIFIED` - Enum KNOWLEDGEEnum for KNOWLEDGE
+
+        '
+    ListTasksResponse:
+      type: object
+      properties:
+        tasks:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/A2ATask'
+        pageSize:
+          type:
+          - integer
+          - 'null'
+          format: int32
+        nextPageToken:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    Memory:
+      required:
+      - locator
+      - type
+      type: object
+      properties:
+        id:
+          type:
+          - string
+          - 'null'
+          description: Unique identifier for the Memory.
+          format: uuid
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        locator:
+          $ref: '#/components/schemas/Resource'
+        toolRefs:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: Optional MCP tool references for memory management.
+      additionalProperties: false
+      description: This is the schema for the Memory that is used by the Agent to store and retrieve information
+    OAuth2AuthorizationCodeFlow:
+      type: object
+      properties:
+        authorizationUrl:
+          type:
+          - string
+          - 'null'
+        tokenUrl:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+      description: OAuth2 Authorization Code flow
+    OAuth2ClientCredentialsFlow:
+      type: object
+      properties:
+        tokenUrl:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+      description: OAuth2 Client Credentials flow
+    OAuth2Flows:
+      type: object
+      properties:
+        authorizationCode:
+          $ref: '#/components/schemas/OAuth2AuthorizationCodeFlow'
+        clientCredentials:
+          $ref: '#/components/schemas/OAuth2ClientCredentialsFlow'
+      additionalProperties: false
+      description: OAuth2 Flows configuration
+    Part:
+      type: object
+      properties:
+        text:
+          type:
+          - string
+          - 'null'
+          description: Text content
+        raw:
+          $ref: '#/components/schemas/RawPart'
+        url:
+          type:
+          - string
+          - 'null'
+          description: URL reference content
+        data:
+          description: Structured data content (JSON Value)
+          anyOf:
+          - {}
+          - type: 'null'
+        metadata:
+          type:
+          - object
+          - 'null'
+          additionalProperties: {}
+          description: Optional metadata for extensions (key = extension URI)
+        filename:
+          type:
+          - string
+          - 'null'
+          description: Optional filename for file-like parts
+        mediaType:
+          type:
+          - string
+          - 'null'
+          description: Optional media type for the part content
+      additionalProperties: false
+      description: 'A2A Message Part - union type (oneof: text, raw, url, data)
+
+        https://a2a-protocol.org/latest/specification/#46-part'
+    Provider:
+      type: object
+      properties:
+        organization:
+          type:
+          - string
+          - 'null'
+          description: Organization name of the agent provider
+        url:
+          type:
+          - string
+          - 'null'
+          description: URL of the provider
+      additionalProperties: false
+      description: A2A Provider information
+    RawPart:
+      type: object
+      properties:
+        mimeType:
+          type:
+          - string
+          - 'null'
+          description: MIME type of the content
+        bytes:
+          type:
+          - string
+          - 'null'
+          description: Base64 encoded binary data
+      additionalProperties: false
+      description: Raw binary content
+    RegisterExternalAgentRequest:
+      type: object
+      properties:
+        WellKnownUri:
+          type:
+          - string
+          - 'null'
+          description: 'The canonical well-known URI of the external agent.
+
+            The registry will fetch the agent card from this URI.'
+      additionalProperties: false
+      description: 'Request to register an external agent by its well-known URI.
+
+        The registry will fetch the agent card from the URI to populate the record.'
+    Resource:
+      required:
+      - name
+      - uri
+      type: object
+      properties:
+        id:
+          type:
+          - string
+          - 'null'
+          description: Unique identifier for the resource.
+          format: uuid
+        uri:
+          minLength: 1
+          type: string
+          description: Uniform Resource Identifier for the resource. This can be a URL, file path, etc.
+        name:
+          minLength: 1
+          type: string
+          description: Name of the resource.
+        mime_type:
+          type:
+          - string
+          - 'null'
+          description: MIME type of the resource content
+        content:
+          $ref: '#/components/schemas/Content'
+      additionalProperties: false
+      description: 'A Resource is any kind of data that can be used by an Agent to perform its tasks. This can  include files,
+        databases,live system streams, etc.  References: - Anthropic MCP - [Resources](https://modelcontextprotocol.io/docs/concepts/resources)'
+    SearchAgentRequest:
+      type: object
+      properties:
+        Search:
+          type:
+          - string
+          - 'null'
+        Skill:
+          type:
+          - string
+          - 'null'
+        Author:
+          type:
+          - string
+          - 'null'
+        Limit:
+          type: integer
+          format: int32
+        Offset:
+          type: integer
+          format: int32
+      additionalProperties: false
+    SecurityScheme:
+      type: object
+      properties:
+        type:
+          type:
+          - string
+          - 'null'
+          description: Type of security scheme (apiKey, http, oauth2, openIdConnect, mutualTls)
+        scheme:
+          type:
+          - string
+          - 'null'
+          description: Scheme name (for http type)
+        bearerFormat:
+          type:
+          - string
+          - 'null'
+          description: Bearer format (for http type with bearer scheme)
+        in:
+          type:
+          - string
+          - 'null'
+          description: API key location (for apiKey type)
+        name:
+          type:
+          - string
+          - 'null'
+          description: API key name (for apiKey type)
+        flows:
+          $ref: '#/components/schemas/OAuth2Flows'
+        openIdConnectUrl:
+          type:
+          - string
+          - 'null'
+          description: OpenID Connect URL
+      additionalProperties: false
+      description: 'A2A Security Scheme
+
+        https://a2a-protocol.org/latest/specification/#securityscheme'
+    SendMessageConfiguration:
+      type: object
+      properties:
+        acceptedOutputModes:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+        historyLength:
+          type:
+          - integer
+          - 'null'
+          format: int32
+        returnImmediately:
+          type:
+          - boolean
+          - 'null'
+        taskPushNotificationConfig:
+          type:
+          - object
+          - 'null'
+          additionalProperties: {}
+      additionalProperties: false
+    SendMessageRequest:
+      type: object
+      properties:
+        tenant:
+          type:
+          - string
+          - 'null'
+        message:
+          $ref: '#/components/schemas/A2AMessage'
+        configuration:
+          $ref: '#/components/schemas/SendMessageConfiguration'
+        metadata:
+          type:
+          - object
+          - 'null'
+          additionalProperties: {}
+      additionalProperties: false
+    SendMessageResponse:
+      type: object
+      properties:
+        message:
+          $ref: '#/components/schemas/A2AMessage'
+        task:
+          $ref: '#/components/schemas/A2ATask'
+      additionalProperties: false
+    Skill:
+      type: object
+      properties:
+        id:
+          type:
+          - string
+          - 'null'
+          description: Skill identifier per A2A standard (string, e.g. "hello")
+        SkillId:
+          type: string
+          description: Internal primary key
+          format: uuid
+        name:
+          type:
+          - string
+          - 'null'
+          description: Human-readable skill name
+        description:
+          type:
+          - string
+          - 'null'
+          description: Description of what the skill does
+        tags:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: Tags for categorization and discovery
+        examples:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: Example use cases
+        inputModes:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: Supported input MIME types
+        outputModes:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: Supported output MIME types
+      additionalProperties: false
+      description: A2A Skill descriptor
+    State:
+      enum:
+      - AGENT_OPERATIONAL_STATE_IDLE
+      - AGENT_OPERATIONAL_STATE_ACTIVE
+      - AGENT_OPERATIONAL_STATE_PENDING
+      - AGENT_OPERATIONAL_STATE_COMPLETED
+      - AGENT_OPERATIONAL_STATE_FAILED
+      - AGENT_OPERATIONAL_STATE_PAUSED
+      - AGENT_OPERATIONAL_STATE_ERROR
+      - AGENT_OPERATIONAL_STATE_COMMUNICATING
+      - AGENT_OPERATIONAL_STATE_LEARNING
+      - AGENT_OPERATIONAL_STATE_MAINTENANCE
+      - AGENT_OPERATIONAL_STATE_REMOVED
+      type: string
+      description: 'It is the current state of the Agent
+
+
+        * `AGENT_OPERATIONAL_STATE_IDLE` - Enum IDLEEnum for IDLE
+
+        * `AGENT_OPERATIONAL_STATE_ACTIVE` - Enum ACTIVEEnum for ACTIVE
+
+        * `AGENT_OPERATIONAL_STATE_PENDING` - Enum PENDINGEnum for PENDING
+
+        * `AGENT_OPERATIONAL_STATE_COMPLETED` - Enum COMPLETEDEnum for COMPLETED
+
+        * `AGENT_OPERATIONAL_STATE_FAILED` - Enum FAILEDEnum for FAILED
+
+        * `AGENT_OPERATIONAL_STATE_PAUSED` - Enum PAUSEDEnum for PAUSED
+
+        * `AGENT_OPERATIONAL_STATE_ERROR` - Enum ERROREnum for ERROR
+
+        * `AGENT_OPERATIONAL_STATE_COMMUNICATING` - Enum COMMUNICATINGEnum for COMMUNICATING
+
+        * `AGENT_OPERATIONAL_STATE_LEARNING` - Enum LEARNINGEnum for LEARNING
+
+        * `AGENT_OPERATIONAL_STATE_MAINTENANCE` - Enum MAINTENANCEEnum for MAINTENANCE
+
+        * `AGENT_OPERATIONAL_STATE_REMOVED` - Enum REMOVEDEnum for REMOVED
+
+        '
+    TaskState:
+      enum:
+      - Unspecified
+      - Submitted
+      - Working
+      - Completed
+      - Failed
+      - Canceled
+      - InputRequired
+      - Rejected
+      - AuthRequired
+      type: string
+      description: "A2A Task state enum\r\n            https://a2a-protocol.org/latest/specification/#taskstatus\n\n"
+    TelecomAgentProfile:
+      type: object
+      properties:
+        managementDomains:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/Domain'
+        networkLayer:
+          $ref: '#/components/schemas/Layer'
+        vendor:
+          type:
+          - string
+          - 'null'
+        supportedPatterns:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/CollaborationPattern'
+        etomProcesses:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+        managementFunctions3gpp:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+        additionalAttributes:
+          type:
+          - object
+          - 'null'
+          additionalProperties: {}
+      additionalProperties: false
+    TypeEnum:
+      enum:
+      - MEMORY_TYPE_WORKING
+      - MEMORY_TYPE_EPISODIC
+      - MEMORY_TYPE_SEMANTIC
+      - MEMORY_TYPE_PROCEDURAL
+      type: string
+      description: ''
+    UpsertAgentResponse2xx:
+      type: object
+      properties:
+        id:
+          type:
+          - string
+          - 'null'
+          description: Unique agent identifier. This ID is used to reference the agent in other API calls.
+          format: uuid
+        name:
+          type:
+          - string
+          - 'null'
+          description: The name of the capability.
+        description:
+          type:
+          - string
+          - 'null'
+          description: A detailed description of the agent's purpose and functionality.
+        functional_scenario:
+          $ref: '#/components/schemas/FunctionalScenarioEnum'
+        deployment:
+          $ref: '#/components/schemas/Deployment'
+      additionalProperties: false
+      description: ''
+    Void:
+      type: object
+      additionalProperties: false
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+    ApiKeyAuth:
+      type: apiKey
+      name: ApiKey
+      in: header
+security:
+- basicAuth: []
+  ApiKeyAuth: []
+tags:
+- name: A2A Core
+  description: Core A2A operations with A2A-T extension examples
+- name: Agent Lifecycle
+  description: Agent goals and objectives management
+- name: Agent Registry
+  description: Fabric-T agent registration and discovery
+- name: LLM Registry
+  description: LLM configuration management
+- name: Resource Catalog
+  description: Resource registration and discovery
+- name: Tool Catalog
+  description: Tool registration and discovery
+- name: agentmanagement-db
+  description: ''

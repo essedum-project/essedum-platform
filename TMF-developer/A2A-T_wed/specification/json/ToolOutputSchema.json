@@ -1,0 +1,22 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/ToolOutputSchema",
+    "definitions": {
+        "ToolOutputSchema": {
+            "properties": {
+                "format": {
+                    "type": "string",
+                    "description": "Output format (e.g., \"application/json\", \"text/plain\")."
+                },
+                "schemaRef": {
+                    "type": "string",
+                    "description": "Optional. JSON Schema reference for the output."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Tool Output Schema",
+            "description": "Tool output schema definition."
+        }
+    }
+}

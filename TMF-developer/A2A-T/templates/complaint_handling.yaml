@@ -1,0 +1,60 @@
+name: "complaint_handling"
+version: "1.0"
+profile: "task-t"
+interaction_mode: "NL"
+
+instructions:
+  - name: "Task Description"
+    required: true
+    content: >-
+      Analyze complaint ticket {{Ticket Context}}. Determine the
+      root cause of the customer issue and recommend a resolution.
+    variables:
+      - name: "Ticket Context"
+        description: "Complaint ticket details including ID, customer info, issue description, and history"
+        required: true
+
+  - name: "Context"
+    required: true
+    content: >-
+      Supporting files: {{File Download Link}}.
+      Analysis type: {{Analysis Type}}.
+      Re-analyze: {{Re-analyze}}.
+    variables:
+      - name: "File Download Link"
+        description: "Link to related attachments, logs, or call recordings"
+        required: false
+      - name: "Analysis Type"
+        description: "Type of analysis requested (root cause, impact assessment, SLA compliance)"
+        required: true
+      - name: "Re-analyze"
+        description: "Flag indicating re-analysis of a previously analyzed complaint (yes/no)"
+        required: false
+
+  - name: "Constraints"
+    required: false
+    content: >-
+      SLA deadline: {{SLA Deadline}}.
+      Escalation rules: {{Escalation Rules}}.
+      Priority: {{Priority}}.
+    variables:
+      - name: "SLA Deadline"
+        description: "SLA resolution deadline for this complaint category"
+        required: false
+      - name: "Escalation Rules"
+        description: "Conditions under which the complaint should be escalated"
+        required: false
+      - name: "Priority"
+        description: "Task priority level (HIGH, MEDIUM, LOW)"
+        required: false
+
+  - name: "Expected Output"
+    required: true
+    content: >-
+      Provide a complaint resolution report including:
+      1. Root cause identification
+      2. Resolution recommendation
+      3. Customer communication draft
+      4. SLA compliance status
+      5. Preventive measures to avoid recurrence
+    variables: []

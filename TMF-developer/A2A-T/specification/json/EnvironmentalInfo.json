@@ -1,0 +1,76 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/EnvironmentalInfo",
+    "definitions": {
+        "EnvironmentalInfo": {
+            "properties": {
+                "eventTime": {
+                    "type": "string",
+                    "description": "Optional. Timestamp when the triggering event occurred.",
+                    "format": "date-time"
+                },
+                "location": {
+                    "type": "string",
+                    "description": "Optional. Geographic or logical location context."
+                },
+                "domains": {
+                    "items": {
+                        "enum": [
+                            "NETWORK_DOMAIN_UNSPECIFIED",
+                            0,
+                            "NETWORK_DOMAIN_RAN",
+                            1,
+                            "NETWORK_DOMAIN_TRANSPORT",
+                            2,
+                            "NETWORK_DOMAIN_CORE",
+                            3,
+                            "NETWORK_DOMAIN_IP",
+                            4
+                        ]
+                    },
+                    "type": "array",
+                    "title": "Network Domain",
+                    "description": "Network domain types for cross-domain operations."
+                },
+                "relatedAgents": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Optional. Identifiers of neighboring/related agents or domains."
+                },
+                "networkLayer": {
+                    "enum": [
+                        "NETWORK_LAYER_UNSPECIFIED",
+                        0,
+                        "NETWORK_LAYER_BUSINESS",
+                        1,
+                        "NETWORK_LAYER_SERVICE",
+                        2,
+                        "NETWORK_LAYER_NETWORK",
+                        3
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Network Layer",
+                    "description": "Network layer in the telecom architecture hierarchy."
+                },
+                "additionalContext": {
+                    "additionalProperties": true,
+                    "type": "object",
+                    "description": "Optional. Additional context as key-value pairs."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Environmental Info",
+            "description": "Environmental context for a telecom task."
+        }
+    }
+}

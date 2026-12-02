@@ -1,0 +1,231 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/Negotiation",
+    "definitions": {
+        "Negotiation": {
+            "properties": {
+                "negotiationType": {
+                    "enum": [
+                        "NEGOTIATION_TYPE_UNSPECIFIED",
+                        0,
+                        "NEGOTIATION_TYPE_TARGET",
+                        1,
+                        "NEGOTIATION_TYPE_FEASIBILITY",
+                        2,
+                        "NEGOTIATION_TYPE_INFORMATION",
+                        3
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "=============================================================================\n Extension Profile 3: Negotiation-T (Task Negotiation Extension)\n =============================================================================\n Carried in message.parts[].metadata with key = Negotiation-T extension URI.\n Enables multi-round negotiation between task requester and executor.",
+                    "description": "============================================================================= Extension Profile 3: Negotiation-T (Task Negotiation Extension) ============================================================================= Carried in message.parts[].metadata with key = Negotiation-T extension URI. Enables multi-round negotiation between task requester and executor.  Types of negotiation in the A2A-T protocol."
+                },
+                "targetNegotiation": {
+                    "$ref": "#/definitions/a2a.ext.telecom.v1.TargetNegotiation",
+                    "additionalProperties": true,
+                    "description": "Target/intent negotiation payload."
+                },
+                "feasibilityNegotiation": {
+                    "$ref": "#/definitions/a2a.ext.telecom.v1.FeasibilityNegotiation",
+                    "additionalProperties": true,
+                    "description": "Feasibility negotiation payload."
+                },
+                "informationNegotiation": {
+                    "$ref": "#/definitions/a2a.ext.telecom.v1.InformationNegotiation",
+                    "additionalProperties": true,
+                    "description": "Information supplement negotiation payload."
+                },
+                "structuredPrompt": {
+                    "$ref": "#/definitions/a2a.ext.telecom.v1.StructuredPrompt",
+                    "additionalProperties": true,
+                    "description": "Optional. Structured prompt for this negotiation round (IG1453A)."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Negotiation",
+            "description": "Envelope for all negotiation types."
+        },
+        "a2a.ext.telecom.v1.FeasibilityNegotiation": {
+            "properties": {
+                "feasibilityConfirmation": {
+                    "type": "string",
+                    "description": "The requester's request for feasibility assessment."
+                },
+                "taskInformation": {
+                    "type": "string",
+                    "description": "Description of the task requirements."
+                },
+                "constraints": {
+                    "type": "string",
+                    "description": "Desired execution constraints (timing, resources, etc.)."
+                },
+                "outputFormat": {
+                    "type": "string",
+                    "description": "Expected response format (feasible/not, alternatives, additional resources)."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Feasibility Negotiation",
+            "description": "Feasibility negotiation: assessing whether a task can be executed. Used when the requester wants to verify the executor's capability."
+        },
+        "a2a.ext.telecom.v1.InformationNegotiation": {
+            "properties": {
+                "informationSupplementRequest": {
+                    "type": "string",
+                    "description": "The executor's request for additional data."
+                },
+                "requiredInformationItems": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Optional. Specific information items needed."
+                },
+                "outputFormatSpecification": {
+                    "type": "string",
+                    "description": "Optional. Expected format for the requested information."
+                },
+                "dataReturnConfirmation": {
+                    "type": "string",
+                    "description": "Optional. Requester's confirmation that data can be provided."
+                },
+                "dataRequestRejection": {
+                    "type": "string",
+                    "description": "Optional. Requester's indication that data cannot be provided."
+                },
+                "reasonForRejection": {
+                    "type": "string",
+                    "description": "Optional. Explanation for why data cannot be provided."
+                },
+                "alternativeSolutionProposal": {
+                    "type": "string",
+                    "description": "Optional. Alternative approach when requested data is unavailable."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Information Negotiation",
+            "description": "Information negotiation: supplementary data exchange during execution. Used when the executor needs additional data from the requester to proceed."
+        },
+        "a2a.ext.telecom.v1.Instruction": {
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "The instruction name (e.g. \"Task Description\", \"Expected Output\")."
+                },
+                "required": {
+                    "type": "boolean",
+                    "description": "Whether this instruction is mandatory in the template."
+                },
+                "content": {
+                    "type": "string",
+                    "description": "The content of this instruction, which may contain resolved variables."
+                },
+                "variables": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.Variable"
+                    },
+                    "type": "array",
+                    "description": "Variables embedded within this instruction's content."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Instruction",
+            "description": "A single instruction block within a structured prompt. Instructions are the fixed structural elements (## headings) of the prompt."
+        },
+        "a2a.ext.telecom.v1.StructuredPrompt": {
+            "properties": {
+                "instructions": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.Instruction"
+                    },
+                    "type": "array",
+                    "description": "The instructions forming the prompt skeleton. Each instruction corresponds to a ## heading in the prompt template."
+                },
+                "interactionMode": {
+                    "enum": [
+                        "INTERACTION_MODE_UNSPECIFIED",
+                        0,
+                        "INTERACTION_MODE_NATURAL_LANGUAGE",
+                        1,
+                        "INTERACTION_MODE_STRUCTURED",
+                        2,
+                        "INTERACTION_MODE_HYBRID",
+                        3
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Interaction Mode",
+                    "description": "Interaction mode for task content: natural language, structured, or hybrid."
+                },
+                "templateId": {
+                    "type": "string",
+                    "description": "Optional. The template identifier this prompt was instantiated from."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "=============================================================================\n Structured Prompt Framework (IG1453A)\n =============================================================================",
+            "description": "============================================================================= Structured Prompt Framework (IG1453A) =============================================================================  A structured prompt following the IG1453A syntax specification. Structured prompts balance natural language flexibility with the precision required for telecom operations."
+        },
+        "a2a.ext.telecom.v1.TargetNegotiation": {
+            "properties": {
+                "objectiveConfirmation": {
+                    "type": "string",
+                    "description": "The executor's request for goal clarification."
+                },
+                "originalObjective": {
+                    "type": "string",
+                    "description": "The original goal as stated by the requester."
+                },
+                "objectiveRecognition": {
+                    "type": "string",
+                    "description": "The executor's summarized understanding of the task."
+                },
+                "followUpInformation": {
+                    "type": "string",
+                    "description": "Request for supplementary information when the goal is ambiguous."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Target Negotiation",
+            "description": "Target/intent negotiation: clarifying and confirming task goals. Used when the executor needs to disambiguate the requester's intent."
+        },
+        "a2a.ext.telecom.v1.Variable": {
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "The variable name (e.g. \"Identifier\", \"Fault Occurrence Time\")."
+                },
+                "value": {
+                    "type": "string",
+                    "description": "The resolved value of this variable. Can be natural language text or a tag:value formatted string."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Optional. A description of what this variable represents."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Variable",
+            "description": "A variable slot within an instruction that is filled with specific data. Variables are declared with double curly braces {{variable_name}} in templates."
+        }
+    }
+}

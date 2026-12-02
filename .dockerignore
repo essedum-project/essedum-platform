@@ -1,0 +1,22 @@
+# Keep the telecom-mcp build context (repo root) small.
+# Only mcp_server/ and new-triaging-agent/shared + requirements.txt are copied.
+**/node_modules
+**/.git
+**/__pycache__
+**/*.pyc
+**/.venv
+**/venv
+**/.env
+**/.env.*
+**/.env copy
+sv/
+essedum-ui/
+vs-extension/
+website/
+docs/
+Essedum_Project/
+Salus/
+py-*/
+*/target/
+new-triaging-agent/triaging_agent/
+new-triaging-agent/vendor/

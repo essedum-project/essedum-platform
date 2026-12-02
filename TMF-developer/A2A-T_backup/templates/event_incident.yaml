@@ -1,0 +1,61 @@
+name: "event_incident"
+version: "1.0"
+profile: "event-t"
+interaction_mode: "NL"
+
+instructions:
+  - name: "Subscription"
+    required: true
+    content: >-
+      Subscribe to network incident events matching the following criteria.
+      Event subject: INCIDENT.
+    variables: []
+
+  - name: "Monitored Objects"
+    required: true
+    content: >-
+      Monitor objects: {{Monitored Objects}}.
+      Domain: {{Domain}}.
+    variables:
+      - name: "Monitored Objects"
+        description: "Network elements or patterns to monitor (e.g., DUB-RAN-*, all core routers)"
+        required: true
+      - name: "Domain"
+        description: "Network domain to monitor (RAN, TRANSPORT, CORE, IP)"
+        required: true
+
+  - name: "Notification Conditions"
+    required: true
+    content: >-
+      Notify when: {{Severity Threshold}}.
+      Additional conditions: {{Additional Conditions}}.
+    variables:
+      - name: "Severity Threshold"
+        description: "Minimum severity to trigger notification (e.g., >= critical, >= major)"
+        required: true
+      - name: "Additional Conditions"
+        description: "Additional trigger conditions (e.g., specific alarm types)"
+        required: false
+
+  - name: "Reporting Format"
+    required: false
+    content: >-
+      Report events in {{Reporting Format}} format.
+      Include: event ID, timestamp, severity, affected objects, summary.
+    variables:
+      - name: "Reporting Format"
+        description: "Desired format for event notifications (application/json, text/plain)"
+        required: false
+
+  - name: "Subscription Lifecycle"
+    required: false
+    content: >-
+      Duration: {{Subscription Duration}}.
+      Auto-renew: {{Auto Renew}}.
+    variables:
+      - name: "Subscription Duration"
+        description: "How long the subscription should remain active (ISO 8601 duration)"
+        required: false
+      - name: "Auto Renew"
+        description: "Whether to automatically renew the subscription (yes/no)"
+        required: false

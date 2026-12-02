@@ -1,0 +1,269 @@
+@startuml
+top to bottom direction
+skinparam nodesep 25
+skinparam ranksep 35
+hide methods
+hide circle
+skinparam shadow false
+
+skinparam class {
+  BackgroundColor<<DSR>> #E3F2FD
+  BackgroundColor<<DOR>> #FFF8E1
+  BackgroundColor<<MCP>> #FFF3E0
+  BackgroundColor<<TMF>> #E8F5E9
+  BackgroundColor<<Base>> #FFAAAA
+}
+
+title BPMN to A2A-T — Data Model v2.2.0\nReference process: Bts0447FaultResolution@1.0.0\nDSR = token-bound evidence; DOR = informational pass-through
+
+' =============================================================
+' Base
+' =============================================================
+class "Entity (TMF Base)" as entity <<Base>> {
+  id : TEXT
+  href : URI
+  @type : TEXT
+  @baseType : TEXT
+}
+
+' =============================================================
+' MCP Tools (not BPMN stores)
+' =============================================================
+class "Knowledge Graph (MCP tools)" as mcp_kg <<MCP>> {
+  topology-lookup
+  inventory-lookup
+  sla-lookup
+  history-lookup
+}
+
+class "Digital Twin (MCP tools)" as mcp_dt <<MCP>> {
+  live-impact
+  what-if
+}
+
+' =============================================================
+' Process Input (DOR)
+' =============================================================
+class "Object (process input)" as input_object <<DOR>> {
+  sourceFormat : TEXT
+  payload : JSON
+}
+note right of input_object
+  startEvent: Incident Received
+  Owner lane: incident-mgmt-system
+end note
+
+' =============================================================
+' Identity (DOR)
+' =============================================================
+class "Incident (TMF724 v4)" as incident <<TMF>> {
+  id : TEXT
+  name : TEXT
+  category : TEXT
+  priority : TEXT
+  impact : TEXT
+  occurTime : DATE-TIME
+  state : TEXT
+  characteristic : Characteristic []
+  rawPayload : Object
+}
+note right of incident
+  task: Recognize and Normalize
+  Owner lane: main-orchestrator-agent
+  Flows through entire process (DOR).
+end note
+
+' =============================================================
+' Discovery (DOR)
+' =============================================================
+class "ContextEnrichment" as context_enrichment <<DOR>> {
+  id : TEXT
+  source : EntityRef
+  characteristic : Characteristic []
+  relatedEntity : EntityRef []
+  confidence : NUMBER
+}
+note left of context_enrichment
+  task: Query KG Context
+  Owner: main-orchestrator-agent
+  via knowledge-graph/* MCP.
+end note
+
+class "DiagnoseIncident (TMF724)" as diagnose_incident <<DOR>> {
+  id : TEXT
+  incident : IncidentRef
+  resolvedDomain : TEXT
+  state : TEXT
+}
+note right of diagnose_incident
+  task: Disambiguate Backhaul or Radio
+  Owner: main-orchestrator-agent
+  Loop via GW_DomainClear, budget = 3.
+end note
+
+' =============================================================
+' Evaluation (DSR x3)
+' =============================================================
+class "FeasibilityEvaluation (x3)" as feasibility_eval <<DSR>> {
+  id : TEXT
+  evaluatedBy : TEXT
+  feasible : BOOLEAN
+  estimatedDuration : TEXT
+  riskLevel : TEXT
+  characteristic : Characteristic []
+}
+note left of feasibility_eval
+  parallelGateway Fork - Evaluate All Options
+  -> 3 serviceTask:
+     fiber_feasibility_eval (fiber-agent)
+     ip_feasibility_eval    (ip-transport-agent)
+     ran_feasibility_eval   (ran-agent)
+  -> parallelGateway All evaluated (join)
+  DSR: 3 evidence records on the
+  evidenceChain; gate token issuance
+  for Compare and downstream repair.
+end note
+
+' =============================================================
+' Decision (DOR) + Approval pair
+' =============================================================
+class "ExecutionOrder" as execution_order <<DOR>> {
+  id : TEXT
+  incident : IncidentRef
+  selectedAgent : TEXT
+  riskLevel : TEXT
+  characteristic : Characteristic []
+  state : TEXT
+}
+note left of execution_order
+  task: Compare Outcomes
+  -> exclusiveGateway Selected repair path?
+  Owner: main-orchestrator-agent
+  selectedAgent in
+   {fiber-agent, ip-transport-agent, ran-agent}
+end note
+
+class "ApprovalRequest" as approval_request <<DOR>> {
+  id : TEXT
+  incident : IncidentRef
+  proposedAction : EntityRef
+  impact : TEXT
+}
+note bottom of approval_request
+  Path-dependent: only when GW_HighRisk
+  fires (riskLevel in medium/high).
+end note
+
+class "ApprovalDecision" as approval_decision <<DSR>> {
+  id : TEXT
+  state : TEXT
+  reviewer : EntityRef
+  decisionTime : DATE-TIME
+}
+note right of approval_decision
+  manualTask: NOC Approval Required
+  Owner: main-orchestrator-agent
+  (human-in-the-loop)
+  DSR: gates token for repair tasks
+  on the high-risk path.
+end note
+
+' =============================================================
+' Execution (DOR)
+' =============================================================
+class "ResolveIncident (TMF724)" as resolve_incident <<TMF>> {
+  id : TEXT
+  incident : IncidentRef
+  executedBy : TEXT
+  clearTime : DATE-TIME
+  state : TEXT
+  errorLog : TEXT
+  elapsedTime : DURATION
+}
+note right of resolve_incident
+  3 serviceTask:
+   fiber_reconnect_execute (fiber-agent)
+   ip_reroute_execute      (ip-transport-agent)
+   ran_replan_execute      (ran-agent)
+  -> eventBasedGateway Wait - Repair Result:
+     Repair Completed (message catch)
+     SLA Timeout PT10M (timer catch)
+  Boundary errors (BE_FiberError /
+  BE_IPError / BE_RANError) -> callActivity
+  Escalate.
+end note
+
+' =============================================================
+' Validation (DSR)
+' =============================================================
+class "StateAssessment" as state_assessment <<DSR>> {
+  id : TEXT
+  assessedObject : EntityRef
+  characteristic : Characteristic []
+  assessmentTime : DATE-TIME
+  affectedService : EntityRef []
+}
+note left of state_assessment
+  task: Validate on Digital Twin
+  Owner: main-orchestrator-agent
+  via digital-twin/live-impact MCP.
+  DSR: evidence repair restored service;
+  gates token for Report / Close.
+end note
+
+' =============================================================
+' Final report (DOR)
+' =============================================================
+class "ProcessReport" as process_report <<DOR>> {
+  id : TEXT
+  incident : IncidentRef
+  slaCompliance : BOOLEAN
+  elapsedTime : DURATION
+  state : TEXT
+  characteristic : Characteristic []
+}
+note left of process_report
+  task: Report Resolution
+  -> task: Close Ticket (incident-mgmt-system)
+  -> endEvent: Ticket Closed
+  Owner: main-orchestrator-agent
+end note
+
+' =============================================================
+' Inheritance
+' =============================================================
+entity <|-- incident
+entity <|-- context_enrichment
+entity <|-- diagnose_incident
+entity <|-- feasibility_eval
+entity <|-- state_assessment
+entity <|-- execution_order
+entity <|-- approval_request
+entity <|-- approval_decision
+entity <|-- resolve_incident
+entity <|-- process_report
+
+' =============================================================
+' Process flow (dotted = BPMN data flow / MCP read)
+' =============================================================
+input_object ..> incident                  : "normalize"
+mcp_kg ..> context_enrichment              : "MCP read"
+mcp_kg ..> diagnose_incident               : "MCP read"
+context_enrichment ..> feasibility_eval    : "input (3 evals)"
+feasibility_eval ..> execution_order       : "selected (Compare)"
+execution_order ..> approval_request       : "if High risk?"
+approval_request ..> approval_decision     : "NOC decides"
+execution_order ..> resolve_incident       : "executes"
+approval_decision ..> resolve_incident     : "if approved"
+mcp_dt ..> state_assessment                : "MCP read"
+resolve_incident ..> state_assessment      : "after repair"
+state_assessment ..> process_report        : "Report Resolution"
+
+' FK references (solid)
+diagnose_incident --> incident             : "incident"
+execution_order --> incident               : "incident"
+approval_request --> incident              : "incident"
+resolve_incident --> incident              : "incident"
+process_report --> incident                : "incident"
+
+@enduml

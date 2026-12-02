@@ -1,0 +1,52 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/TaskConstraints",
+    "definitions": {
+        "TaskConstraints": {
+            "properties": {
+                "priority": {
+                    "enum": [
+                        "TASK_PRIORITY_UNSPECIFIED",
+                        0,
+                        "TASK_PRIORITY_LOW",
+                        1,
+                        "TASK_PRIORITY_MEDIUM",
+                        2,
+                        "TASK_PRIORITY_HIGH",
+                        3
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Task Priority",
+                    "description": "Priority levels for telecom task conflict resolution."
+                },
+                "timeLimit": {
+                    "type": "string",
+                    "description": "Optional. Maximum allowed time for task completion."
+                },
+                "performanceRequirements": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Optional. Performance requirements or SLA targets."
+                },
+                "resourceConstraints": {
+                    "additionalProperties": true,
+                    "type": "object",
+                    "description": "Optional. Resource constraints or limitations."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Task Constraints",
+            "description": "Constraints on telecom task execution."
+        }
+    }
+}

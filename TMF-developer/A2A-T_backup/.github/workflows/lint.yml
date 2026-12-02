@@ -1,0 +1,23 @@
+name: Proto Lint
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'specification/**/*.proto'
+      - 'specification/buf.yaml'
+  pull_request:
+    paths:
+      - 'specification/**/*.proto'
+      - 'specification/buf.yaml'
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: bufbuild/buf-setup-action@v1
+
+      - name: Buf lint
+        run: buf lint specification/

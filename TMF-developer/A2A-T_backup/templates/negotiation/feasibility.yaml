@@ -1,0 +1,49 @@
+name: "negotiation_feasibility"
+version: "1.0"
+profile: "negotiation-t"
+interaction_mode: "NL"
+
+instructions:
+  - name: "Negotiation Type"
+    required: true
+    content: >-
+      This is a FEASIBILITY negotiation for capability assessment.
+      The requester wants to verify whether the executor can
+      perform the requested task under given constraints.
+    variables: []
+
+  - name: "Task Information"
+    required: true
+    content: >-
+      Task to assess: {{Task Information}}.
+    variables:
+      - name: "Task Information"
+        description: "Description of the task requirements to assess feasibility for"
+        required: true
+
+  - name: "Constraints"
+    required: false
+    content: >-
+      Desired constraints: {{Constraints}}.
+    variables:
+      - name: "Constraints"
+        description: "Desired execution constraints (timing, resources, domain scope)"
+        required: false
+
+  - name: "Feasibility Confirmation"
+    required: true
+    content: >-
+      {{Feasibility Confirmation}}
+    variables:
+      - name: "Feasibility Confirmation"
+        description: "Request for feasibility assessment (feasible/not, alternatives, additional resources needed)"
+        required: true
+
+  - name: "Output Format"
+    required: false
+    content: >-
+      Expected response format: {{Output Format}}.
+    variables:
+      - name: "Output Format"
+        description: "Expected format for the feasibility response (e.g., yes/no with rationale, detailed assessment)"
+        required: false

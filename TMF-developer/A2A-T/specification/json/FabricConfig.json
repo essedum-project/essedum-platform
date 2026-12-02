@@ -1,0 +1,77 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/FabricConfig",
+    "definitions": {
+        "FabricConfig": {
+            "properties": {
+                "brokerHost": {
+                    "type": "string",
+                    "description": "Broker host."
+                },
+                "brokerPort": {
+                    "type": "integer",
+                    "description": "Broker port."
+                },
+                "brokerProtocol": {
+                    "enum": [
+                        "BROKER_PROTOCOL_UNSPECIFIED",
+                        0,
+                        "BROKER_PROTOCOL_KAFKA",
+                        1,
+                        "BROKER_PROTOCOL_MQTT",
+                        2
+                    ],
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "integer"
+                        }
+                    ],
+                    "title": "Broker Protocol",
+                    "description": "Protocol for broker communication."
+                },
+                "brokerTopics": {
+                    "items": {
+                        "$ref": "#/definitions/a2a.ext.telecom.v1.BrokerTopic"
+                    },
+                    "type": "array",
+                    "description": "Assigned broker topics."
+                },
+                "fabricId": {
+                    "type": "string",
+                    "description": "Fabric identifier."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Fabric Config",
+            "description": "Broker configuration returned upon successful registration."
+        },
+        "a2a.ext.telecom.v1.BrokerTopic": {
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "description": "Topic label/path (e.g., \"fabric.agent\")."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Human-readable topic name."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Topic description."
+                },
+                "isRequired": {
+                    "type": "boolean",
+                    "description": "Whether subscription is required."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Broker Topic",
+            "description": "Broker topic definition."
+        }
+    }
+}

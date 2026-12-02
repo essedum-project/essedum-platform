@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package agentmanagement.extensions.securepassport.v1;
+
+option go_package = "a2aprotocol.org/a2a/ext/securepassport/v1";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+
+// Extension URI: urn:agentmanagement:extensions:secure-passport:v1
+// Purpose: To securely transport verified context claims and accumulated evidence for execution.
+message SecurePassport {
+  // TrustedFlowSecurity (platform-issued)
+  string issuer = 1;
+
+  // Request initiator (agentFrom)
+  string subject = 2;
+
+  // Target agent (agentTo)
+  string audience = 3;
+
+  // Session identifier
+  string session_id = 4;
+  
+  // Unique passport identifier for audit/replay protection
+  string passport_id = 5;
+  
+  google.protobuf.Timestamp issued_at = 6;
+  google.protobuf.Timestamp expires_at = 7;
+
+  // Verified context claims state (Accumulated evidence).
+  // Contains dynamic keys defined by TrustedFlowContextRules (RequiresState).
+  google.protobuf.Struct state = 8;
+}

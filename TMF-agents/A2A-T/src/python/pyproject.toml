@@ -1,0 +1,79 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "a2a-telecom"
+version = "0.4.0"
+description = "A2A-T: Agent-to-Agent Protocol for Telecoms Extension (reference Python implementation)"
+readme = "README.md"
+license = { text = "RAND" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Fernando Camacho" },
+    { name = "Lorenzo Cipriani" },
+    { name = "Kevin McDonnel" },
+]
+maintainers = [
+    { name = "A2A-T Maintainers" },
+]
+keywords = [
+    "a2a",
+    "a2a-t",
+    "telecom",
+    "agent-to-agent",
+    "tmforum",
+    "ig1453",
+    "ig1251e",
+    "3gpp",
+    "multi-agent",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Telecommunications Industry",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "protobuf>=4.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-asyncio>=0.21",
+    "build>=1.2",
+    "twine>=5.0",
+]
+kafka = ["kafka-python>=2.0"]
+mqtt = ["paho-mqtt>=1.6"]
+
+[project.urls]
+Homepage = "https://github.com/agent-fabric/A2A-T"
+Repository = "https://github.com/agent-fabric/A2A-T"
+Issues = "https://github.com/agent-fabric/A2A-T/issues"
+Documentation = "https://github.com/agent-fabric/A2A-T/tree/main/docs"
+Releases = "https://github.com/agent-fabric/A2A-T/releases"
+
+[tool.hatch.build.targets.wheel]
+packages = ["a2a_telecom", "a2a_fabric"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "a2a_telecom",
+    "a2a_fabric",
+    "tests",
+    "README.md",
+    "pyproject.toml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

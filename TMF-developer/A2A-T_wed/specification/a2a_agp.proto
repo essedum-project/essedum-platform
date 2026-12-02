@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package agentmanagement.extensions.agp.v1;
+
+option go_package = "a2aprotocol.org/a2a/ext/agp/v1";
+
+import "google/protobuf/struct.proto";
+
+// Extension URI: urn:agentmanagement:extensions:agp:v1
+// Purpose: Defines Capability Announcements and Intent Payloads for the Agent Gateway Protocol (AGP) routing.
+
+// 1. Capability Announcement (Used during registration and in AgentCard)
+message CapabilityAnnouncement {
+  // The function or skill provided (e.g., "financial_analysis:quarterly")
+  string capability = 1;
+  
+  // Version of the capability schema/interface (e.g., "1.5")
+  string version = 2;
+  
+  // Estimated cost metric (e.g., 0.05 USD, or token count)
+  double cost = 3;
+  
+  // Key-value pairs defining required policies (e.g., {"requires_pii": "true", "security_level": "5"})
+  map<string, string> policy = 4;
+}
+
+// 2. Client Intent (Payload to be passed in /identity/sign)
+message IntentPayload {
+  // The capability the Intent seeks to fulfill
+  string target_capability = 1;
+  
+  // Version of the capability (optional)
+  string version = 2;
+  
+  // Client-defined constraints that must be matched against the announced policy
+  map<string, string> policy_constraints = 3;
+}

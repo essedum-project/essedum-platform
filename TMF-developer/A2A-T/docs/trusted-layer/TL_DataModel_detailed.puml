@@ -1,0 +1,165 @@
+@startuml
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
+hide methods
+hide circle
+skinparam shadow false
+
+!define Gov(name,desc) class name as "desc" << (G,#FFF3E0) >>
+!define A2A(name,desc) class name as "desc" << (A,#E3F2FD) >>
+!define Aud(name,desc) class name as "desc" << (U,#F5F5F5) >>
+!define PK(x) <b><color:DarkRed>x</color></b>
+!define FK(x) <color:DarkBlue>x</color>
+
+title Trusted Layer v1.2.0 — Detailed Data Model\nThree extensions: trusted-flow:v1, secure-passport:v1, agp:v1
+
+' ==========================================
+' ROW 1: Governance (out of scope)
+' ==========================================
+Gov(governance_policy, "GovernancePolicy\n(out of scope)") {
+  authorises agent pairs
+  permits prompt templates
+  constrains capabilities
+  scopes PassportState keys
+}
+
+' ==========================================
+' ROW 2: Identity & Catalogs
+' ==========================================
+A2A(agent_record, "AgentRegistryRecord") {
+  PK(agentKey)
+  status
+  agentCard
+}
+
+A2A(agent_capability, "AgentCapability\n(AGP announcement)") {
+  capability
+  version
+  cost
+}
+
+A2A(prompt_template, "StructuredPromptTemplate\n(IG1453A)") {
+  PK(templateKey)
+  version
+  status
+}
+
+agent_record -[hidden]right-> agent_capability
+agent_capability -[hidden]right-> prompt_template
+
+' ==========================================
+' ROW 3: Sign Inputs (caller-supplied)
+' ==========================================
+A2A(intent_payload, "IntentPayload\n(AGP, optional)") {
+  targetCapability
+  policyConstraints
+}
+
+A2A(process_context, "ProcessContext") {
+  processId
+  edgeId
+  pathId
+  FK(templateKey)
+}
+
+A2A(sign_request, "SignRequest") {
+  agentFrom
+  agentTo OR intentPayload
+  process
+  inputState  (Generation)
+  securePassport  (Transit / Delta Merge)
+}
+
+intent_payload -[hidden]right-> process_context
+process_context -[hidden]right-> sign_request
+
+' ==========================================
+' ROW 4: Trust Artifacts (platform-issued)
+' ==========================================
+A2A(trusted_flow_jws, "TrustedFlow\n(detached JWS, RFC 7515)") {
+  PK(jti)
+  iss / sub / aud
+  sp / edg / pth
+  inh
+  process
+  exp
+}
+
+A2A(secure_passport, "SecurePassport") {
+  PK(passport_id)
+  issuer / subject / audience
+  expires_at
+  state
+}
+
+A2A(passport_state, "PassportState") {
+  shape determined by
+  matched policy
+  (dynamic per request)
+}
+
+trusted_flow_jws -[hidden]right-> secure_passport
+secure_passport -[hidden]right-> passport_state
+
+' ==========================================
+' ROW 5: Sign Response
+' ==========================================
+A2A(sign_response, "SignResponse") {
+  detachedJws
+  securePassport
+  intentResolved  (when AGP)
+}
+
+' ==========================================
+' ROW 6: Audit
+' ==========================================
+Aud(audit_event, "AuditEvent\n(sign / verify / execute)") {
+  PK(eventId)
+  intentHash
+  passportId
+  jti
+  decision
+}
+
+' ==========================================
+' Relationships
+' ==========================================
+
+' Governance gates (abstract — concrete schema is out of scope)
+governance_policy ..> agent_record     : authorise
+governance_policy ..> prompt_template  : permit
+governance_policy ..> agent_capability : constrain
+governance_policy ..> passport_state   : scope keys
+
+' AGP intent resolution
+intent_payload ..> agent_capability : AGP filter
+intent_payload --> sign_request     : embedded if AGP
+
+' Sign request feeds artifacts
+process_context  --> trusted_flow_jws : edg / pth / process
+prompt_template  --> trusted_flow_jws : sp; inh = SHA-256(compiled)
+agent_record     --> trusted_flow_jws : sub / aud
+sign_request     --> trusted_flow_jws : produces
+sign_request     --> secure_passport  : produces
+
+' Passport composition
+secure_passport o-- passport_state : carries
+
+' Integrity
+trusted_flow_jws --> secure_passport : covers bytes
+
+' Sign output envelope
+trusted_flow_jws --> sign_response : detachedJws
+secure_passport  --> sign_response : securePassport
+agent_record     --> sign_response : intentResolved (when AGP)
+
+' Audit
+sign_request     --> audit_event : sign
+trusted_flow_jws --> audit_event : verify
+secure_passport  --> audit_event : execute
+
+' Compliance loop (informational)
+audit_event ..> governance_policy : compliance feedback
+
+@enduml

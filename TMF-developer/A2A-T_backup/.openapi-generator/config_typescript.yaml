@@ -1,0 +1,6 @@
+# OpenAPI Generator config for TypeScript client
+generatorName: typescript-fetch
+outputDir: ../src/typescript/generated/client
+additionalProperties:
+  npmName: "@a2a-t/client"
+  supportsES6: true

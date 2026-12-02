@@ -1,0 +1,49 @@
+name: "negotiation_target"
+version: "1.0"
+profile: "negotiation-t"
+interaction_mode: "NL"
+
+instructions:
+  - name: "Negotiation Type"
+    required: true
+    content: >-
+      This is a TARGET negotiation for goal clarification.
+      The executor needs to disambiguate the requester's intent
+      before proceeding with task execution.
+    variables: []
+
+  - name: "Original Objective"
+    required: true
+    content: >-
+      Original objective as stated: {{Original Objective}}.
+    variables:
+      - name: "Original Objective"
+        description: "The task goal as originally stated by the requester"
+        required: true
+
+  - name: "Objective Recognition"
+    required: true
+    content: >-
+      Recognized objective: {{Objective Recognition}}.
+    variables:
+      - name: "Objective Recognition"
+        description: "The executor's summarized understanding of the task goal"
+        required: true
+
+  - name: "Confirmation Request"
+    required: true
+    content: >-
+      {{Objective Confirmation}}
+    variables:
+      - name: "Objective Confirmation"
+        description: "Request for the requester to confirm or correct the understood goal"
+        required: true
+
+  - name: "Follow-up"
+    required: false
+    content: >-
+      Additional information needed: {{Follow Up Information}}.
+    variables:
+      - name: "Follow Up Information"
+        description: "Supplementary questions when the goal is ambiguous"
+        required: false

@@ -1,0 +1,37 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/Escalation",
+    "definitions": {
+        "Escalation": {
+            "properties": {
+                "reason": {
+                    "type": "string",
+                    "description": "Reason for escalation."
+                },
+                "severity": {
+                    "type": "string",
+                    "description": "Severity level."
+                },
+                "targetLevel": {
+                    "type": "string",
+                    "description": "Target support level."
+                },
+                "originalTaskId": {
+                    "type": "string",
+                    "description": "Reference to the original task."
+                },
+                "escalationChain": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Escalation chain (ordered list of escalation targets)."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "=============================================================================\n Communication Extension Messages (#48)\n =============================================================================",
+            "description": "============================================================================= Communication Extension Messages (#48) =============================================================================  Escalation metadata for support-level routing."
+        }
+    }
+}

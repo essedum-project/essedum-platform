@@ -1,0 +1,73 @@
+# A2A-T Structured Prompt Template (IG1453A)
+#
+# YAML Template Schema:
+#   name:             Template identifier (string)
+#   version:          Template version (string)
+#   profile:          A2A-T profile: "task-t", "event-t", or "negotiation-t"
+#   interaction_mode: "NL" (natural language), "STRUCTURED", or "HYBRID"
+#   instructions:     List of instruction blocks
+#     - name:         Section heading name (string)
+#       required:     Whether this section is mandatory (boolean)
+#       content:      Instruction text with {{variable}} placeholders (string)
+#       variables:    List of variable definitions
+#         - name:        Variable name matching {{name}} in content (string)
+#           description: What the variable represents (string)
+#           required:    Whether a value must be provided (boolean)
+
+name: "basic_ict_task"
+version: "1.0"
+profile: "task-t"
+interaction_mode: "NL"
+
+instructions:
+  - name: "Task Description"
+    required: true
+    content: >-
+      {{Task Description}}
+    variables:
+      - name: "Task Description"
+        description: "Fundamental requirements and description of the task"
+        required: true
+
+  - name: "Context"
+    required: false
+    content: >-
+      Event time: {{Event Time}}.
+      Location: {{Location}}.
+      Related information: {{Related Information}}.
+    variables:
+      - name: "Event Time"
+        description: "Timestamp when the triggering event occurred"
+        required: false
+      - name: "Location"
+        description: "Geographic or logical location context"
+        required: false
+      - name: "Related Information"
+        description: "Additional context, related alarms, metrics, or logs"
+        required: false
+
+  - name: "Constraints"
+    required: false
+    content: >-
+      Priority: {{Priority}}.
+      Time limit: {{Time Limit}}.
+      Additional constraints: {{Additional Constraints}}.
+    variables:
+      - name: "Priority"
+        description: "Task priority level (HIGH, MEDIUM, LOW)"
+        required: false
+      - name: "Time Limit"
+        description: "Maximum allowed time for task completion (ISO 8601 duration)"
+        required: false
+      - name: "Additional Constraints"
+        description: "Any other constraints on task execution"
+        required: false
+
+  - name: "Expected Output"
+    required: true
+    content: >-
+      {{Expected Output Format}}
+    variables:
+      - name: "Expected Output Format"
+        description: "Description of the anticipated output format and content"
+        required: true

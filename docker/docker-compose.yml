@@ -647,6 +647,59 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # ===========================================================================
+  # NETWORK TRIAGING (telecom demo: MCP tool server + A2A-T triaging agent)
+  # ===========================================================================
+
+  telecom-mcp:
+    build:
+      context: ..
+      dockerfile: mcp_server/Dockerfile
+    image: essedum/telecom-mcp:latest
+    container_name: essedum-telecom-mcp
+    hostname: telecom-mcp
+    environment:
+      - PYTHONUNBUFFERED=1
+      - OPENSEARCH_URL=${OPENSEARCH_URL:-}
+      - OPENSEARCH_USER=${OPENSEARCH_USER:-}
+      - OPENSEARCH_PASSWORD=${OPENSEARCH_PASSWORD:-}
+    ports:
+      - "${TELECOM_MCP_PORT:-8800}:8800"
+    restart: unless-stopped
+    networks:
+      - backend-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  triaging-agent:
+    build:
+      context: ../new-triaging-agent
+      dockerfile: Dockerfile
+    image: essedum/triaging-agent:latest
+    container_name: essedum-triaging-agent
+    hostname: triaging-agent
+    env_file: ../new-triaging-agent/.env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PUBLIC_AGENT_URL=http://triaging-agent:8080
+      - MCP_SERVER_URL=http://telecom-mcp:8800/mcp
+      - AGENT_PORT=8080
+    ports:
+      - "${TRIAGING_AGENT_PORT:-8086}:8080"
+    depends_on:
+      - telecom-mcp
+    restart: unless-stopped
+    networks:
+      - backend-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   py-job-executor:
     build:
       context: ../py-job-executer

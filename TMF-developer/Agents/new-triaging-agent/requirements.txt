@@ -1,0 +1,10 @@
+# Runtime dependencies for the Network Triaging Agent (new-triaging-agent).
+# The A2A-T package (`a2a_telecom`) is not on PyPI; it is vendored in ./vendor/.
+
+anthropic>=0.40.0          # Claude client (final summary)
+mcp>=1.2.0,<2              # MCP client (streamable-HTTP); mcp 2.x removed streamablehttp_client
+fastapi>=0.110.0           # HTTP app / SSE endpoints
+uvicorn[standard]>=0.27.0  # ASGI server
+httpx>=0.27.0              # async HTTP: observability API, gateway trigger
+pydantic>=2.6.0            # required by FastAPI
+PyYAML>=6.0                # imported by a2a_telecom.prompt

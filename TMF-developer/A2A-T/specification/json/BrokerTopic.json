@@ -1,0 +1,30 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/BrokerTopic",
+    "definitions": {
+        "BrokerTopic": {
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "description": "Topic label/path (e.g., \"fabric.agent\")."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Human-readable topic name."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Topic description."
+                },
+                "isRequired": {
+                    "type": "boolean",
+                    "description": "Whether subscription is required."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Broker Topic",
+            "description": "Broker topic definition."
+        }
+    }
+}

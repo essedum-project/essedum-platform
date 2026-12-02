@@ -1,0 +1,43 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/FabricCapability",
+    "definitions": {
+        "FabricCapability": {
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Capability name."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Capability description."
+                },
+                "inputs": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Input parameters or data types."
+                },
+                "outputs": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Output data types."
+                },
+                "dependencies": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Dependencies on other capabilities or agents."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Fabric Capability",
+            "description": "Extended capability with inputs, outputs, and dependencies."
+        }
+    }
+}

@@ -1,0 +1,37 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/FabricPrompt",
+    "definitions": {
+        "FabricPrompt": {
+            "properties": {
+                "promptId": {
+                    "type": "string",
+                    "description": "Unique prompt identifier."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Prompt name."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Prompt description."
+                },
+                "templateContent": {
+                    "type": "string",
+                    "description": "Prompt template content."
+                },
+                "variables": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Template variables."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Fabric Prompt",
+            "description": "A reusable prompt template in the catalog."
+        }
+    }
+}

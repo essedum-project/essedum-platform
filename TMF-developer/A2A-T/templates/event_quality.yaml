@@ -1,0 +1,52 @@
+name: "event_quality"
+version: "1.0"
+profile: "event-t"
+interaction_mode: "NL"
+
+instructions:
+  - name: "Subscription"
+    required: true
+    content: >-
+      Subscribe to network performance/quality events matching the
+      following criteria. Event subject: PERFORMANCE.
+    variables: []
+
+  - name: "Monitored Objects"
+    required: true
+    content: >-
+      Monitor objects: {{Monitored Objects}}.
+      Service scope: {{Service Scope}}.
+    variables:
+      - name: "Monitored Objects"
+        description: "Network elements or services to monitor for quality events"
+        required: true
+      - name: "Service Scope"
+        description: "Service-level monitoring scope (e.g., specific service, customer segment)"
+        required: false
+
+  - name: "Notification Conditions"
+    required: true
+    content: >-
+      QoS thresholds: {{QoS Thresholds}}.
+      SLA violation detection: {{SLA Violations}}.
+      Escalation conditions: {{Escalation Conditions}}.
+    variables:
+      - name: "QoS Thresholds"
+        description: "QoS/QoE metric thresholds (e.g., latency > 50ms, throughput < 100Mbps)"
+        required: true
+      - name: "SLA Violations"
+        description: "SLA violation detection rules"
+        required: false
+      - name: "Escalation Conditions"
+        description: "Conditions for automatic escalation"
+        required: false
+
+  - name: "Reporting Format"
+    required: false
+    content: >-
+      Report events in {{Reporting Format}} format.
+      Include: KPI values, affected services, baseline comparison.
+    variables:
+      - name: "Reporting Format"
+        description: "Desired format for event notifications"
+        required: false

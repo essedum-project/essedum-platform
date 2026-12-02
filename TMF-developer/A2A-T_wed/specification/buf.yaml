@@ -1,0 +1,19 @@
+version: v2
+deps:
+  - buf.build/googleapis/googleapis
+lint:
+  use:
+    - STANDARD
+    - COMMENTS
+  except:
+    - PACKAGE_DIRECTORY_MATCH
+    - DIRECTORY_SAME_PACKAGE        # multiple packages coexist in specification/
+    - RPC_REQUEST_STANDARD_NAME     # existing RPCs reuse shared message types
+    - RPC_RESPONSE_STANDARD_NAME    # existing RPCs reuse shared message types
+    - RPC_REQUEST_RESPONSE_UNIQUE   # existing RPCs reuse shared message types
+    - IMPORT_USED                   # existing unused imports in a2a_agp.proto
+    - COMMENT_FIELD                 # existing undocumented fields
+    - COMMENT_ONEOF                 # existing undocumented oneofs
+breaking:
+  use:
+    - FILE

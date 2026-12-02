@@ -1,0 +1,637 @@
+// A2A-T Fabric-T: Agent Fabric Extension
+// Extension of the A2A-T telecom extension family for agent lifecycle
+// management, registry, catalog, and broker integration.
+//
+// Based on the Agent Fabric concept from the agent-api project,
+// converged onto the A2A + A2A-T protocol stack.
+//
+// Extension URIs (pre-graduation):
+//   Fabric-T (Registry): https://github.com/a2a-t/extensions-telecom/fabric-t/registry/v1
+//   Fabric-T (Catalog):  https://github.com/a2a-t/extensions-telecom/fabric-t/catalog/v1
+//   Fabric-T (Profile):  https://github.com/a2a-t/extensions-telecom/fabric-t/profile/v1
+
+syntax = "proto3";
+package a2a.ext.telecom.v1;
+
+import "a2a_telecom.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "A2AFabric";
+option java_package = "org.a2aprotocol.ext.telecom.v1";
+option go_package = "a2aprotocol.org/a2a/ext/telecom/v1";
+
+// =============================================================================
+// Fabric-T Enumerations
+// =============================================================================
+
+// Agent kind classification based on AI agent taxonomy.
+enum AgentKind {
+  // Unspecified agent kind.
+  AGENT_KIND_UNSPECIFIED = 0;
+  // Simple reflex agent operating on condition-action rules.
+  AGENT_KIND_SIMPLE_REFLEX = 1;
+  // Model-based agent maintaining internal state.
+  AGENT_KIND_MODEL_BASED = 2;
+  // Goal-based agent pursuing desired states.
+  AGENT_KIND_GOAL_BASED = 3;
+  // Utility-based agent optimizing a utility function.
+  AGENT_KIND_UTILITY_BASED = 4;
+  // Copilot agent assisting human operators.
+  AGENT_KIND_COPILOT = 5;
+}
+
+// Operational state of an agent in the Fabric.
+enum AgentOperationalState {
+  // Unspecified state.
+  AGENT_OPERATIONAL_STATE_UNSPECIFIED = 0;
+  // Agent is idle, ready to accept tasks.
+  AGENT_OPERATIONAL_STATE_IDLE = 1;
+  // Agent is actively processing tasks.
+  AGENT_OPERATIONAL_STATE_ACTIVE = 2;
+  // Agent is pending initialization or approval.
+  AGENT_OPERATIONAL_STATE_PENDING = 3;
+  // Agent has completed all tasks.
+  AGENT_OPERATIONAL_STATE_COMPLETED = 4;
+  // Agent has failed.
+  AGENT_OPERATIONAL_STATE_FAILED = 5;
+  // Agent is paused.
+  AGENT_OPERATIONAL_STATE_PAUSED = 6;
+  // Agent is in error state.
+  AGENT_OPERATIONAL_STATE_ERROR = 7;
+  // Agent is communicating with other agents.
+  AGENT_OPERATIONAL_STATE_COMMUNICATING = 8;
+  // Agent is in learning/training mode.
+  AGENT_OPERATIONAL_STATE_LEARNING = 9;
+  // Agent is under maintenance.
+  AGENT_OPERATIONAL_STATE_MAINTENANCE = 10;
+  // Agent has been removed from the Fabric.
+  AGENT_OPERATIONAL_STATE_REMOVED = 11;
+}
+
+// Functional scenario categories aligned with telecom operations.
+enum FunctionalScenario {
+  // Unspecified scenario.
+  FUNCTIONAL_SCENARIO_UNSPECIFIED = 0;
+  // Service marketing operations.
+  FUNCTIONAL_SCENARIO_SERVICE_MARKETING = 1;
+  // Service provisioning and activation.
+  FUNCTIONAL_SCENARIO_SERVICE_PROVISIONING = 2;
+  // Service assurance and monitoring.
+  FUNCTIONAL_SCENARIO_SERVICE_ASSURANCE = 3;
+  // Customer complaint handling.
+  FUNCTIONAL_SCENARIO_COMPLAINT_HANDLING = 4;
+  // Network planning and design.
+  FUNCTIONAL_SCENARIO_NETWORK_PLANNING = 5;
+  // Network deployment.
+  FUNCTIONAL_SCENARIO_NETWORK_DEPLOYMENT = 6;
+  // Fault management.
+  FUNCTIONAL_SCENARIO_FAULT_MANAGEMENT = 7;
+  // Network change management.
+  FUNCTIONAL_SCENARIO_NETWORK_CHANGE = 8;
+  // Quality optimization.
+  FUNCTIONAL_SCENARIO_QUALITY_OPTIMIZATION = 9;
+  // Energy efficiency.
+  FUNCTIONAL_SCENARIO_ENERGY_EFFICIENCY = 10;
+  // Resource management.
+  FUNCTIONAL_SCENARIO_RESOURCE_MANAGEMENT = 11;
+}
+
+// State of a goal for goal-based agents.
+enum GoalState {
+  // Unspecified state.
+  GOAL_STATE_UNSPECIFIED = 0;
+  // Goal is pending.
+  GOAL_STATE_PENDING = 1;
+  // Goal is actively being pursued.
+  GOAL_STATE_ACTIVE = 2;
+  // Goal has been achieved.
+  GOAL_STATE_ACHIEVED = 3;
+  // Goal has failed.
+  GOAL_STATE_FAILED = 4;
+}
+
+// State of an objective for utility-based agents.
+enum ObjectiveState {
+  // Unspecified state.
+  OBJECTIVE_STATE_UNSPECIFIED = 0;
+  // Objective is pending.
+  OBJECTIVE_STATE_PENDING = 1;
+  // Objective is actively being optimized.
+  OBJECTIVE_STATE_ACTIVE = 2;
+  // Objective is paused.
+  OBJECTIVE_STATE_PAUSED = 3;
+  // Objective has been deleted.
+  OBJECTIVE_STATE_DELETED = 4;
+}
+
+// Types of agent memory.
+enum MemoryType {
+  // Unspecified memory type.
+  MEMORY_TYPE_UNSPECIFIED = 0;
+  // Working memory for current task context.
+  MEMORY_TYPE_WORKING = 1;
+  // Episodic memory for past experiences.
+  MEMORY_TYPE_EPISODIC = 2;
+  // Semantic memory for general knowledge.
+  MEMORY_TYPE_SEMANTIC = 3;
+  // Procedural memory for skills and procedures.
+  MEMORY_TYPE_PROCEDURAL = 4;
+}
+
+// Access mode for LLM endpoints.
+enum LLMAccessMode {
+  // Unspecified access mode.
+  LLM_ACCESS_MODE_UNSPECIFIED = 0;
+  // Direct API access to the LLM.
+  LLM_ACCESS_MODE_DIRECT = 1;
+  // LLM accessed via internal service.
+  LLM_ACCESS_MODE_INTERNAL_SERVICE = 2;
+  // LLM accessed via external service.
+  LLM_ACCESS_MODE_EXTERNAL_SERVICE = 3;
+}
+
+// Protocol for broker communication.
+enum BrokerProtocol {
+  // Unspecified protocol.
+  BROKER_PROTOCOL_UNSPECIFIED = 0;
+  // Apache Kafka.
+  BROKER_PROTOCOL_KAFKA = 1;
+  // MQTT.
+  BROKER_PROTOCOL_MQTT = 2;
+}
+
+// Types of Fabric operations.
+enum FabricOperationType {
+  // Unspecified operation.
+  FABRIC_OPERATION_TYPE_UNSPECIFIED = 0;
+  // Register an agent with the Fabric.
+  FABRIC_OPERATION_TYPE_REGISTER = 1;
+  // Update an agent's registration.
+  FABRIC_OPERATION_TYPE_UPDATE = 2;
+  // Deregister an agent from the Fabric.
+  FABRIC_OPERATION_TYPE_DEREGISTER = 3;
+  // Discover agents in the Fabric.
+  FABRIC_OPERATION_TYPE_DISCOVER = 4;
+  // Query an agent's operational status.
+  FABRIC_OPERATION_TYPE_STATUS_QUERY = 5;
+}
+
+// Communication interaction patterns.
+enum CommunicationPattern {
+  // Unspecified pattern.
+  COMMUNICATION_PATTERN_UNSPECIFIED = 0;
+  // Standard chat/conversation.
+  COMMUNICATION_PATTERN_CHAT = 1;
+  // Task delegation.
+  COMMUNICATION_PATTERN_DELEGATE = 2;
+  // Escalation to higher support level.
+  COMMUNICATION_PATTERN_ESCALATE = 3;
+  // Multi-agent debate/discussion.
+  COMMUNICATION_PATTERN_DEBATE = 4;
+  // Async report/callback.
+  COMMUNICATION_PATTERN_REPORT = 5;
+}
+
+// =============================================================================
+// Agent Profile Messages (#45)
+// =============================================================================
+
+// Full agent profile metadata for Agent Card extension.
+message FabricAgentProfile {
+  // The kind/classification of this agent.
+  AgentKind agent_kind = 1;
+
+  // Current operational state.
+  AgentOperationalState operational_state = 2;
+
+  // Primary functional scenario this agent serves.
+  FunctionalScenario functional_scenario = 3;
+
+  // Whether this agent is a meta-agent (manages other agents).
+  bool meta_agent = 4;
+
+  // AI model configuration.
+  AgentAIModel ai_model = 5;
+
+  // Deployment information.
+  Deployment deployment = 6;
+
+  // Extended capabilities with inputs/outputs/dependencies.
+  repeated FabricCapability capabilities = 7;
+
+  // Goals for goal-based agents.
+  repeated Goal goals = 8;
+
+  // Objectives for utility-based agents.
+  repeated Objective objectives = 9;
+
+  // Agent memory types and configurations.
+  repeated AgentMemory memories = 10;
+
+  // Condition-action rules for simple reflex agents.
+  repeated Rule rules = 11;
+
+  // Supported collaboration patterns from IG1251E.
+  repeated CollaborationPattern supported_patterns = 12;
+
+  // Optional. Additional profile attributes.
+  google.protobuf.Struct additional_attributes = 13;
+}
+
+// AI model configuration (LLM and/or ML).
+message AgentAIModel {
+  // LLM configurations.
+  repeated LLMLocator llms = 1;
+
+  // ML model configurations.
+  repeated MLModel ml_models = 2;
+}
+
+// LLM endpoint and access configuration.
+message LLMLocator {
+  // Model name/identifier (e.g., "ollama/qwen3:32b").
+  string model_name = 1;
+
+  // Access mode for the LLM.
+  LLMAccessMode access_mode = 2;
+
+  // URL of the LLM endpoint.
+  string url = 3;
+
+  // Optional. API key reference (not the key itself).
+  string api_key_ref = 4;
+}
+
+// Machine learning model configuration.
+message MLModel {
+  // Model name.
+  string model_name = 1;
+
+  // ML framework (e.g., "TensorFlow", "PyTorch").
+  string framework = 2;
+
+  // Model version.
+  string version = 3;
+
+  // Optional. Model endpoint URL.
+  string url = 4;
+}
+
+// Deployment information for an agent or resource.
+message Deployment {
+  // Network layer (reuses a2a_telecom.proto enum).
+  NetworkLayer layer = 1;
+
+  // Network domain (reuses a2a_telecom.proto enum).
+  NetworkDomain domain = 2;
+
+  // Geographic or logical region.
+  string region = 3;
+
+  // Deployment scope (e.g., "site", "cluster", "national").
+  string scope = 4;
+
+  // Endpoint URL.
+  string url = 5;
+}
+
+// Extended capability with inputs, outputs, and dependencies.
+message FabricCapability {
+  // Capability name.
+  string name = 1;
+
+  // Capability description.
+  string description = 2;
+
+  // Input parameters or data types.
+  repeated string inputs = 3;
+
+  // Output data types.
+  repeated string outputs = 4;
+
+  // Dependencies on other capabilities or agents.
+  repeated string dependencies = 5;
+}
+
+// A goal for goal-based agents.
+message Goal {
+  // Unique goal identifier.
+  string goal_id = 1;
+
+  // Goal description.
+  string description = 2;
+
+  // Target state to achieve.
+  string target_state = 3;
+
+  // Current goal state.
+  GoalState state = 4;
+
+  // Priority (higher = more important).
+  int32 priority = 5;
+}
+
+// An objective for utility-based agents.
+message Objective {
+  // Unique objective identifier.
+  string objective_id = 1;
+
+  // Objective description.
+  string description = 2;
+
+  // Current objective state.
+  ObjectiveState state = 3;
+
+  // Utility metrics to optimize.
+  repeated UtilityMetric metrics = 4;
+}
+
+// A single metric within a utility function.
+message UtilityMetric {
+  // Metric name.
+  string name = 1;
+
+  // Weight in the utility function (0.0 to 1.0).
+  double weight = 2;
+
+  // Target value.
+  double target_value = 3;
+
+  // Unit of measurement.
+  string unit = 4;
+}
+
+// Agent memory type and configuration.
+message AgentMemory {
+  // Type of memory.
+  MemoryType memory_type = 1;
+
+  // Description of what this memory stores.
+  string description = 2;
+
+  // Optional. MCP tool references for memory management.
+  repeated string tool_refs = 3;
+}
+
+// A condition-action rule for simple reflex agents.
+message Rule {
+  // Rule identifier.
+  string rule_id = 1;
+
+  // Condition expression.
+  string condition = 2;
+
+  // Action to take when condition is met.
+  string action = 3;
+
+  // Priority for conflict resolution.
+  int32 priority = 4;
+}
+
+// =============================================================================
+// Fabric Operation Messages (#46)
+// =============================================================================
+
+// Envelope for registry and catalog operations via A2A metadata.
+message FabricOperation {
+  // The type of fabric operation.
+  FabricOperationType operation_type = 1;
+
+  // The operation-specific payload.
+  // The operation payload, exactly one of the operation types.
+  oneof operation {
+    // Agent registration data.
+    AgentRegistration agent_registration = 2;
+    // Agent discovery filter.
+    AgentDiscoveryFilter agent_discovery_filter = 3;
+  }
+}
+
+// Registration request/response data.
+message AgentRegistration {
+  // Agent identifier (assigned by Fabric on registration).
+  string agent_id = 1;
+
+  // URL of the agent's Agent Card.
+  string agent_card_url = 2;
+
+  // Requested broker topics.
+  repeated string requested_topics = 3;
+
+  // Registration timestamp.
+  google.protobuf.Timestamp registered_at = 4;
+
+  // Fabric configuration returned on successful registration.
+  FabricConfig fabric_config = 5;
+}
+
+// Filter criteria for agent discovery.
+message AgentDiscoveryFilter {
+  // Filter by network domain.
+  NetworkDomain domain = 1;
+
+  // Filter by network layer.
+  NetworkLayer layer = 2;
+
+  // Filter by agent kind.
+  AgentKind agent_kind = 3;
+
+  // Filter by functional scenario.
+  FunctionalScenario functional_scenario = 4;
+
+  // Filter by capability tags.
+  repeated string capability_tags = 5;
+
+  // Free-text search query.
+  string query = 6;
+}
+
+// Broker configuration returned upon successful registration.
+message FabricConfig {
+  // Broker host.
+  string broker_host = 1;
+
+  // Broker port.
+  int32 broker_port = 2;
+
+  // Broker protocol.
+  BrokerProtocol broker_protocol = 3;
+
+  // Assigned broker topics.
+  repeated BrokerTopic broker_topics = 4;
+
+  // Fabric identifier.
+  string fabric_id = 5;
+}
+
+// Broker topic definition.
+message BrokerTopic {
+  // Topic label/path (e.g., "fabric.agent").
+  string label = 1;
+
+  // Human-readable topic name.
+  string name = 2;
+
+  // Topic description.
+  string description = 3;
+
+  // Whether subscription is required.
+  bool is_required = 4;
+}
+
+// =============================================================================
+// Resource & Tool Catalog Messages (#47)
+// =============================================================================
+
+// A resource in the Fabric catalog.
+message FabricResource {
+  // Unique resource identifier.
+  string resource_id = 1;
+
+  // Resource name.
+  string name = 2;
+
+  // Resource description.
+  string description = 3;
+
+  // Resource URI.
+  string uri = 4;
+
+  // MIME type.
+  string mime_type = 5;
+
+  // Deployment information.
+  Deployment deployment = 6;
+
+  // Optional. Additional attributes.
+  google.protobuf.Struct attributes = 7;
+}
+
+// A tool in the Fabric catalog.
+message FabricTool {
+  // Unique tool identifier.
+  string tool_id = 1;
+
+  // Tool name.
+  string name = 2;
+
+  // Tool description.
+  string description = 3;
+
+  // Input parameters.
+  repeated ToolInputParameter input_parameters = 4;
+
+  // Output schema.
+  ToolOutputSchema output_schema = 5;
+
+  // Deployment information.
+  Deployment deployment = 6;
+}
+
+// Tool input parameter definition.
+message ToolInputParameter {
+  // Parameter name.
+  string name = 1;
+
+  // Parameter type (e.g., "string", "integer", "object").
+  string type = 2;
+
+  // Parameter description.
+  string description = 3;
+
+  // Whether the parameter is required.
+  bool required = 4;
+
+  // Optional. Default value as JSON string.
+  string default_value = 5;
+}
+
+// Tool output schema definition.
+message ToolOutputSchema {
+  // Output format (e.g., "application/json", "text/plain").
+  string format = 1;
+
+  // Optional. JSON Schema reference for the output.
+  string schema_ref = 2;
+}
+
+// A reusable prompt template in the catalog.
+message FabricPrompt {
+  // Unique prompt identifier.
+  string prompt_id = 1;
+
+  // Prompt name.
+  string name = 2;
+
+  // Prompt description.
+  string description = 3;
+
+  // Prompt template content.
+  string template_content = 4;
+
+  // Template variables.
+  repeated string variables = 5;
+}
+
+// =============================================================================
+// Communication Extension Messages (#48)
+// =============================================================================
+
+// Escalation metadata for support-level routing.
+message Escalation {
+  // Reason for escalation.
+  string reason = 1;
+
+  // Severity level.
+  string severity = 2;
+
+  // Target support level.
+  string target_level = 3;
+
+  // Reference to the original task.
+  string original_task_id = 4;
+
+  // Escalation chain (ordered list of escalation targets).
+  repeated string escalation_chain = 5;
+}
+
+// Multi-agent debate/discussion metadata.
+message Debate {
+  // Debate topic.
+  string topic = 1;
+
+  // Participating agent identifiers.
+  repeated string participant_agents = 2;
+
+  // Debate rules or format.
+  string rules = 3;
+
+  // Current round number.
+  int32 current_round = 4;
+
+  // Maximum number of rounds.
+  int32 max_rounds = 5;
+
+  // Agent positions in the current round.
+  repeated string positions = 6;
+}
+
+// Async callback/report metadata.
+message Report {
+  // Report type (e.g., "diagnosis", "optimization", "compliance").
+  string report_type = 1;
+
+  // Report summary.
+  string summary = 2;
+
+  // Detailed results.
+  google.protobuf.Struct detailed_results = 3;
+
+  // Reference to the originating task.
+  string callback_task_id = 4;
+
+  // Completion status.
+  string completion_status = 5;
+}

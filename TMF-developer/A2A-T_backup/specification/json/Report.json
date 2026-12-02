@@ -1,0 +1,35 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/Report",
+    "definitions": {
+        "Report": {
+            "properties": {
+                "reportType": {
+                    "type": "string",
+                    "description": "Report type (e.g., \"diagnosis\", \"optimization\", \"compliance\")."
+                },
+                "summary": {
+                    "type": "string",
+                    "description": "Report summary."
+                },
+                "detailedResults": {
+                    "additionalProperties": true,
+                    "type": "object",
+                    "description": "Detailed results."
+                },
+                "callbackTaskId": {
+                    "type": "string",
+                    "description": "Reference to the originating task."
+                },
+                "completionStatus": {
+                    "type": "string",
+                    "description": "Completion status."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Report",
+            "description": "Async callback/report metadata."
+        }
+    }
+}

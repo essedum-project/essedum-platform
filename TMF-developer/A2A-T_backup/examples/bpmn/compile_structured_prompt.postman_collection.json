@@ -1,0 +1,558 @@
+{
+  "info": {
+    "_postman_id": "0c9e4400-cp01-4a55-9b00-cp01p01tests1",
+    "name": "compile_structured_prompt — tests",
+    "description": "Focused test collection for `compile_structured_prompt.bpmn` — the prompt-compilation flow with **5-tuple policy match + input-state validation**.\n\n## Policy match key (5-tuple)\n\n| # | field | example |\n|---|---|---|\n| 1 | `caller`          | `main-orchestrator-agent` (= `agentFrom`) |\n| 2 | `callee`          | `fiber-agent` (= `agentTo`) |\n| 3 | `edgeId`          | `E_GW_ForkFeasibility_FiberEval` |\n| 4 | `templateName`    | `fiber-feasibility-eval` (snake_case is matched internally) |\n| 5 | `templateVersion` | `#latest` (defaults to `#latest` if omitted) |\n\nAll 5 must match a row in `policiesRegistry` for the policy to fire. Mismatch on any field → `policy_not_found`.\n\nIf the matched policy has non-empty `requires_state[]`, each named field on `inputState` must be non-null → otherwise `incomplete_state`.\n\n## Variables\n\n- `host` — `https://stage-api.mef.dev`\n- `basicAuth` — `Basic dnR5bWJjcmVhZDEyMzQ6dnR5bWJjcmVhZDEyMzQ=` (vtymbcread1234:vtymbcread1234)\n\n## Folders\n\n| # | Folder | Coverage |\n|---|---|---|\n| 1 | Happy path — no state required   | Fork-stage feasibility calls (empty inputState OK) |\n| 2 | Happy path — full state required | Execute-stage repair calls (4 state models present) |\n| 3 | Errors — state rejected          | incomplete_state (null model, null inputState) |\n| 4 | Errors — identity rejected       | policy_not_found on caller / callee / edgeId / version mismatch |\n\n## Endpoint\n\n`POST {{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto`\n\nAuth: `Authorization: {{basicAuth}}` header.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      { "key": "key",   "value": "Authorization",   "type": "string" },
+      { "key": "value", "value": "{{basicAuth}}",   "type": "string" },
+      { "key": "in",    "value": "header",          "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "host",      "value": "https://stage-api.mef.dev",                       "type": "string" },
+    { "key": "basicAuth", "value": "Basic dnR5bWJjcmVhZDEyMzQ6dnR5bWJjcmVhZDEyMzQ=", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. Happy path — no state required (fork stage)",
+      "description": "Feasibility-evaluation policies (`POL-E_GW_ForkFeasibility_*`) have empty `requires_state`. The orchestrator may dispatch with `inputState` omitted entirely. Expected: 200 with `structuredPrompt` + `tokenId`.",
+      "item": [
+        {
+          "name": "1.1 · Fiber feasibility — no inputState",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('has structuredPrompt', () => pm.expect(body.structuredPrompt).to.be.an('object'));",
+                  "pm.test('has tokenId', () => pm.expect(body.tokenId).to.be.a('string').and.not.empty);",
+                  "pm.test('templateId is fiber_feasibility_eval', () => pm.expect(body.structuredPrompt.templateId).to.eql('fiber_feasibility_eval'));",
+                  "pm.test('agentTo echoed', () => pm.expect(body.agentTo).to.eql('fiber-agent'));",
+                  "pm.test('edgeId echoed', () => pm.expect(body.edgeId).to.eql('E_GW_ForkFeasibility_FiberEval'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"fiber-feasibility-eval\",\n  \"templateVersion\": \"#latest\",\n  \"agentFrom\": \"main-orchestrator-agent\",\n  \"agentTo\": \"fiber-agent\",\n  \"edgeId\": \"E_GW_ForkFeasibility_FiberEval\",\n  \"branch\": \"FiberEval\",\n  \"inputData\": {\n    \"alarm\": {\n      \"id\": \"ALM-2026-0406-0042\",\n      \"probableCause\": \"Base Station Signal Loss\",\n      \"severity\": \"critical\",\n      \"affectedResource\": \"BTS-KV-0447\",\n      \"alarmType\": \"equipment\",\n      \"timestamp\": \"2026-04-06T08:42:00Z\"\n    },\n    \"incident\": {\n      \"id\": \"INC-2026-0406-0447\",\n      \"priority\": \"critical\",\n      \"status\": \"open\",\n      \"description\": \"Base station offline\"\n    },\n    \"contextEnrichment\": {\n      \"confidence\": 0.85,\n      \"characteristic\": [\n        { \"name\": \"fiberSpanId\", \"value\": \"FBR-SPAN-0447-KV-CORE\" },\n        { \"name\": \"siteCode\",   \"value\": \"KV-0447\" }\n      ]\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto",
+              "host": ["{{host}}"],
+              "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"],
+              "query": [
+                { "key": "debug", "value": "false" },
+                { "key": "async", "value": "false" },
+                { "key": "run",   "value": "auto"  }
+              ]
+            },
+            "description": "Matches `POL-E_GW_ForkFeasibility_FiberEval` on full 5-tuple. `requires_state` is empty so the state check is skipped."
+          }
+        },
+        {
+          "name": "1.2 · IP feasibility — no inputState",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('templateId is ip_feasibility_eval', () => pm.expect(body.structuredPrompt.templateId).to.eql('ip_feasibility_eval'));",
+                  "pm.test('agentTo echoed', () => pm.expect(body.agentTo).to.eql('ip-transport-agent'));",
+                  "pm.test('edgeId echoed', () => pm.expect(body.edgeId).to.eql('E_GW_ForkFeasibility_IPEval'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"ip-feasibility-eval\",\n  \"templateVersion\": \"#latest\",\n  \"agentFrom\": \"main-orchestrator-agent\",\n  \"agentTo\": \"ip-transport-agent\",\n  \"edgeId\": \"E_GW_ForkFeasibility_IPEval\",\n  \"branch\": \"IPEval\",\n  \"inputData\": {\n    \"alarm\": { \"id\": \"ALM-2026-0406-0042\", \"probableCause\": \"Base Station Signal Loss\", \"severity\": \"critical\", \"affectedResource\": \"BTS-KV-0447\", \"alarmType\": \"equipment\", \"timestamp\": \"2026-04-06T08:42:00Z\" },\n    \"incident\": { \"id\": \"INC-2026-0406-0447\", \"priority\": \"critical\", \"status\": \"open\", \"description\": \"Base station offline\" },\n    \"contextEnrichment\": { \"confidence\": 0.85, \"characteristic\": [ { \"name\": \"alternateRing\", \"value\": \"RING-KV-CORE-B\" } ] }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto",
+              "host": ["{{host}}"],
+              "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"],
+              "query": [
+                { "key": "debug", "value": "false" },
+                { "key": "async", "value": "false" },
+                { "key": "run",   "value": "auto"  }
+              ]
+            },
+            "description": "Matches `POL-E_GW_ForkFeasibility_IPEval` on 5-tuple. Empty state contract."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Happy path — full state required (execute stage)",
+      "description": "Execute-stage policies (`POL-E_GW_SelectRepair_*`) require 4 state models filled in:\n\n1. `approvalDecision` (`ApprovalDecision`)\n2. `feasibilityFiber` (`FeasibilityEvaluation`)\n3. `feasibilityIP`    (`FeasibilityEvaluation`)\n4. `feasibilityRAN`   (`FeasibilityEvaluation`)\n\nEach must be non-null in `inputState`. Expected: 200.",
+      "item": [
+        {
+          "name": "2.1 · Fiber reconnect — full inputState",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('has tokenId', () => pm.expect(body.tokenId).to.be.a('string').and.not.empty);",
+                  "pm.test('templateId is fiber_reconnect_execute', () => pm.expect(body.structuredPrompt.templateId).to.eql('fiber_reconnect_execute'));",
+                  "pm.test('edgeId echoed', () => pm.expect(body.edgeId).to.eql('E_GW_SelectRepair_FiberReconnect'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"fiber-reconnect-execute\",\n  \"templateVersion\": \"#latest\",\n  \"agentFrom\": \"main-orchestrator-agent\",\n  \"agentTo\": \"fiber-agent\",\n  \"edgeId\": \"E_GW_SelectRepair_FiberReconnect\",\n  \"branch\": \"FiberReconnect\",\n  \"inputData\": {\n    \"alarm\":    { \"id\": \"ALM-2026-0406-0042\", \"probableCause\": \"Base Station Signal Loss\", \"severity\": \"critical\", \"affectedResource\": \"BTS-KV-0447\", \"alarmType\": \"equipment\", \"timestamp\": \"2026-04-06T08:42:00Z\" },\n    \"incident\": { \"id\": \"INC-2026-0406-0447\", \"priority\": \"critical\", \"status\": \"open\", \"description\": \"Base station offline\" },\n    \"contextEnrichment\":   { \"confidence\": 0.85, \"characteristic\": [ { \"name\": \"fiberSpanId\", \"value\": \"FBR-SPAN-0447-KV-CORE\" } ] },\n    \"feasibilityEvaluation\": { \"decision\": \"yes\", \"confidence\": 0.92, \"constraints\": [\"requires 30-min maintenance window\"] },\n    \"executionOrder\":        { \"id\": \"EO-2026-0406-001\", \"rollbackPlan\": \"revert to original splice\", \"maintenanceWindow\": \"30 minutes\" }\n  },\n  \"inputState\": {\n    \"feasibilityFiber\":  { \"decision\": \"yes\", \"confidence\": 0.92, \"constraints\": [\"30-min maintenance window\"] },\n    \"feasibilityIP\":     { \"decision\": \"yes\", \"confidence\": 0.78, \"constraints\": [\"alternate ring spare capacity ok\"] },\n    \"feasibilityRAN\":    { \"decision\": \"no\",  \"confidence\": 0.45, \"constraints\": [\"neighbour cell coverage gap\"] },\n    \"approvalDecision\":  { \"id\": \"APR-2026-0406-001\", \"decision\": \"approved\", \"approver\": \"NOC-Operator-1\", \"timestamp\": \"2026-04-06T08:44:01Z\", \"comment\": \"low risk, fiber preferred\" }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto",
+              "host": ["{{host}}"],
+              "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"],
+              "query": [
+                { "key": "debug", "value": "false" },
+                { "key": "async", "value": "false" },
+                { "key": "run",   "value": "auto"  }
+              ]
+            },
+            "description": "Matches `POL-E_GW_SelectRepair_FiberReconnect` (default arm). All 4 required state models are non-null — passes."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Errors — state rejected",
+      "description": "Negative-path tests for `incomplete_state`. Identity matched the policy on 5-tuple, but the demanded state models are missing/null.\n\nEach error request carries two saved examples — `204 No Content` (platform variant) and `500 Internal Server Error` (`ErrorResponse` from `HandleException`).",
+      "item": [
+        {
+          "name": "3.1 · incomplete_state — approvalDecision is null",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 or 500 (rejected)', () => pm.expect([204, 500]).to.include(pm.response.code));",
+                  "if (pm.response.code === 500) {",
+                  "    const body = pm.response.json();",
+                  "    pm.test('Message contains incomplete_state', () => pm.expect(body.Message || body.message || '').to.include('incomplete_state'));",
+                  "    pm.test('Message names approvalDecision', () => pm.expect(body.Message || body.message || '').to.include('approvalDecision'));",
+                  "} else {",
+                  "    pm.test('204 has empty body', () => pm.expect(pm.response.text()).to.be.empty);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"fiber-reconnect-execute\",\n  \"templateVersion\": \"#latest\",\n  \"agentFrom\": \"main-orchestrator-agent\",\n  \"agentTo\": \"fiber-agent\",\n  \"edgeId\": \"E_GW_SelectRepair_FiberReconnect\",\n  \"branch\": \"FiberReconnect\",\n  \"inputData\": {\n    \"alarm\":    { \"id\": \"ALM-2026-0406-0042\", \"probableCause\": \"Base Station Signal Loss\", \"severity\": \"critical\", \"affectedResource\": \"BTS-KV-0447\", \"alarmType\": \"equipment\", \"timestamp\": \"2026-04-06T08:42:00Z\" },\n    \"incident\": { \"id\": \"INC-2026-0406-0447\", \"priority\": \"critical\", \"status\": \"open\", \"description\": \"Base station offline\" }\n  },\n  \"inputState\": {\n    \"feasibilityFiber\": { \"decision\": \"yes\", \"confidence\": 0.92, \"constraints\": [] },\n    \"feasibilityIP\":    { \"decision\": \"yes\", \"confidence\": 0.78, \"constraints\": [] },\n    \"feasibilityRAN\":   { \"decision\": \"no\",  \"confidence\": 0.45, \"constraints\": [] },\n    \"approvalDecision\": null\n  }\n}"
+            },
+            "url": {
+              "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto",
+              "host": ["{{host}}"],
+              "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"],
+              "query": [
+                { "key": "debug", "value": "false" },
+                { "key": "async", "value": "false" },
+                { "key": "run",   "value": "auto"  }
+              ]
+            },
+            "description": "5-tuple matches `POL-E_GW_SelectRepair_FiberReconnect`, but `approvalDecision` is explicitly null."
+          },
+          "response": [
+            {
+              "name": "204 — platform variant (empty body)",
+              "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ ... see request body ... }" }, "url": { "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto", "host": ["{{host}}"], "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"], "query": [{ "key": "debug", "value": "false" }, { "key": "async", "value": "false" }, { "key": "run", "value": "auto" }] } },
+              "status": "No Content", "code": 204, "_postman_previewlanguage": "text",
+              "header": [{ "key": "Date", "value": "Wed, 30 Apr 2026 09:00:00 GMT" }, { "key": "Content-Length", "value": "0" }],
+              "cookie": [], "body": ""
+            },
+            {
+              "name": "500 — ErrorResponse from HandleException",
+              "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ ... see request body ... }" }, "url": { "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto", "host": ["{{host}}"], "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"], "query": [{ "key": "debug", "value": "false" }, { "key": "async", "value": "false" }, { "key": "run", "value": "auto" }] } },
+              "status": "Internal Server Error", "code": 500, "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "cookie": [],
+              "body": "{\n  \"LevelMessage\": \"11\",\n  \"statusCode\": 500,\n  \"Message\": \"incomplete_state: required state model 'approvalDecision' is null in inputState (policy POL-E_GW_SelectRepair_FiberReconnect)\",\n  \"State\": \"1\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "3.2 · incomplete_state — feasibilityRAN missing (omitted)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 or 500 (rejected)', () => pm.expect([204, 500]).to.include(pm.response.code));",
+                  "if (pm.response.code === 500) {",
+                  "    const body = pm.response.json();",
+                  "    pm.test('Message contains incomplete_state', () => pm.expect(body.Message || body.message || '').to.include('incomplete_state'));",
+                  "    pm.test('Message names feasibilityRAN', () => pm.expect(body.Message || body.message || '').to.include('feasibilityRAN'));",
+                  "} else {",
+                  "    pm.test('204 has empty body', () => pm.expect(pm.response.text()).to.be.empty);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"fiber-reconnect-execute\",\n  \"templateVersion\": \"#latest\",\n  \"agentFrom\": \"main-orchestrator-agent\",\n  \"agentTo\": \"fiber-agent\",\n  \"edgeId\": \"E_GW_SelectRepair_FiberReconnect\",\n  \"branch\": \"FiberReconnect\",\n  \"inputData\": {\n    \"alarm\":    { \"id\": \"ALM-2026-0406-0042\", \"probableCause\": \"Base Station Signal Loss\", \"severity\": \"critical\", \"affectedResource\": \"BTS-KV-0447\", \"alarmType\": \"equipment\", \"timestamp\": \"2026-04-06T08:42:00Z\" },\n    \"incident\": { \"id\": \"INC-2026-0406-0447\", \"priority\": \"critical\", \"status\": \"open\", \"description\": \"Base station offline\" }\n  },\n  \"inputState\": {\n    \"feasibilityFiber\": { \"decision\": \"yes\", \"confidence\": 0.92, \"constraints\": [] },\n    \"feasibilityIP\":    { \"decision\": \"yes\", \"confidence\": 0.78, \"constraints\": [] },\n    \"approvalDecision\": { \"id\": \"APR-001\", \"decision\": \"approved\", \"approver\": \"NOC-1\", \"timestamp\": \"2026-04-06T08:44:01Z\", \"comment\": \"ok\" }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto",
+              "host": ["{{host}}"],
+              "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"],
+              "query": [
+                { "key": "debug", "value": "false" },
+                { "key": "async", "value": "false" },
+                { "key": "run",   "value": "auto"  }
+              ]
+            },
+            "description": "5-tuple matches; `feasibilityRAN` simply omitted from the body — null after deserialization."
+          },
+          "response": [
+            {
+              "name": "204 — platform variant (empty body)",
+              "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ ... see request body ... }" }, "url": { "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto", "host": ["{{host}}"], "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"], "query": [{ "key": "debug", "value": "false" }, { "key": "async", "value": "false" }, { "key": "run", "value": "auto" }] } },
+              "status": "No Content", "code": 204, "_postman_previewlanguage": "text",
+              "header": [{ "key": "Date", "value": "Wed, 30 Apr 2026 09:00:01 GMT" }, { "key": "Content-Length", "value": "0" }],
+              "cookie": [], "body": ""
+            },
+            {
+              "name": "500 — ErrorResponse from HandleException",
+              "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ ... see request body ... }" }, "url": { "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto", "host": ["{{host}}"], "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"], "query": [{ "key": "debug", "value": "false" }, { "key": "async", "value": "false" }, { "key": "run", "value": "auto" }] } },
+              "status": "Internal Server Error", "code": 500, "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "cookie": [],
+              "body": "{\n  \"LevelMessage\": \"11\",\n  \"statusCode\": 500,\n  \"Message\": \"incomplete_state: required state model 'feasibilityRAN' is null in inputState (policy POL-E_GW_SelectRepair_FiberReconnect)\",\n  \"State\": \"1\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "3.3 · incomplete_state — inputState entirely null",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 or 500 (rejected)', () => pm.expect([204, 500]).to.include(pm.response.code));",
+                  "if (pm.response.code === 500) {",
+                  "    const body = pm.response.json();",
+                  "    pm.test('Message contains incomplete_state', () => pm.expect(body.Message || body.message || '').to.include('incomplete_state'));",
+                  "    pm.test('Message says inputState is null', () => pm.expect(body.Message || body.message || '').to.include('inputState is null'));",
+                  "} else {",
+                  "    pm.test('204 has empty body', () => pm.expect(pm.response.text()).to.be.empty);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"fiber-reconnect-execute\",\n  \"templateVersion\": \"#latest\",\n  \"agentFrom\": \"main-orchestrator-agent\",\n  \"agentTo\": \"fiber-agent\",\n  \"edgeId\": \"E_GW_SelectRepair_FiberReconnect\",\n  \"branch\": \"FiberReconnect\",\n  \"inputData\": {\n    \"alarm\":    { \"id\": \"ALM-2026-0406-0042\", \"probableCause\": \"Base Station Signal Loss\", \"severity\": \"critical\", \"affectedResource\": \"BTS-KV-0447\", \"alarmType\": \"equipment\", \"timestamp\": \"2026-04-06T08:42:00Z\" },\n    \"incident\": { \"id\": \"INC-2026-0406-0447\", \"priority\": \"critical\", \"status\": \"open\", \"description\": \"Base station offline\" }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto",
+              "host": ["{{host}}"],
+              "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"],
+              "query": [
+                { "key": "debug", "value": "false" },
+                { "key": "async", "value": "false" },
+                { "key": "run",   "value": "auto"  }
+              ]
+            },
+            "description": "5-tuple matches execute policy, but `inputState` field is omitted entirely. Top-level guard fires before per-field check."
+          },
+          "response": [
+            {
+              "name": "204 — platform variant (empty body)",
+              "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ ... see request body ... }" }, "url": { "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto", "host": ["{{host}}"], "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"], "query": [{ "key": "debug", "value": "false" }, { "key": "async", "value": "false" }, { "key": "run", "value": "auto" }] } },
+              "status": "No Content", "code": 204, "_postman_previewlanguage": "text",
+              "header": [{ "key": "Date", "value": "Wed, 30 Apr 2026 09:00:02 GMT" }, { "key": "Content-Length", "value": "0" }],
+              "cookie": [], "body": ""
+            },
+            {
+              "name": "500 — ErrorResponse from HandleException",
+              "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ ... see request body ... }" }, "url": { "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto", "host": ["{{host}}"], "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"], "query": [{ "key": "debug", "value": "false" }, { "key": "async", "value": "false" }, { "key": "run", "value": "auto" }] } },
+              "status": "Internal Server Error", "code": 500, "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "cookie": [],
+              "body": "{\n  \"LevelMessage\": \"11\",\n  \"statusCode\": 500,\n  \"Message\": \"incomplete_state: policy POL-E_GW_SelectRepair_FiberReconnect requires 4 state model(s) but inputState is null\",\n  \"State\": \"1\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Errors — identity rejected (5-tuple mismatch)",
+      "description": "Negative-path tests for `policy_not_found`. Each violates one component of the 5-tuple (caller / callee / edgeId / templateName / templateVersion) — token authority must reject before any state inspection.",
+      "item": [
+        {
+          "name": "4.1 · policy_not_found — wrong caller (rogue agent)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 or 500 (rejected)', () => pm.expect([204, 500]).to.include(pm.response.code));",
+                  "if (pm.response.code === 500) {",
+                  "    const body = pm.response.json();",
+                  "    pm.test('Message contains policy_not_found', () => pm.expect(body.Message || body.message || '').to.include('policy_not_found'));",
+                  "    pm.test('Message names rogue caller', () => pm.expect(body.Message || body.message || '').to.include(\"caller='ran-agent'\"));",
+                  "} else {",
+                  "    pm.test('204 has empty body', () => pm.expect(pm.response.text()).to.be.empty);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"fiber-feasibility-eval\",\n  \"templateVersion\": \"#latest\",\n  \"agentFrom\": \"ran-agent\",\n  \"agentTo\": \"fiber-agent\",\n  \"edgeId\": \"E_GW_ForkFeasibility_FiberEval\",\n  \"branch\": \"FiberEval\",\n  \"inputData\": {\n    \"alarm\":    { \"id\": \"ALM-2026-0406-0042\", \"probableCause\": \"Base Station Signal Loss\", \"severity\": \"critical\", \"affectedResource\": \"BTS-KV-0447\", \"alarmType\": \"equipment\", \"timestamp\": \"2026-04-06T08:42:00Z\" },\n    \"incident\": { \"id\": \"INC-2026-0406-0447\", \"priority\": \"critical\", \"status\": \"open\", \"description\": \"Base station offline\" }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto",
+              "host": ["{{host}}"],
+              "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"],
+              "query": [
+                { "key": "debug", "value": "false" },
+                { "key": "async", "value": "false" },
+                { "key": "run",   "value": "auto"  }
+              ]
+            },
+            "description": "`ran-agent` impersonates orchestrator and tries to dispatch to `fiber-agent` on the right edge with the right template — but `caller` doesn't match (policy registers `main-orchestrator-agent`)."
+          },
+          "response": [
+            {
+              "name": "204 — platform variant (empty body)",
+              "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ ... see request body ... }" }, "url": { "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto", "host": ["{{host}}"], "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"], "query": [{ "key": "debug", "value": "false" }, { "key": "async", "value": "false" }, { "key": "run", "value": "auto" }] } },
+              "status": "No Content", "code": 204, "_postman_previewlanguage": "text",
+              "header": [{ "key": "Date", "value": "Wed, 30 Apr 2026 09:00:03 GMT" }, { "key": "Content-Length", "value": "0" }],
+              "cookie": [], "body": ""
+            },
+            {
+              "name": "500 — ErrorResponse from HandleException",
+              "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ ... see request body ... }" }, "url": { "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto", "host": ["{{host}}"], "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"], "query": [{ "key": "debug", "value": "false" }, { "key": "async", "value": "false" }, { "key": "run", "value": "auto" }] } },
+              "status": "Internal Server Error", "code": 500, "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "cookie": [],
+              "body": "{\n  \"LevelMessage\": \"11\",\n  \"statusCode\": 500,\n  \"Message\": \"policy_not_found: no allowlist entry for caller='ran-agent' callee='fiber-agent' edgeId='E_GW_ForkFeasibility_FiberEval' templateId='fiber-feasibility-eval' version='#latest'\",\n  \"State\": \"1\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "4.2 · policy_not_found — wrong callee (template/agent mismatch)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 or 500 (rejected)', () => pm.expect([204, 500]).to.include(pm.response.code));",
+                  "if (pm.response.code === 500) {",
+                  "    const body = pm.response.json();",
+                  "    pm.test('Message contains policy_not_found', () => pm.expect(body.Message || body.message || '').to.include('policy_not_found'));",
+                  "    pm.test('Message names wrong callee', () => pm.expect(body.Message || body.message || '').to.include(\"callee='ran-agent'\"));",
+                  "} else {",
+                  "    pm.test('204 has empty body', () => pm.expect(pm.response.text()).to.be.empty);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"fiber-feasibility-eval\",\n  \"templateVersion\": \"#latest\",\n  \"agentFrom\": \"main-orchestrator-agent\",\n  \"agentTo\": \"ran-agent\",\n  \"edgeId\": \"E_GW_ForkFeasibility_FiberEval\",\n  \"branch\": \"FiberEval\",\n  \"inputData\": {\n    \"alarm\":    { \"id\": \"ALM-2026-0406-0042\", \"probableCause\": \"Base Station Signal Loss\", \"severity\": \"critical\", \"affectedResource\": \"BTS-KV-0447\", \"alarmType\": \"equipment\", \"timestamp\": \"2026-04-06T08:42:00Z\" },\n    \"incident\": { \"id\": \"INC-2026-0406-0447\", \"priority\": \"critical\", \"status\": \"open\", \"description\": \"Base station offline\" }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto",
+              "host": ["{{host}}"],
+              "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"],
+              "query": [
+                { "key": "debug", "value": "false" },
+                { "key": "async", "value": "false" },
+                { "key": "run",   "value": "auto"  }
+              ]
+            },
+            "description": "Orchestrator tries to dispatch a fiber template to ran-agent on a fiber edge — callee doesn't match the registered `(edgeId, callee, templateName)` triple."
+          },
+          "response": [
+            {
+              "name": "204 — platform variant (empty body)",
+              "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ ... see request body ... }" }, "url": { "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto", "host": ["{{host}}"], "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"], "query": [{ "key": "debug", "value": "false" }, { "key": "async", "value": "false" }, { "key": "run", "value": "auto" }] } },
+              "status": "No Content", "code": 204, "_postman_previewlanguage": "text",
+              "header": [{ "key": "Date", "value": "Wed, 30 Apr 2026 09:00:04 GMT" }, { "key": "Content-Length", "value": "0" }],
+              "cookie": [], "body": ""
+            },
+            {
+              "name": "500 — ErrorResponse from HandleException",
+              "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ ... see request body ... }" }, "url": { "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto", "host": ["{{host}}"], "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"], "query": [{ "key": "debug", "value": "false" }, { "key": "async", "value": "false" }, { "key": "run", "value": "auto" }] } },
+              "status": "Internal Server Error", "code": 500, "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "cookie": [],
+              "body": "{\n  \"LevelMessage\": \"11\",\n  \"statusCode\": 500,\n  \"Message\": \"policy_not_found: no allowlist entry for caller='main-orchestrator-agent' callee='ran-agent' edgeId='E_GW_ForkFeasibility_FiberEval' templateId='fiber-feasibility-eval' version='#latest'\",\n  \"State\": \"1\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "4.3 · policy_not_found — unknown edgeId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 or 500 (rejected)', () => pm.expect([204, 500]).to.include(pm.response.code));",
+                  "if (pm.response.code === 500) {",
+                  "    const body = pm.response.json();",
+                  "    pm.test('Message contains policy_not_found', () => pm.expect(body.Message || body.message || '').to.include('policy_not_found'));",
+                  "    pm.test('Message names unknown edge', () => pm.expect(body.Message || body.message || '').to.include(\"edgeId='E_PhantomEdge'\"));",
+                  "} else {",
+                  "    pm.test('204 has empty body', () => pm.expect(pm.response.text()).to.be.empty);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"fiber-feasibility-eval\",\n  \"templateVersion\": \"#latest\",\n  \"agentFrom\": \"main-orchestrator-agent\",\n  \"agentTo\": \"fiber-agent\",\n  \"edgeId\": \"E_PhantomEdge\",\n  \"branch\": \"X\",\n  \"inputData\": {\n    \"alarm\":    { \"id\": \"ALM-2026-0406-0042\", \"probableCause\": \"Base Station Signal Loss\", \"severity\": \"critical\", \"affectedResource\": \"BTS-KV-0447\", \"alarmType\": \"equipment\", \"timestamp\": \"2026-04-06T08:42:00Z\" },\n    \"incident\": { \"id\": \"INC-2026-0406-0447\", \"priority\": \"critical\", \"status\": \"open\", \"description\": \"Base station offline\" }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto",
+              "host": ["{{host}}"],
+              "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"],
+              "query": [
+                { "key": "debug", "value": "false" },
+                { "key": "async", "value": "false" },
+                { "key": "run",   "value": "auto"  }
+              ]
+            },
+            "description": "Caller, callee, template and version all valid — but `edgeId` is fabricated. No registry row matches the graph point."
+          },
+          "response": [
+            {
+              "name": "204 — platform variant (empty body)",
+              "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ ... see request body ... }" }, "url": { "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto", "host": ["{{host}}"], "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"], "query": [{ "key": "debug", "value": "false" }, { "key": "async", "value": "false" }, { "key": "run", "value": "auto" }] } },
+              "status": "No Content", "code": 204, "_postman_previewlanguage": "text",
+              "header": [{ "key": "Date", "value": "Wed, 30 Apr 2026 09:00:05 GMT" }, { "key": "Content-Length", "value": "0" }],
+              "cookie": [], "body": ""
+            },
+            {
+              "name": "500 — ErrorResponse from HandleException",
+              "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ ... see request body ... }" }, "url": { "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto", "host": ["{{host}}"], "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"], "query": [{ "key": "debug", "value": "false" }, { "key": "async", "value": "false" }, { "key": "run", "value": "auto" }] } },
+              "status": "Internal Server Error", "code": 500, "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "cookie": [],
+              "body": "{\n  \"LevelMessage\": \"11\",\n  \"statusCode\": 500,\n  \"Message\": \"policy_not_found: no allowlist entry for caller='main-orchestrator-agent' callee='fiber-agent' edgeId='E_PhantomEdge' templateId='fiber-feasibility-eval' version='#latest'\",\n  \"State\": \"1\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "4.4 · policy_not_found — unknown templateVersion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 or 500 (rejected)', () => pm.expect([204, 500]).to.include(pm.response.code));",
+                  "if (pm.response.code === 500) {",
+                  "    const body = pm.response.json();",
+                  "    pm.test('Message contains policy_not_found', () => pm.expect(body.Message || body.message || '').to.include('policy_not_found'));",
+                  "    pm.test('Message names unknown version', () => pm.expect(body.Message || body.message || '').to.include(\"version='2.0'\"));",
+                  "} else {",
+                  "    pm.test('204 has empty body', () => pm.expect(pm.response.text()).to.be.empty);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"fiber-feasibility-eval\",\n  \"templateVersion\": \"2.0\",\n  \"agentFrom\": \"main-orchestrator-agent\",\n  \"agentTo\": \"fiber-agent\",\n  \"edgeId\": \"E_GW_ForkFeasibility_FiberEval\",\n  \"branch\": \"FiberEval\",\n  \"inputData\": {\n    \"alarm\":    { \"id\": \"ALM-2026-0406-0042\", \"probableCause\": \"Base Station Signal Loss\", \"severity\": \"critical\", \"affectedResource\": \"BTS-KV-0447\", \"alarmType\": \"equipment\", \"timestamp\": \"2026-04-06T08:42:00Z\" },\n    \"incident\": { \"id\": \"INC-2026-0406-0447\", \"priority\": \"critical\", \"status\": \"open\", \"description\": \"Base station offline\" }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto",
+              "host": ["{{host}}"],
+              "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"],
+              "query": [
+                { "key": "debug", "value": "false" },
+                { "key": "async", "value": "false" },
+                { "key": "run",   "value": "auto"  }
+              ]
+            },
+            "description": "All identity fields valid, but caller asks for `templateVersion=2.0` which is not in the registry (only `#latest` is registered). Demonstrates version-pinning enforcement."
+          },
+          "response": [
+            {
+              "name": "204 — platform variant (empty body)",
+              "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ ... see request body ... }" }, "url": { "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto", "host": ["{{host}}"], "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"], "query": [{ "key": "debug", "value": "false" }, { "key": "async", "value": "false" }, { "key": "run", "value": "auto" }] } },
+              "status": "No Content", "code": 204, "_postman_previewlanguage": "text",
+              "header": [{ "key": "Date", "value": "Wed, 30 Apr 2026 09:00:06 GMT" }, { "key": "Content-Length", "value": "0" }],
+              "cookie": [], "body": ""
+            },
+            {
+              "name": "500 — ErrorResponse from HandleException",
+              "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ ... see request body ... }" }, "url": { "raw": "{{host}}/api/v0/bpmn/flowdefinitions/personal/MyDrafts/compile_structured_prompt/Start.json?debug=false&async=false&run=auto", "host": ["{{host}}"], "path": ["api","v0","bpmn","flowdefinitions","personal","MyDrafts","compile_structured_prompt","Start.json"], "query": [{ "key": "debug", "value": "false" }, { "key": "async", "value": "false" }, { "key": "run", "value": "auto" }] } },
+              "status": "Internal Server Error", "code": 500, "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "cookie": [],
+              "body": "{\n  \"LevelMessage\": \"11\",\n  \"statusCode\": 500,\n  \"Message\": \"policy_not_found: no allowlist entry for caller='main-orchestrator-agent' callee='fiber-agent' edgeId='E_GW_ForkFeasibility_FiberEval' templateId='fiber-feasibility-eval' version='2.0'\",\n  \"State\": \"1\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

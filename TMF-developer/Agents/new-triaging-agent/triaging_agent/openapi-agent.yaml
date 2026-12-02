@@ -1,0 +1,274 @@
+openapi: 3.0.3
+info:
+  title: A2A-T Demo Agent (worker)
+  version: 1.0.0
+  description: |
+    Local "worker" agent in the proxy_flow demo. Knows nothing about TLS, JWS,
+    or the upstream Fabric — it talks only to the Adapter. Exposes:
+
+    * `POST /register` — triggers self-registration with the Adapter
+       (Adapter then forwards to the Server with JWS signature added).
+    * `POST /a2a` — receives a delegated task, classifies the inbound parts
+       (text / data / raw / url), then streams an SSE event sequence:
+       `ack` → `status` (Update 1) → `status` (Update 2) → `completed`.
+  contact:
+    name: proxy_flow demo
+
+servers:
+  - url: http://localhost:9001
+    description: Agent (plain HTTP)
+
+tags:
+  - name: Lifecycle
+  - name: Tasks
+
+paths:
+  /register:
+    post:
+      tags: [Lifecycle]
+      summary: Trigger Agent registration with the Adapter
+      description: |
+        The Agent builds its own Agent Card and POSTs it to the Adapter at
+        `http://localhost:8500/agents`. The Adapter JWS-signs the card and
+        forwards it (mTLS) to the Server. The kid the Server returns is
+        echoed back here in the response, and also stored in the Agent's
+        global `MY_KID`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Empty body — the Agent owns its identity.
+            example: {}
+      responses:
+        '200':
+          description: Registration succeeded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [kid]
+                properties:
+                  kid: { type: string, example: 'demo-provider--demo-agent-44091b63' }
+        '502':
+          description: Adapter unreachable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { error: { type: string } }
+              example: { error: 'adapter unreachable: ...' }
+
+  /a2a:
+    post:
+      tags: [Tasks]
+      summary: Receive a delegated task; respond with an SSE event stream
+      description: |
+        Called by the Adapter when forwarding a delegate task from upstream.
+        The Agent parses `params.message.parts`, classifies each part by type
+        (text / data / raw / url), extracts any Task-T metadata, then opens
+        an SSE response and emits four events over ~3 seconds.
+
+        Even though the inbound payload is a JSON-RPC envelope, the response
+        body is **not** JSON-RPC — it is `text/event-stream`.
+      parameters:
+        - name: X-Sender-Kid
+          in: header
+          required: false
+          description: Kid of the immediate caller (forwarded by the Adapter).
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JsonRpcMessageSend' }
+            examples:
+              text-part:
+                summary: A plain text part with Task-T metadata
+                value:
+                  jsonrpc: '2.0'
+                  id: rpc-1
+                  method: message/send
+                  params:
+                    message:
+                      messageId: msg-1
+                      role: ROLE_USER
+                      parts:
+                        - text: Diagnose fault on cell site DUB-RAN-042
+                          media_type: text/plain
+                          metadata:
+                            'https://github.com/a2a-t/extensions-telecom/task-t/nl/v1':
+                              taskDescription: Diagnose fault on cell site DUB-RAN-042
+                              targetType: TELECOM_TASK_TYPE_FAULT_MANAGEMENT
+                              constraints: { priority: TASK_PRIORITY_HIGH }
+                      extensions:
+                        - https://github.com/a2a-t/extensions-telecom/task-t/nl/v1
+              data-part:
+                summary: A structured JSON data part
+                value:
+                  jsonrpc: '2.0'
+                  id: rpc-2
+                  method: message/send
+                  params:
+                    message:
+                      messageId: msg-2
+                      role: ROLE_USER
+                      parts:
+                        - data:
+                            incidentId: INC-2026-001234
+                            kpis: { latency_ms: 145, loss_pct: 0.42 }
+                          media_type: application/json
+                          metadata:
+                            'https://github.com/a2a-t/extensions-telecom/task-t/nl/v1':
+                              taskDescription: Diagnose breach (structured)
+                              targetType: TELECOM_TASK_TYPE_FAULT_MANAGEMENT
+                              constraints: { priority: TASK_PRIORITY_HIGH }
+                      extensions:
+                        - https://github.com/a2a-t/extensions-telecom/task-t/nl/v1
+      responses:
+        '200':
+          description: |
+            Four SSE frames over ~3 seconds, each a canonical
+            `TaskStatusUpdateEvent` (a2a.proto:296). All frames use
+            `event: status-update`; the state progression is
+            `TASK_STATE_SUBMITTED` → `TASK_STATE_WORKING` ×2 →
+            `TASK_STATE_COMPLETED` (terminal — stream closes).
+          content:
+            text/event-stream:
+              schema: { type: string, format: server-sent-events }
+              example: |
+                event: status-update
+                data: {"task_id":"task-abc12345","context_id":"ctx-...","status":{"state":"TASK_STATE_SUBMITTED","timestamp":"2026-05-14T10:15:30Z","message":{"message_id":"msg-...","role":"ROLE_AGENT","task_id":"task-abc12345","context_id":"ctx-...","parts":[{"text":"Task acknowledged"}]}},"metadata":{"in_reply_to":"msg-1"}}
+
+                event: status-update
+                data: {"task_id":"task-abc12345","context_id":"ctx-...","status":{"state":"TASK_STATE_WORKING","timestamp":"2026-05-14T10:15:31Z","message":{"message_id":"msg-...","role":"ROLE_AGENT","task_id":"task-abc12345","context_id":"ctx-...","parts":[{"text":"Update 1: collecting alarms from RAN OSS"}]}}}
+
+                event: status-update
+                data: {"task_id":"task-abc12345","context_id":"ctx-...","status":{"state":"TASK_STATE_WORKING","timestamp":"2026-05-14T10:15:32Z","message":{"message_id":"msg-...","role":"ROLE_AGENT","task_id":"task-abc12345","context_id":"ctx-...","parts":[{"text":"Update 2: correlating alarms with CM and PM data"}]}}}
+
+                event: status-update
+                data: {"task_id":"task-abc12345","context_id":"ctx-...","status":{"state":"TASK_STATE_COMPLETED","timestamp":"2026-05-14T10:15:33Z","message":{"message_id":"msg-...","role":"ROLE_AGENT","task_id":"task-abc12345","context_id":"ctx-...","parts":[{"text":"Root cause: hardware fault on DUB-RAN-042 (RF unit)"}]}},"metadata":{"evidence":{"summary":"received 1 part(s): 1 text, 0 data, 0 raw, 0 url","text_parts":["Diagnose fault on cell site DUB-RAN-042"],"data_parts":[],"raw_parts":[],"url_parts":[]}}}
+        '404':
+          description: Any path other than `/register` or `/a2a`
+
+  /openapi.yaml:
+    get:
+      tags: [Meta]
+      summary: This OpenAPI spec
+      responses:
+        '200':
+          description: The spec
+          content:
+            application/yaml: { schema: { type: string } }
+
+components:
+  schemas:
+    JsonRpcMessageSend:
+      type: object
+      required: [jsonrpc, method, params]
+      properties:
+        jsonrpc: { type: string, enum: ['2.0'] }
+        id:      { type: string }
+        method:  { type: string, enum: ['message/send'] }
+        params:
+          type: object
+          required: [message]
+          properties:
+            message:
+              type: object
+              required: [messageId, role, parts]
+              properties:
+                messageId: { type: string }
+                role:      { type: string, enum: [ROLE_USER, ROLE_AGENT] }
+                parts:
+                  type: array
+                  minItems: 1
+                  items: { $ref: '#/components/schemas/Part' }
+                extensions:
+                  type: array
+                  items: { type: string, format: uri }
+
+    Part:
+      type: object
+      description: One of `text` / `data` / `raw` / `url` is required.
+      properties:
+        text:       { type: string }
+        data:       {}
+        raw:        { type: string, format: byte }
+        url:        { type: string, format: uri }
+        filename:   { type: string }
+        media_type: { type: string }
+        metadata:
+          type: object
+          description: Map of extension URI → extension payload (Task-T lives here).
+          additionalProperties: true
+
+    TaskStatusUpdateEvent:
+      type: object
+      description: |
+        Canonical A2A-T event sent by the agent during a streaming task.
+        See [a2a.proto:296](../A2A-T/specification/a2a.proto#L296).
+        One of these is emitted on every state transition; terminal-ness is
+        signalled by `status.state` being a terminal value (COMPLETED, FAILED,
+        CANCELED, REJECTED).
+      required: [task_id, context_id, status]
+      properties:
+        task_id:
+          type: string
+          description: The ID of the task that this event describes.
+          example: task-abc12345
+        context_id:
+          type: string
+          description: The ID of the context the task belongs to.
+          example: ctx-xyz98765
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        metadata:
+          type: object
+          additionalProperties: true
+          description: |
+            Free-form per-event metadata. The demo uses this to:
+              * carry `in_reply_to: <messageId>` on the SUBMITTED frame, and
+              * carry an `evidence` echo block on the terminal COMPLETED frame.
+
+    TaskStatus:
+      type: object
+      required: [state, timestamp]
+      properties:
+        state:
+          type: string
+          enum:
+            - TASK_STATE_UNSPECIFIED
+            - TASK_STATE_SUBMITTED
+            - TASK_STATE_WORKING
+            - TASK_STATE_COMPLETED
+            - TASK_STATE_FAILED
+            - TASK_STATE_CANCELED
+            - TASK_STATE_INPUT_REQUIRED
+            - TASK_STATE_REJECTED
+            - TASK_STATE_AUTH_REQUIRED
+        timestamp:
+          type: string
+          format: date-time
+          description: ISO 8601 UTC timestamp when the status was recorded.
+          example: '2026-05-14T10:15:30Z'
+        message:
+          $ref: '#/components/schemas/Message'
+
+    Message:
+      type: object
+      description: A2A `Message` carrying free-text or structured parts; used to attach a progress note to a status update.
+      required: [message_id, role, parts]
+      properties:
+        message_id:  { type: string }
+        role:        { type: string, enum: [ROLE_USER, ROLE_AGENT, ROLE_UNSPECIFIED] }
+        task_id:     { type: string }
+        context_id:  { type: string }
+        parts:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/Part' }
+        extensions:
+          type: array
+          items: { type: string, format: uri }

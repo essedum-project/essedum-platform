@@ -1,0 +1,26 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/Variable",
+    "definitions": {
+        "Variable": {
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "The variable name (e.g. \"Identifier\", \"Fault Occurrence Time\")."
+                },
+                "value": {
+                    "type": "string",
+                    "description": "The resolved value of this variable. Can be natural language text or a tag:value formatted string."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Optional. A description of what this variable represents."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Variable",
+            "description": "A variable slot within an instruction that is filled with specific data. Variables are declared with double curly braces {{variable_name}} in templates."
+        }
+    }
+}

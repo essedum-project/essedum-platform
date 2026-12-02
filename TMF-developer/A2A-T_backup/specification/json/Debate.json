@@ -1,0 +1,44 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/Debate",
+    "definitions": {
+        "Debate": {
+            "properties": {
+                "topic": {
+                    "type": "string",
+                    "description": "Debate topic."
+                },
+                "participantAgents": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Participating agent identifiers."
+                },
+                "rules": {
+                    "type": "string",
+                    "description": "Debate rules or format."
+                },
+                "currentRound": {
+                    "type": "integer",
+                    "description": "Current round number."
+                },
+                "maxRounds": {
+                    "type": "integer",
+                    "description": "Maximum number of rounds."
+                },
+                "positions": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array",
+                    "description": "Agent positions in the current round."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Debate",
+            "description": "Multi-agent debate/discussion metadata."
+        }
+    }
+}

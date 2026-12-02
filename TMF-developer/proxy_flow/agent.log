@@ -1,0 +1,13 @@
+nohup: ignoring input
+Traceback (most recent call last):
+  File "/home/ubuntu/TMF/proxy_flow/agent.py", line 297, in <module>
+    main()
+  File "/home/ubuntu/TMF/proxy_flow/agent.py", line 286, in main
+    server = ThreadingHTTPServer((AGENT_HOST, AGENT_PORT), AgentHandler)
+  File "/usr/lib/python3.10/socketserver.py", line 452, in __init__
+    self.server_bind()
+  File "/usr/lib/python3.10/http/server.py", line 137, in server_bind
+    socketserver.TCPServer.server_bind(self)
+  File "/usr/lib/python3.10/socketserver.py", line 466, in server_bind
+    self.socket.bind(self.server_address)
+OSError: [Errno 98] Address already in use

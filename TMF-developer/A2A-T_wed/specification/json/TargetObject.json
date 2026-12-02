@@ -1,0 +1,31 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "$ref": "#/definitions/TargetObject",
+    "definitions": {
+        "TargetObject": {
+            "properties": {
+                "identifier": {
+                    "type": "string",
+                    "description": "A human-readable or machine-parseable identifier for the target. Examples: \"INC-2024-001234\", \"COMPLAINT-5678\""
+                },
+                "objectType": {
+                    "type": "string",
+                    "description": "Optional. The type/category of the target object."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Optional. A natural language description of the target."
+                },
+                "attributes": {
+                    "additionalProperties": true,
+                    "type": "object",
+                    "description": "Optional. Additional structured attributes of the target."
+                }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Target Object",
+            "description": "Identifies the target object of a telecom task."
+        }
+    }
+}
