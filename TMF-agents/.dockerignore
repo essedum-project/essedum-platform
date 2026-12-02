@@ -1,0 +1,8 @@
+**/__pycache__
+**/*.pyc
+.venv
+.env
+logs
+A2A-T/src/python/tests
+A2A-T/src/python/uv.lock
+triaging_agent
