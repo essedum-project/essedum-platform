@@ -79,7 +79,12 @@
     <mat-step [stepControl]="resourcesForm" label="Resources & Submit">
       <form [formGroup]="resourcesForm">
         <h3 class="step-title"><mat-icon>memory</mat-icon> Compute resources</h3>
-        <app-mtaas-quota-capacity-card [quota]="quota"></app-mtaas-quota-capacity-card>
+        <app-mtaas-quota-capacity-card
+          [quota]="quota"
+          [usedGpus]="usedGpus"
+          [queuedRuns]="queuedRuns"
+          [queuePosition]="expectedPosition"
+          [targetSelected]="resourcesForm.value.computeTargetId != null"></app-mtaas-quota-capacity-card>
         <div class="row two-col">
           <mat-form-field appearance="fill">
             <mat-label>Compute target</mat-label>
@@ -91,9 +96,9 @@
           </mat-form-field>
           <mat-form-field appearance="fill">
             <mat-label>Priority</mat-label>
-            <mat-select formControlName="priority">
-              <mat-option *ngFor="let p of priorities" [value]="p">{{ p }}</mat-option>
-            </mat-select>
+            <input matInput type="number" min="0" [max]="priorityCeiling" step="1" formControlName="priority">
+            <mat-hint>0-{{ priorityCeiling }} (ceiling for this target)</mat-hint>
+            <mat-error *ngIf="resourcesForm.get('priority')?.invalid">Whole number between 0 and {{ priorityCeiling }}.</mat-error>
           </mat-form-field>
         </div>
 
@@ -101,7 +106,7 @@
           <mat-form-field appearance="fill">
             <mat-label>GPUs</mat-label>
             <input matInput type="number" min="0" step="1" formControlName="gpus">
-            <mat-hint *ngIf="gpusAvailable !== null && !gpuQuotaError">{{ gpusAvailable }} free of {{ quota?.quotaGpus }}</mat-hint>
+            <mat-hint *ngIf="gpusAvailable !== null && !gpuQuotaError">{{ gpusAvailable }} free of {{ quota?.maxConcurrentGpus }}</mat-hint>
             <mat-error *ngIf="gpuQuotaError">{{ gpuQuotaError }}</mat-error>
             <mat-error *ngIf="resourcesForm.get('gpus')?.hasError('pattern') || resourcesForm.get('gpus')?.hasError('min')">Whole number, 0 or more.</mat-error>
           </mat-form-field>
@@ -133,10 +138,11 @@
           </mat-form-field>
         </div>
 
+        <p class="queue-hint muted" *ngIf="!canRun">You need the training:run permission to submit runs.</p>
         <div class="step-actions">
           <button mat-button type="button" matStepperPrevious>Back</button>
           <button mat-flat-button color="primary" type="button"
-                  [disabled]="submitting || !allValid"
+                  [disabled]="submitting || !allValid || !canRun"
                   (click)="submit()">
             <mat-icon>rocket_launch</mat-icon>&nbsp;Submit Run
           </button>

@@ -16,34 +16,90 @@
   gap: 12px;
   padding-top: 4px;
 
-  .catalog-title {
-    font-size: 15px;
-    font-weight: 600;
-  }
+  .catalog-title { font-size: 15px; font-weight: 600; }
+  .catalog-count { margin-left: auto; font-size: 12px; opacity: 0.7; }
 
-  .framework-filter {
-    width: 180px;
-    margin-left: auto;
+  .catalog-back {
+    color: #e2e8f0;
+    border-color: rgba(148, 163, 184, 0.4);
+    mat-icon { color: inherit; }
   }
 }
 
-.catalog-empty {
-  opacity: 0.65;
-  margin: 8px 0;
+:host-context(body.header-light-theme) .catalog-toolbar .catalog-back {
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.3);
 }
 
-// Same card grid rhythm as the agent-pipeline dashboard.
-.aip-card-container {
+.catalog-empty { opacity: 0.65; margin: 8px 0; }
+
+.tpl-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 16px;
   padding-bottom: 24px;
 }
 
-.aip-card-wrapper {
+.tpl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 10px;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.2);
   min-width: 0;
 
-  &.template-disabled {
-    opacity: 0.55;
-  }
+  &--disabled { opacity: 0.7; }
 }
+
+.tpl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  .tpl-name { flex: 1 1 100%; margin: 0; font-size: 15px; font-weight: 600; }
+}
+
+.chip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  &--ver { background: rgba(14, 116, 144, 0.5); color: #7dd3fc; }
+  &--fw { background: rgba(127, 29, 29, 0.45); color: #fca5a5; }
+  &--on { background: rgba(22, 101, 52, 0.5); color: #86efac; }
+  &--off { background: rgba(153, 27, 27, 0.5); color: #fca5a5; }
+}
+
+.tpl-desc { margin: 0; font-size: 13px; opacity: 0.85; }
+
+.tpl-res, .tpl-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.res-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  mat-icon { font-size: 14px; width: 14px; height: 14px; }
+}
+
+.tag {
+  padding: 2px 10px;
+  font-size: 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.7);
+}
+
+.tpl-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+:host-context(body.header-light-theme) .tpl-card { background: #fff; border-color: rgba(15, 23, 42, 0.15); }
+:host-context(body.header-light-theme) .tag { background: rgba(15, 23, 42, 0.08); }

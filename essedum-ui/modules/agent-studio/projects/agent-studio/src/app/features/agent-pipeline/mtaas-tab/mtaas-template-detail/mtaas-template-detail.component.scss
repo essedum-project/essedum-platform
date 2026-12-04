@@ -1,22 +1,65 @@
 @use '../../wizard/wizard-shared' as *;
 
+// The shared wizard header and body are fixed at min(860px, 92vw), which is wider
+// than this 800px dialog. The overflow was centered and clipped on the left
+// (see the cut-off title and first table column). Fill the dialog instead.
+.wizard-header,
+.wizard-shell {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .detail-body {
-  padding: 16px 20px;
-  color: #111827;
+  padding: 18px 22px 8px;
+  color: #1e293b;
 
   h4 {
-    margin: 16px 0 6px;
-    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #475569;
   }
 
   .desc {
-    margin: 0;
+    margin: 0 0 6px;
     font-size: 13px;
+    line-height: 1.5;
+    color: #334155;
+  }
+
+  .detail-section {
+    margin-top: 18px;
+  }
+
+  .count {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 6px;
+    border-radius: 9px;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+    letter-spacing: 0;
+    background: rgba(79, 70, 229, 0.1);
+    color: #4338ca;
   }
 
   .muted {
-    color: #6b7280;
+    color: #64748b;
     font-size: 12px;
+  }
+
+  .param-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
   }
 
   table {
@@ -25,12 +68,59 @@
 
     th,
     td {
-      padding: 6px 8px;
+      padding: 8px 10px;
       text-align: left;
+      vertical-align: middle;
       font-size: 12px;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    th {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #64748b;
+      background: #f8fafc;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    .field-name { font-weight: 600; color: #1e293b; }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: #334155;
+    }
+
+    .type-pill {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      background: #eef2ff;
+      color: #4338ca;
+    }
+
+    .req {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      background: #f1f5f9;
+      color: #64748b;
+
+      &--yes { background: rgba(16, 185, 129, 0.12); color: #047857; }
     }
   }
+}
+
+.detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 22px;
+  border-top: 1px solid #e2e8f0;
 }
 
 .ver {
@@ -38,9 +128,30 @@
   color: #6b7280;
 }
 
-.detail-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 10px 20px;
+// Dark theme: the dialog surface is dark, so the light text colors above would vanish.
+:host-context(body.header-dark-theme) {
+  .detail-body {
+    color: #e2e8f0;
+
+    h4 { color: #94a3b8; }
+    .desc { color: #cbd5e1; }
+    .muted { color: #94a3b8; }
+    .count { background: rgba(124, 58, 237, 0.22); color: #c4b5fd; }
+
+    .param-table-wrap { border-color: rgba(148, 163, 184, 0.2); }
+
+    table {
+      th,
+      td { border-bottom-color: rgba(148, 163, 184, 0.15); }
+      th { background: rgba(255, 255, 255, 0.04); color: #94a3b8; }
+      .field-name { color: #e2e8f0; }
+      .mono { color: #cbd5e1; }
+      .type-pill { background: rgba(99, 102, 241, 0.18); color: #a5b4fc; }
+      .req { background: rgba(148, 163, 184, 0.14); color: #94a3b8; }
+      .req--yes { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    }
+  }
+
+  .detail-actions { border-top-color: rgba(79, 142, 247, 0.12); }
+  .ver { color: #94a3b8; }
 }

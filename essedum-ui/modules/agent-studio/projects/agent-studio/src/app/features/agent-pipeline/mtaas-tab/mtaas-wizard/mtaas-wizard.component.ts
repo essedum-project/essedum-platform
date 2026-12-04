@@ -7,14 +7,21 @@ import {
   MtaasComputeTarget,
   MtaasDataset,
   MtaasProblemDetails,
-  MtaasQuotaCapacity,
+  MtaasQueueEntry,
+  MtaasQuota,
   MtaasRunDetail,
   MtaasSchemaField,
   MtaasService,
   MtaasTemplate,
   MtaasWizardStepKey,
+  MTAAS_PRIORITY_DEFAULT,
+  MTAAS_PRIORITY_MAX,
   buildSchemaFormGroup,
   currentProjectId,
+  effectivePriority,
+  expectedQueuePosition,
+  queuedCount,
+  usedGpusFor,
   mapProblemDetails,
   schemaToFields,
   stepForFieldErrors,
@@ -56,14 +63,16 @@ export class MtaasWizardComponent implements OnInit {
   templates: MtaasTemplate[] = [];
   datasets: MtaasDataset[] = [];
   computeTargets: MtaasComputeTarget[] = [];
-  quota: MtaasQuotaCapacity | null = null;
+  quotas: MtaasQuota[] = [];
+  queue: MtaasQueueEntry[] = [];
+  canRun = true;
   paramFields: MtaasSchemaField[] = [];
   loaded = false;
   submitting = false;
   submitted = false;
   problem: MtaasProblemDetails | null = null;
 
-  readonly priorities = [1, 2, 3, 4, 5];
+  readonly priorityMax = MTAAS_PRIORITY_MAX;
   readonly projectId = currentProjectId();
 
   templateForm: FormGroup;
@@ -95,7 +104,7 @@ export class MtaasWizardComponent implements OnInit {
       gpuType: [''],
       cpu: ['', [Validators.required, Validators.pattern(CPU_PATTERN)]],
       memory: ['', [Validators.required, Validators.pattern(MEMORY_PATTERN)]],
-      priority: [3, Validators.required],
+      priority: [MTAAS_PRIORITY_DEFAULT, [Validators.required, Validators.min(0), Validators.max(MTAAS_PRIORITY_MAX), Validators.pattern(/^\d+$/)]],
     });
 
     this.dataParamsForm.get('datasetId').valueChanges.subscribe(() => {
@@ -103,10 +112,19 @@ export class MtaasWizardComponent implements OnInit {
     });
 
     this.mtaas.getDatasets().subscribe((d) => (this.datasets = d));
-    this.mtaas.getQuotaCapacity(this.projectId).subscribe({
-      next: (q) => (this.quota = q),
-      error: () => (this.quota = null),
+    this.mtaas.getPermissions().subscribe((p) => {
+      this.canRun = p.run;
+      this.cdr.markForCheck();
     });
+    this.mtaas.getQuotas(this.projectId).subscribe({
+      next: (q) => {
+        this.quotas = q;
+        this.applyPriorityCeiling();
+      },
+      error: () => (this.quotas = []),
+    });
+    this.resourcesForm.get('computeTargetId').valueChanges.subscribe((id) => this.onTargetChange(id));
+    this.resourcesForm.get('priority').valueChanges.subscribe(() => this.cdr.markForCheck());
     this.mtaas.getComputeTargets().subscribe((c) => (this.computeTargets = c));
     this.mtaas.getTemplates().subscribe({
       next: (t) => {
@@ -137,16 +155,41 @@ export class MtaasWizardComponent implements OnInit {
     return this.computeTargets.find((c) => c.id === this.resourcesForm.value.computeTargetId)?.gpuTypes ?? [];
   }
 
+  /** gpu_quota of this project on the selected target. */
+  get quota(): MtaasQuota | null {
+    const id = this.resourcesForm?.value.computeTargetId;
+    return this.quotas.find((q) => q.computeTargetId === id) ?? null;
+  }
+
+  get usedGpus(): number {
+    return usedGpusFor(this.queue, this.projectId);
+  }
+
+  get queuedRuns(): number {
+    return queuedCount(this.queue);
+  }
+
+  /** Where a run submitted now would sit in the queue, or null before a target is chosen. */
+  get expectedPosition(): number | null {
+    return this.resourcesForm?.value.computeTargetId == null
+      ? null
+      : expectedQueuePosition(this.queue, Number(this.resourcesForm.value.priority) || 0);
+  }
+
+  get priorityCeiling(): number {
+    return this.quota?.priorityCeiling ?? MTAAS_PRIORITY_MAX;
+  }
+
   /** GPUs the project has free right now (quota minus in use), or null if quota is unknown. */
   get gpusAvailable(): number | null {
-    return this.quota ? Math.max(0, this.quota.quotaGpus - this.quota.usedGpus) : null;
+    return this.quota ? Math.max(0, this.quota.maxConcurrentGpus - this.usedGpus) : null;
   }
 
   /** Requesting more GPUs than the project quota can never fit, so the run is rejected up front. */
   get gpuQuotaError(): string | null {
     const requested = Number(this.resourcesForm?.value.gpus ?? 0);
-    if (this.quota && requested > this.quota.quotaGpus) {
-      return `Exceeds the project GPU quota of ${this.quota.quotaGpus}.`;
+    if (this.quota && requested > this.quota.maxConcurrentGpus) {
+      return `Exceeds the project GPU quota of ${this.quota.maxConcurrentGpus}.`;
     }
     return null;
   }
@@ -177,6 +220,39 @@ export class MtaasWizardComponent implements OnInit {
     );
   }
 
+  private onTargetChange(targetId: number | null): void {
+    this.queue = [];
+    if (targetId == null) {
+      return;
+    }
+    this.mtaas.getQueue(targetId).subscribe({
+      next: (q) => {
+        if (this.resourcesForm.value.computeTargetId === targetId) {
+          this.queue = q;
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => (this.queue = []),
+    });
+    this.applyPriorityCeiling();
+  }
+
+  /** Priority is capped by the quota's ceiling so a project cannot jump the queue with 100. */
+  private applyPriorityCeiling(): void {
+    const control = this.resourcesForm?.get('priority');
+    if (!control) {
+      return;
+    }
+    control.setValidators([
+      Validators.required,
+      Validators.min(0),
+      Validators.max(this.priorityCeiling),
+      Validators.pattern(/^\d+$/),
+    ]);
+    control.updateValueAndValidity({ emitEvent: false });
+    this.cdr.markForCheck();
+  }
+
   iconFor(template: MtaasTemplate): string {
     return FRAMEWORK_ICONS[template.framework] ?? 'model_training';
   }
@@ -194,7 +270,7 @@ export class MtaasWizardComponent implements OnInit {
   submit(): void {
     const template = this.selectedTemplate;
     this.submitted = true;
-    if (this.submitting || !template || !this.allValid) {
+    if (this.submitting || !template || !this.allValid || !this.canRun) {
       this.paramsForm.markAllAsTouched();
       return;
     }
@@ -212,7 +288,7 @@ export class MtaasWizardComponent implements OnInit {
         dataset: { id: d.datasetId, version: d.datasetVersion },
         params: d.params,
         resources: { gpus: r.gpus, gpuType: r.gpus > 0 && r.gpuType ? r.gpuType : undefined, cpu: r.cpu, memory: r.memory },
-        priority: r.priority,
+        priority: effectivePriority(r.priority, this.priorityCeiling),
       })
       .subscribe({
         next: (res) => {

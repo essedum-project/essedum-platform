@@ -65,7 +65,8 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
   runs: MtaasRun[] = [];
   gridRows: MtaasRunRow[] = [];
   stateFilter: MtaasRunState | '' = '';
-  projectFilter = '';
+  templateFilter: number | '' = '';
+  templates: MtaasTemplate[] = [];
   filterExpanded = false;
   loading = false;
   error = false;
@@ -86,6 +87,19 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnInit(): void {
     this.load();
+    this.service
+      .getTemplates()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (templates) => {
+          this.templates = templates;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          // Template filter stays empty ("All" only); runs still load.
+          this.templates = [];
+        },
+      });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -100,7 +114,32 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   get hasActiveFilters(): boolean {
-    return !!this.stateFilter || !!this.projectFilter.trim();
+    return !!this.stateFilter || this.templateFilter !== '';
+  }
+
+  get activeFiltersSummary(): string {
+    const parts: string[] = [];
+    if (this.stateFilter) {
+      parts.push(this.stateFilter.charAt(0) + this.stateFilter.slice(1).toLowerCase());
+    }
+    if (this.templateFilter !== '') {
+      parts.push(this.templateNameFor(this.templateFilter));
+    }
+    return parts.join(' · ');
+  }
+
+  templateNameFor(id: number | ''): string {
+    return this.templates.find((t) => t.id === id)?.name ?? `Template ${id}`;
+  }
+
+  onStateChange(value: MtaasRunState | ''): void {
+    this.stateFilter = value;
+    this.reload();
+  }
+
+  onTemplateChange(value: number | ''): void {
+    this.templateFilter = value;
+    this.reload();
   }
 
   onGridAction(event: { key: string; row: MtaasRunRow }): void {
@@ -116,13 +155,12 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   load(): void {
-    const projectId = Number(this.projectFilter);
     this.loading = true;
     this.error = false;
     this.service
       .getRuns({
         state: this.stateFilter,
-        projectId: this.projectFilter.trim() && !isNaN(projectId) ? projectId : undefined,
+        templateId: this.templateFilter === '' ? null : this.templateFilter,
         page: this.page,
         size: this.pageSize,
       })
@@ -157,7 +195,7 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
 
   clearFilters(): void {
     this.stateFilter = '';
-    this.projectFilter = '';
+    this.templateFilter = '';
     this.reload();
   }
 

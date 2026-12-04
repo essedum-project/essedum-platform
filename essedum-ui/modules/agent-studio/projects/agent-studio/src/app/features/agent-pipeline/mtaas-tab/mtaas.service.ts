@@ -9,13 +9,24 @@ import {
   Validators,
 } from '@angular/forms';
 import { Observable, of, throwError } from 'rxjs';
-import { delay, map, switchMap } from 'rxjs/operators';
+import { catchError, delay, map, switchMap } from 'rxjs/operators';
+import { Services } from '@essedum/shared-lib';
+import { DatasetServices } from '../../dataset/dataset-service';
 
 // ---------------------------------------------------------------------------
 // Models
 // ---------------------------------------------------------------------------
 
-export type MtaasRunState = 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'PENDING';
+export type MtaasRunState =
+  | 'QUEUED'
+  | 'ADMITTED'
+  | 'RUNNING'
+  | 'RETRYING'
+  | 'NEEDS_REVIEW'
+  | 'SUCCEEDED'
+  | 'FAILED'
+  | 'CANCELLED'
+  | 'PENDING';
 
 export type MtaasWizardStepKey = 'template' | 'dataset' | 'parameters' | 'resources' | 'review';
 
@@ -24,6 +35,11 @@ export interface MtaasResources {
   gpuType?: string;
   cpu: string;
   memory: string;
+}
+
+/** Raw run row: resources may arrive nested as {gpus,gpuType,cpu,memory}. */
+export interface MtaasRunDto extends Partial<MtaasRun> {
+  resources?: MtaasResources | null;
 }
 
 export interface MtaasRun {
@@ -70,8 +86,9 @@ export interface MtaasPage<T> {
 }
 
 export interface MtaasRunQuery {
+  projectId?: number;
   state: MtaasRunState | '';
-  projectId: number | null;
+  templateId: number | null;
   page: number;
   size: number;
 }
@@ -112,6 +129,14 @@ export interface MtaasTemplate {
   paramSchema?: MtaasJsonSchema;
 }
 
+/** Raw training_template row: resources arrive as default_resources JSON. */
+export interface MtaasTemplateDto extends Partial<MtaasTemplate> {
+  id: number;
+  name: string;
+  defaultResources?: { gpus?: number; gpuType?: string; cpu?: string; memory?: string } | null;
+  param_schema?: MtaasJsonSchema;
+}
+
 export interface MtaasDataset {
   id: string;
   name: string;
@@ -125,17 +150,35 @@ export interface MtaasComputeTarget {
   gpuTypes: string[];
 }
 
-export interface MtaasQuotaCapacity {
+/** Raw compute_target row from the ICIP API. */
+export interface MtaasComputeTargetDto {
+  id: number;
+  name: string;
+  type?: string;
+  status?: 'HEALTHY' | 'DEGRADED' | 'UNREACHABLE';
+  enabled?: boolean;
+  config?: { gpuTypes?: string[] } | null;
+  available?: boolean;
+  gpuTypes?: string[];
+}
+
+/** gpu_quota row: bounded GPU share of one project on one compute target. */
+export interface MtaasQuota {
   projectId: number;
-  quotaCpu: string;
-  usedCpu: string;
-  quotaMemory: string;
-  usedMemory: string;
-  quotaGpus: number;
-  usedGpus: number;
+  computeTargetId: number;
+  maxConcurrentGpus: number;
   priorityCeiling: number;
-  queuedRuns: number;
-  estimatedWaitMinutes: number;
+  gpuHoursMonth?: number | null;
+}
+
+/** One row of GET /queue?targetId: queued and running runs on a target, in admission order. */
+export interface MtaasQueueEntry {
+  runId: string;
+  projectId: number;
+  state: MtaasRunState;
+  gpus: number;
+  priority: number;
+  queuePosition?: number;
 }
 
 export interface MtaasSubmitRequest {
@@ -143,7 +186,8 @@ export interface MtaasSubmitRequest {
   templateId: number;
   templateVersion: number;
   computeTargetId: number;
-  displayName: string;
+  /** UI-only label; not part of the ICIP contract yet, backend may ignore it. */
+  displayName?: string;
   dataset: { id: string; version: string };
   params: Record<string, unknown>;
   resources: MtaasResources;
@@ -170,7 +214,86 @@ export interface MtaasFieldErrorMap {
   [field: string]: string[];
 }
 
-export const MTAAS_RUN_STATES: MtaasRunState[] = ['QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED'];
+export const MTAAS_RUN_STATES: MtaasRunState[] = [
+  'QUEUED',
+  'ADMITTED',
+  'RUNNING',
+  'RETRYING',
+  'NEEDS_REVIEW',
+  'SUCCEEDED',
+  'FAILED',
+  'CANCELLED',
+];
+export const MTAAS_PRIORITY_MAX = 100;
+export const MTAAS_PRIORITY_DEFAULT = 50;
+
+// ---------------------------------------------------------------------------
+// Helpers: DTO adapters, quota and queue arithmetic
+// ---------------------------------------------------------------------------
+
+export function normalizeTemplate(dto: MtaasTemplateDto): MtaasTemplate {
+  const res = dto.defaultResources ?? {};
+  return {
+    id: dto.id,
+    name: dto.name,
+    version: dto.version ?? 1,
+    framework: dto.framework ?? 'CUSTOM',
+    description: dto.description ?? '',
+    enabled: dto.enabled ?? true,
+    defaultCpu: dto.defaultCpu ?? res.cpu ?? '',
+    defaultMemory: dto.defaultMemory ?? res.memory ?? '',
+    defaultGpus: dto.defaultGpus ?? res.gpus ?? 0,
+    defaultGpuType: dto.defaultGpuType ?? res.gpuType,
+    tags: dto.tags,
+    paramSchema: dto.paramSchema ?? dto.param_schema,
+  };
+}
+
+export function normalizeTarget(dto: MtaasComputeTargetDto): MtaasComputeTarget {
+  return {
+    id: dto.id,
+    name: dto.name,
+    available: dto.available ?? ((dto.enabled ?? true) && dto.status !== 'UNREACHABLE'),
+    gpuTypes: dto.gpuTypes ?? dto.config?.gpuTypes ?? [],
+  };
+}
+
+export function normalizeRun<T extends MtaasRunDto>(dto: T): T & MtaasRun {
+  const res = dto.resources;
+  return {
+    ...dto,
+    gpus: dto.gpus ?? res?.gpus ?? 0,
+    gpuType: dto.gpuType ?? res?.gpuType,
+    cpu: dto.cpu ?? res?.cpu ?? '',
+    memory: dto.memory ?? res?.memory ?? '',
+    state: normalizeRunState(dto.state),
+  } as T & MtaasRun;
+}
+
+/** GPUs the project already holds on the target: ADMITTED + RUNNING, as the admission scheduler counts them. */
+export function usedGpusFor(queue: MtaasQueueEntry[], projectId: number): number {
+  return queue
+    .filter((e) => e.projectId === projectId && (e.state === 'ADMITTED' || e.state === 'RUNNING'))
+    .reduce((sum, e) => sum + (e.gpus || 0), 0);
+}
+
+export function queuedCount(queue: MtaasQueueEntry[]): number {
+  return queue.filter((e) => e.state === 'QUEUED').length;
+}
+
+/** Priority is capped by the quota ceiling so a project cannot jump the queue with 100. */
+export function effectivePriority(priority: number, ceiling: number | null | undefined): number {
+  const cap = ceiling ?? MTAAS_PRIORITY_MAX;
+  return Math.max(0, Math.min(Number(priority) || 0, cap, MTAAS_PRIORITY_MAX));
+}
+
+/**
+ * Expected position of a new run: queue order is priority DESC, queued_at ASC, so a new run
+ * lands behind every queued run whose priority is >= its own.
+ */
+export function expectedQueuePosition(queue: MtaasQueueEntry[], priority: number): number {
+  return queue.filter((e) => e.state === 'QUEUED' && e.priority >= priority).length + 1;
+}
 
 // ---------------------------------------------------------------------------
 // Helpers: run state / project
@@ -192,7 +315,7 @@ export function normalizeRunState(raw: string | null | undefined): MtaasRunState
   if (LEGACY_STATE_MAP[key]) {
     return LEGACY_STATE_MAP[key];
   }
-  const known: MtaasRunState[] = ['QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED', 'PENDING'];
+  const known: MtaasRunState[] = [...MTAAS_RUN_STATES, 'PENDING'];
   return known.find((s) => s === key) ?? 'PENDING';
 }
 
@@ -517,7 +640,17 @@ const MOCK_COMPUTE_TARGETS: MtaasComputeTarget[] = [
   { id: 3, name: 'k8s-cpu-pool', available: false, gpuTypes: [] },
 ];
 const MOCK_RUN_COUNT = 26;
-const MOCK_GPU_QUOTA = 4;
+const MOCK_QUOTAS: Omit<MtaasQuota, 'projectId'>[] = [
+  { computeTargetId: 1, maxConcurrentGpus: 4, priorityCeiling: 80 },
+  { computeTargetId: 2, maxConcurrentGpus: 2, priorityCeiling: 60 },
+  { computeTargetId: 3, maxConcurrentGpus: 0, priorityCeiling: 50 },
+];
+const MOCK_QUEUE: Omit<MtaasQueueEntry, 'projectId'>[] = [
+  { runId: 'run-q-1', state: 'RUNNING', gpus: 1, priority: 50 },
+  { runId: 'run-q-2', state: 'QUEUED', gpus: 2, priority: 70, queuePosition: 1 },
+  { runId: 'run-q-3', state: 'QUEUED', gpus: 1, priority: 50, queuePosition: 2 },
+  { runId: 'run-q-4', state: 'QUEUED', gpus: 1, priority: 20, queuePosition: 3 },
+];
 
 function paramDefaults(schema: MtaasJsonSchema | undefined): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -544,21 +677,41 @@ export class MtaasService {
 
   constructor(
     private http: HttpClient,
-    @Inject('envi') private baseUrl: string
+    @Inject('envi') private baseUrl: string,
+    private datasetService: DatasetServices,
+    private services: Services
   ) {}
+
+  /** Training permissions from the user's authorities: training:run, capacity:admin (design: USM permissions). */
+  getPermissions(): Observable<{ run: boolean; admin: boolean; capacityAdmin: boolean }> {
+    if (this.USE_MOCK) {
+      return of({ run: true, admin: true, capacityAdmin: true });
+    }
+    return this.services.getPermission('cip').pipe(
+      map((authorities: string[]) => {
+        const has = (p: string) => (authorities ?? []).includes(p);
+        return { run: has('training:run'), admin: has('training:admin'), capacityAdmin: has('capacity:admin') };
+      }),
+      catchError(() => of({ run: false, admin: false, capacityAdmin: false }))
+    );
+  }
 
   getRuns(query: MtaasRunQuery): Observable<MtaasPage<MtaasRun>> {
     if (!this.USE_MOCK) {
-      const params: Record<string, string | number> = { page: query.page, size: query.size };
+      const params: Record<string, string | number> = {
+        projectId: query.projectId ?? currentProjectId(),
+        page: query.page,
+        size: query.size,
+      };
       if (query.state) {
         params['state'] = query.state;
       }
-      if (query.projectId !== null && query.projectId !== undefined) {
-        params['projectId'] = query.projectId;
+      if (query.templateId !== null && query.templateId !== undefined) {
+        params['templateId'] = query.templateId;
       }
       return this.http
         .get<MtaasPage<MtaasRun>>(`${this.baseUrl}/training/runs`, { params })
-        .pipe(map((page) => ({ ...page, content: page.content.map((r) => ({ ...r, state: normalizeRunState(r.state) })) })));
+        .pipe(map((page) => ({ ...page, content: page.content.map((r) => normalizeRun(r)) })));
     }
     return of(this.mockRuns(query)).pipe(delay(300));
   }
@@ -567,7 +720,7 @@ export class MtaasService {
     if (!this.USE_MOCK) {
       return this.http
         .get<MtaasRunDetail>(`${this.baseUrl}/training/runs/${encodeURIComponent(runId)}`)
-        .pipe(map((r) => ({ ...r, state: normalizeRunState(r.state), attempts: r.attempts ?? [] })));
+        .pipe(map((r) => ({ ...normalizeRun(r), attempts: r.attempts ?? [] })));
     }
     const found = this.allMockRuns().find((r) => r.runId === runId);
     if (!found) {
@@ -580,47 +733,63 @@ export class MtaasService {
   getTemplates(): Observable<MtaasTemplate[]> {
     return this.USE_MOCK
       ? of(MOCK_TEMPLATES).pipe(delay(300))
-      : this.http.get<MtaasTemplate[]>(`${this.baseUrl}/training/templates`);
+      : this.http
+          .get<MtaasTemplateDto[]>(`${this.baseUrl}/training/templates`)
+          .pipe(map((list) => list.map(normalizeTemplate)));
   }
 
   getTemplate(id: number): Observable<MtaasTemplate> {
     if (!this.USE_MOCK) {
-      return this.http.get<MtaasTemplate>(`${this.baseUrl}/training/templates/${id}`);
+      return this.http
+        .get<MtaasTemplateDto>(`${this.baseUrl}/training/templates/${id}`)
+        .pipe(map(normalizeTemplate));
     }
     return of(MOCK_TEMPLATES.find((t) => t.id === id) ?? MOCK_TEMPLATES[0]).pipe(delay(300));
   }
 
+  /** Datasets come from the platform's dataset service (current organization). */
   getDatasets(): Observable<MtaasDataset[]> {
-    return this.USE_MOCK
-      ? of(MOCK_DATASETS).pipe(delay(300))
-      : this.http.get<MtaasDataset[]>(`${this.baseUrl}/training/datasets`);
+    return this.datasetService.getDatasetsByOrg(0, 500).pipe(
+      map((list: any) =>
+        (Array.isArray(list) ? list : list?.content ?? []).map((d: any) => ({
+          id: d.name,
+          name: d.alias || d.name,
+          versions: [String(d.version ?? 'latest')],
+        }))
+      ),
+      catchError(() => of([] as MtaasDataset[]))
+    );
   }
 
   getComputeTargets(): Observable<MtaasComputeTarget[]> {
     return this.USE_MOCK
       ? of(MOCK_COMPUTE_TARGETS).pipe(delay(300))
-      : this.http.get<MtaasComputeTarget[]>(`${this.baseUrl}/training/compute-targets`);
+      : this.http
+          .get<MtaasComputeTargetDto[]>(`${this.baseUrl}/training/targets`)
+          .pipe(map((list) => list.map(normalizeTarget)));
   }
 
-  getQuotaCapacity(projectId: number): Observable<MtaasQuotaCapacity> {
+  /** GET /quotas?projectId: one gpu_quota row per compute target the project may use. */
+  getQuotas(projectId: number): Observable<MtaasQuota[]> {
     if (!this.USE_MOCK) {
-      return this.http.get<MtaasQuotaCapacity>(`${this.baseUrl}/training/quota-capacity`, {
-        params: { projectId },
-      });
+      return this.http.get<MtaasQuota[]>(`${this.baseUrl}/training/quotas`, { params: { projectId } });
     }
-    const quota: MtaasQuotaCapacity = {
-      projectId,
-      quotaCpu: '32',
-      usedCpu: '12',
-      quotaMemory: '128Gi',
-      usedMemory: '40Gi',
-      quotaGpus: MOCK_GPU_QUOTA,
-      usedGpus: 1,
-      priorityCeiling: 5,
-      queuedRuns: 3,
-      estimatedWaitMinutes: 12,
-    };
-    return of(quota).pipe(delay(300));
+    return of(MOCK_QUOTAS.map((q) => ({ ...q, projectId }))).pipe(delay(300));
+  }
+
+  /** GET /queue?targetId: queued and running runs on the target, in admission order. */
+  getQueue(targetId: number): Observable<MtaasQueueEntry[]> {
+    if (!this.USE_MOCK) {
+      return this.http
+        .get<MtaasQueueEntry[]>(`${this.baseUrl}/training/queue`, { params: { targetId } })
+        .pipe(map((list) => list.map((e) => ({ ...e, state: normalizeRunState(e.state) }))));
+    }
+    const mine = currentProjectId();
+    const mock = targetId === 1 ? MOCK_QUEUE : [];
+    const submitted = this.submittedRuns
+      .filter((r) => r.computeTargetId === targetId && r.state === 'QUEUED')
+      .map((r) => ({ runId: r.runId, projectId: mine, state: r.state, gpus: r.gpus, priority: r.priority }));
+    return of([...mock.map((e) => ({ ...e, projectId: mine })), ...submitted]).pipe(delay(300));
   }
 
   submitRun(request: MtaasSubmitRequest): Observable<MtaasSubmitResponse> {
@@ -631,12 +800,13 @@ export class MtaasService {
       });
     }
     // Demo hook: asking for more GPUs than the mock quota returns an RFC 7807 QUOTA_EXCEEDED conflict.
-    if (request.resources.gpus > MOCK_GPU_QUOTA) {
+    const mockQuota = MOCK_QUOTAS.find((q) => q.computeTargetId === request.computeTargetId);
+    if (request.resources.gpus > (mockQuota?.maxConcurrentGpus ?? 0)) {
       const problem: MtaasProblemDetails = {
         type: 'https://essedum.io/problems/quota-exceeded',
         title: 'Quota exceeded',
         status: 409,
-        detail: `Requested ${request.resources.gpus} GPUs but only 3 are available in the project quota.`,
+        detail: `Requested ${request.resources.gpus} GPUs but the project quota on this target is ${mockQuota?.maxConcurrentGpus ?? 0}.`,
         reason: 'QUOTA_EXCEEDED',
       };
       return of(null).pipe(delay(300), switchMap(() => throwError(() => ({ status: 409, error: problem }))));
@@ -645,7 +815,7 @@ export class MtaasService {
     const response: MtaasSubmitResponse = {
       runId: `run-${Date.now()}`,
       state: 'QUEUED',
-      queuePosition: this.submittedRuns.length + 1,
+      queuePosition: this.submittedRuns.length + 1 + MOCK_QUEUE.filter((e) => e.state === 'QUEUED' && e.priority >= request.priority).length,
     };
     const compute = MOCK_COMPUTE_TARGETS.find((c) => c.id === request.computeTargetId);
     this.submittedRuns.unshift({
@@ -712,7 +882,7 @@ export class MtaasService {
         createdAt: new Date(createdMs).toISOString(),
         computeTargetId: MOCK_COMPUTE_TARGETS[i % 2].id,
         computeTargetName: MOCK_COMPUTE_TARGETS[i % 2].name,
-        priority: (i % 5) + 1,
+        priority: ((i % 5) + 1) * 10,
         params: paramDefaults(t.paramSchema),
         attempts,
       });
@@ -725,8 +895,8 @@ export class MtaasService {
     if (query.state) {
       filtered = filtered.filter((r) => r.state === query.state);
     }
-    if (query.projectId !== null && query.projectId !== undefined) {
-      filtered = filtered.filter((r) => r.projectId === query.projectId);
+    if (query.templateId !== null && query.templateId !== undefined) {
+      filtered = filtered.filter((r) => r.templateId === query.templateId);
     }
     const size = query.size > 0 ? query.size : 8;
     const page = Math.max(0, query.page);

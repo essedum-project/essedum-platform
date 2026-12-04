@@ -28,6 +28,7 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatStepperModule } from '@angular/material/stepper';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatNativeDateModule } from '@angular/material/core';
 
 // CDK
@@ -243,6 +244,7 @@ import { environment } from '../../environments/environment';
     MatTabsModule,
     MatStepperModule,
     MatProgressSpinnerModule,
+    MatProgressBarModule,
     MatNativeDateModule,
     ScrollingModule,
     CdkDragDropModule,

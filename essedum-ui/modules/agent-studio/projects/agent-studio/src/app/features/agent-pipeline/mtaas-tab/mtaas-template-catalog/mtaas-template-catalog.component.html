@@ -4,13 +4,7 @@
       <mat-icon>arrow_back</mat-icon> Back to runs
     </button>
     <span class="catalog-title">Training templates</span>
-    <mat-form-field appearance="fill" subscriptSizing="dynamic" class="framework-filter">
-      <mat-label>Framework</mat-label>
-      <mat-select [(value)]="framework">
-        <mat-option value="">All</mat-option>
-        <mat-option *ngFor="let f of frameworks" [value]="f">{{ f }}</mat-option>
-      </mat-select>
-    </mat-form-field>
+    <span class="catalog-count" *ngIf="visibleTemplates.length">{{ visibleTemplates.length }} template(s)</span>
   </div>
 
   <app-aip-loading *ngIf="loading"></app-aip-loading>
@@ -18,15 +12,27 @@
 
   <p class="catalog-empty" *ngIf="!loading && !problem && visibleTemplates.length === 0">No templates match.</p>
 
-  <div class="aip-card-container" *ngIf="visibleTemplates.length > 0" aria-label="Training template cards">
-    <div class="aip-card-wrapper" *ngFor="let t of visibleTemplates; trackBy: trackById"
-      [class.template-disabled]="!t.enabled"
-      [attr.title]="t.enabled ? null : 'Disabled template'">
-      <app-aip-card
-        servicev1="pipelineagent"
-        [card]="cardFor(t)"
-        (viewDetails)="details.emit(t)">
-      </app-aip-card>
+  <div class="tpl-grid" *ngIf="visibleTemplates.length > 0" aria-label="Training template cards">
+    <div class="tpl-card" *ngFor="let t of visibleTemplates; trackBy: trackById" [class.tpl-card--disabled]="!t.enabled">
+      <div class="tpl-head">
+        <h3 class="tpl-name">{{ t.name }}</h3>
+        <span class="chip chip--ver">v{{ t.version }}</span>
+        <span class="chip chip--fw">{{ t.framework }}</span>
+        <span class="chip" [class.chip--on]="t.enabled" [class.chip--off]="!t.enabled">{{ t.enabled ? 'Enabled' : 'Disabled' }}</span>
+      </div>
+      <p class="tpl-desc">{{ t.description }}</p>
+      <div class="tpl-res">
+        <span class="res-pill"><mat-icon>memory</mat-icon>{{ t.defaultGpus ? t.defaultGpus + ' × ' + (t.defaultGpuType || 'GPU') : 'CPU only' }}</span>
+        <span class="res-pill"><mat-icon>developer_board</mat-icon>{{ t.defaultCpu }} vCPU</span>
+        <span class="res-pill"><mat-icon>dns</mat-icon>{{ t.defaultMemory }}</span>
+      </div>
+      <div class="tpl-tags" *ngIf="t.tags?.length">
+        <span class="tag" *ngFor="let tag of t.tags">{{ tag }}</span>
+      </div>
+      <div class="tpl-actions">
+        <button mat-stroked-button type="button" (click)="details.emit(t)">Details</button>
+        <button mat-flat-button color="primary" type="button" [disabled]="!t.enabled" (click)="startRun.emit(t)">Start run</button>
+      </div>
     </div>
   </div>
 </div>
