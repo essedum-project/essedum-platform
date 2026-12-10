@@ -1,0 +1,203 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "K8s Training Executer API",
+    "description": "Training contract v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/training/runs": {
+      "post": {
+        "summary": "Create a training Job",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "runId",
+                  "attempt",
+                  "projectId",
+                  "callbackUrl"
+                ],
+                "properties": {
+                  "runId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "attempt": {
+                    "type": "integer"
+                  },
+                  "projectId": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "type": "string"
+                  },
+                  "entrypoint": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "params": {
+                    "type": "object"
+                  },
+                  "resources": {
+                    "type": "object",
+                    "properties": {
+                      "gpu": {
+                        "type": "integer"
+                      },
+                      "gpuPool": {
+                        "type": "string"
+                      },
+                      "cpu": {
+                        "type": "string"
+                      },
+                      "memory": {
+                        "type": "string"
+                      },
+                      "priority": {
+                        "type": "string",
+                        "enum": [
+                          "low",
+                          "normal",
+                          "high"
+                        ]
+                      }
+                    }
+                  },
+                  "inputUri": {
+                    "type": "string"
+                  },
+                  "outputUri": {
+                    "type": "string"
+                  },
+                  "resumeCheckpointUri": {
+                    "type": "string"
+                  },
+                  "callbackUrl": {
+                    "type": "string"
+                  },
+                  "callbackToken": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "{taskId}"
+          },
+          "200": {
+            "description": "Already exists"
+          },
+          "422": {
+            "description": "Invalid"
+          }
+        }
+      }
+    },
+    "/training/runs/{taskId}/status": {
+      "get": {
+        "summary": "Run status",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{state,podPhase,reason,exitCode,startedAt,finishedAt}"
+          }
+        }
+      }
+    },
+    "/training/runs/{taskId}/stop": {
+      "post": {
+        "summary": "Delete the Job (Foreground)",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          }
+        }
+      }
+    },
+    "/training/runs/{taskId}/logs": {
+      "get": {
+        "summary": "Stream pod logs",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "follow",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "tail",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/plain chunked"
+          }
+        }
+      }
+    },
+    "/capacity": {
+      "get": {
+        "summary": "GPUs allocatable and in use per pool/type",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Kubernetes API and object-storage reachability",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "503": {
+            "description": "Degraded"
+          }
+        }
+      }
+    }
+  }
+}
