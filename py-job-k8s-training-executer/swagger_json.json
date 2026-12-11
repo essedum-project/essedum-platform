@@ -1,0 +1,282 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "K8s Training Executer API",
+    "description": "Training contract v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/training/runs": {
+      "post": {
+        "summary": "Create a training Job",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "runId",
+                  "attempt",
+                  "projectId",
+                  "callbackUrl",
+                  "callbackToken"
+                ],
+                "properties": {
+                  "runId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "attempt": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99
+                  },
+                  "projectId": {
+                    "type": "string",
+                    "description": "Alphanumeric, _ . -, max 63 (ICIP sends the numeric project id)"
+                  },
+                  "image": {
+                    "type": "string"
+                  },
+                  "entrypoint": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "argv list; default python -m essedum_train.run"
+                  },
+                  "params": {
+                    "type": "object",
+                    "description": "Stored in the per-run Secret, never in the Job spec"
+                  },
+                  "resources": {
+                    "type": "object",
+                    "properties": {
+                      "gpus": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 64
+                      },
+                      "gpuType": {
+                        "type": "string",
+                        "description": "Informational; the pool comes from nodeSelector"
+                      },
+                      "cpu": {
+                        "type": "string"
+                      },
+                      "memory": {
+                        "type": "string"
+                      },
+                      "workspaceSize": {
+                        "type": "string"
+                      },
+                      "shmSize": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "nodeSelector": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Label selector for the GPU pool (from the compute target). Required when resources.gpus > 0"
+                  },
+                  "priority": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Mapped to essedum-training-high (>=75), -normal, or -low (<25)"
+                  },
+                  "dataset": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "inputUri": {
+                    "type": "string",
+                    "description": "s3:// URI; optional"
+                  },
+                  "outputUri": {
+                    "type": "string",
+                    "description": "s3:// URI; optional"
+                  },
+                  "resumeCheckpointUri": {
+                    "type": "string",
+                    "description": "s3:// checkpoint prefix to resume from"
+                  },
+                  "callbackUrl": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "callbackToken": {
+                    "type": "string",
+                    "minLength": 32,
+                    "description": "Per-run token issued by ICIP"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "{taskId}"
+          },
+          "200": {
+            "description": "Already exists"
+          },
+          "422": {
+            "description": "Invalid"
+          }
+        },
+        "description": "Creates the attempt's Job. Idempotent: 201 on create, 200 when the Job already exists."
+      }
+    },
+    "/training/runs/{taskId}/status": {
+      "get": {
+        "summary": "Run status",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{state,podPhase,reason,exitCode,startedAt,finishedAt}"
+          }
+        }
+      }
+    },
+    "/training/runs/{taskId}/stop": {
+      "post": {
+        "summary": "Delete the Job (Foreground)",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          }
+        }
+      }
+    },
+    "/training/runs/{taskId}/logs": {
+      "get": {
+        "summary": "Stream pod logs",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "follow",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "tail",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/plain chunked"
+          }
+        }
+      }
+    },
+    "/capacity": {
+      "get": {
+        "summary": "GPUs allocatable and in use per pool/type",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totalGpus": {
+                      "type": "integer"
+                    },
+                    "freeGpus": {
+                      "type": "integer"
+                    },
+                    "pools": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pool": {
+                            "type": "string"
+                          },
+                          "gpuType": {
+                            "type": "string"
+                          },
+                          "nodes": {
+                            "type": "integer"
+                          },
+                          "allocatable": {
+                            "type": "integer"
+                          },
+                          "used": {
+                            "type": "integer"
+                          },
+                          "available": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Kubernetes API and object-storage reachability",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "503": {
+            "description": "Degraded"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,80 @@
+# Namespace, RBAC, priority classes and Deployment (HPA 1-3) for the training executer.
+apiVersion: v1
+kind: Namespace
+metadata: { name: essedum-training }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: training-executer, namespace: essedum-training }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: training-executer, namespace: essedum-training }
+rules:
+  - { apiGroups: ["batch"], resources: ["jobs"], verbs: ["get", "list", "watch", "create", "delete"] }
+  - { apiGroups: [""], resources: ["pods", "pods/log"], verbs: ["get", "list", "watch"] }
+  - { apiGroups: [""], resources: ["secrets"], verbs: ["create", "patch", "delete"] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: training-executer, namespace: essedum-training }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: training-executer }
+subjects: [{ kind: ServiceAccount, name: training-executer, namespace: essedum-training }]
+---
+# Capacity needs cluster-wide node + pod reads.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: training-executer-capacity }
+rules:
+  - { apiGroups: [""], resources: ["nodes", "pods"], verbs: ["get", "list"] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: training-executer-capacity }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: training-executer-capacity }
+subjects: [{ kind: ServiceAccount, name: training-executer, namespace: essedum-training }]
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata: { name: essedum-training-low }
+value: 1000
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata: { name: essedum-training-normal }
+value: 5010
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata: { name: essedum-training-high }
+value: 9000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: training-executer, namespace: essedum-training }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: training-executer } }
+  template:
+    metadata: { labels: { app: training-executer } }
+    spec:
+      serviceAccountName: training-executer
+      containers:
+        - name: executer
+          image: essedum/py-job-k8s-training-executer:1.0
+          ports: [{ containerPort: 5010 }]
+          env:
+            - { name: STORAGE_ENDPOINT_URL, value: "http://minio:9000" }
+            - { name: STORAGE_ACCESS_KEY, valueFrom: { secretKeyRef: { name: training-executer-secrets, key: storage-access-key } } }
+            - { name: STORAGE_SECRET_KEY, valueFrom: { secretKeyRef: { name: training-executer-secrets, key: storage-secret-key } } }
+            - { name: EXECUTOR_API_TOKEN, valueFrom: { secretKeyRef: { name: training-executer-secrets, key: api-token } } }
+          readinessProbe: { httpGet: { path: /health, port: 5010 }, periodSeconds: 15 }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: training-executer, namespace: essedum-training }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: training-executer }
+  minReplicas: 1
+  maxReplicas: 3
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
