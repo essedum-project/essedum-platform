@@ -15,7 +15,7 @@ def _get(section, key, default="", env=None):
 
 
 EXECUTER_NAME = _get("DEFAULT", "executer_name", "k8s-training-executer", "EXECUTER_NAME")
-PORT = int(_get("DEFAULT", "port", "5000", "PYJOB_EXECUTER_PORT"))
+PORT = int(_get("DEFAULT", "port", "5010", "PYJOB_EXECUTER_PORT"))  # design: py-job-k8s-training-executer on 5010
 API_TOKEN = _get("DEFAULT", "api_token", "", "EXECUTOR_API_TOKEN")
 
 NAMESPACE = _get("KUBERNETES", "namespace", "essedum-training", "TRAINING_NAMESPACE")
@@ -38,11 +38,8 @@ STORAGE_REGION = _get("STORAGE", "region", "us-east-1", "STORAGE_REGION")
 STORAGE_ACCESS_KEY = os.environ.get("STORAGE_ACCESS_KEY", "")
 STORAGE_SECRET_KEY = os.environ.get("STORAGE_SECRET_KEY", "")
 
-ICIP_BASE_URL = _get("ICIP", "base_url", "", "ICIP_BASE_URL").rstrip("/")
-ICIP_EVENTS_PATH = _get("ICIP", "events_path", "/api/aip/training/internal/runs/{run_id}/events")
-ICIP_INTERNAL_TOKEN = os.environ.get("ICIP_INTERNAL_TOKEN", "")
-RECONCILE_INTERVAL = int(_get("ICIP", "reconcile_interval_seconds", "60", "RECONCILE_INTERVAL_SECONDS"))
-ICIP_TIMEOUT = int(_get("ICIP", "request_timeout_seconds", "10"))
+# The executor does not call ICIP. ICIP reads state through GET /training/runs/{id}/status (RunStatusPoller)
+# and reconciles stale runs (ReconcilerJob), and the pod SDK posts events with the per-run callback token.
 
 # Labels / exit codes (training contract v1)
 L_RUN, L_PROJECT, L_ATTEMPT = "essedum/run", "essedum/project", "essedum/attempt"

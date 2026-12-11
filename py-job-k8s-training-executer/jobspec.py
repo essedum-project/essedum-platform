@@ -1,4 +1,10 @@
-"""Request validation and Kubernetes Job / Secret construction (training contract v1)."""
+"""Request validation and Kubernetes Job / Secret construction (training contract v1).
+
+Request body is the one ICIP's K8sGpuExecutorClient sends (AdmissionScheduler.buildRequest):
+  runId, attempt, projectId, image, entrypoint[], params{}, resources{gpus, gpuType, cpu, memory},
+  nodeSelector{}, priority (0-100), dataset{id, version}, inputUri, outputUri, resumeCheckpointUri,
+  callbackUrl, callbackToken.
+"""
 import json
 import re
 import uuid
@@ -8,8 +14,8 @@ from kubernetes import client as k
 import config as C
 
 _QTY = re.compile(r"^\d+(\.\d+)?(m|Ki|Mi|Gi|Ti|K|M|G|T)?$")
-_PRIORITIES = {"low", "normal", "high"}
 _URI = re.compile(r"^s3://[A-Za-z0-9._-]+(/.*)?$")
+_LABEL_KEY = re.compile(r"^[A-Za-z0-9._/-]{1,253}$")
 
 
 class ValidationError(ValueError):
@@ -20,6 +26,21 @@ def job_name(run_id: str, attempt: int) -> str:
     return f"tr-{run_id.replace('-', '')[:8]}-a{attempt}"
 
 
+def priority_class(priority: int) -> str:
+    """Design: priority 0-100 is capped by ICIP; the executor only maps it onto the three PriorityClasses."""
+    if priority >= 75:
+        return f"{C.PRIORITY_PREFIX}high"
+    if priority < 25:
+        return f"{C.PRIORITY_PREFIX}low"
+    return f"{C.PRIORITY_PREFIX}normal"
+
+
+def _int_in(value, lo, hi, name):
+    if not isinstance(value, int) or isinstance(value, bool) or not lo <= value <= hi:
+        raise ValidationError(f"{name} must be an integer {lo}..{hi}")
+    return value
+
+
 def validate(body: dict) -> dict:
     """Return a normalised request or raise ValidationError."""
     if not isinstance(body, dict):
@@ -28,9 +49,7 @@ def validate(body: dict) -> dict:
         run_id = str(uuid.UUID(str(body.get("runId", ""))))
     except ValueError:
         raise ValidationError("runId must be a UUID")
-    attempt = body.get("attempt", 1)
-    if not isinstance(attempt, int) or isinstance(attempt, bool) or not 1 <= attempt <= 99:
-        raise ValidationError("attempt must be an integer 1..99")
+    attempt = _int_in(body.get("attempt", 1), 1, 99, "attempt")
     project = str(body.get("projectId", ""))
     if not re.fullmatch(r"[A-Za-z0-9_.-]{1,63}", project):
         raise ValidationError("projectId is required (alphanumeric, _ . -, max 63)")
@@ -41,32 +60,41 @@ def validate(body: dict) -> dict:
     if not isinstance(params, dict):
         raise ValidationError("params must be an object")
     res = body.get("resources") or {}
-    gpu = res.get("gpu", 0)
-    if not isinstance(gpu, int) or isinstance(gpu, bool) or not 0 <= gpu <= 64:
-        raise ValidationError("resources.gpu must be an integer 0..64")
-    for key in ("cpu", "memory", "workspaceSize", "shmSize"):
+    if not isinstance(res, dict):
+        raise ValidationError("resources must be an object")
+    gpus = _int_in(res.get("gpus", 0), 0, 64, "resources.gpus")
+    for key in ("cpu", "memory"):
         if key in res and not _QTY.match(str(res[key])):
             raise ValidationError(f"resources.{key} is not a valid Kubernetes quantity")
-    priority = res.get("priority", "normal")
-    if priority not in _PRIORITIES:
-        raise ValidationError(f"resources.priority must be one of {sorted(_PRIORITIES)}")
-    if gpu and not res.get("gpuPool"):
-        raise ValidationError("resources.gpuPool is required when gpu > 0")
+    node_selector = body.get("nodeSelector") or {}
+    if not isinstance(node_selector, dict) or not all(
+            isinstance(k_, str) and _LABEL_KEY.match(k_) and isinstance(v, str) for k_, v in node_selector.items()):
+        raise ValidationError("nodeSelector must be an object of string label keys and values")
+    if gpus and not node_selector:
+        raise ValidationError("nodeSelector (the GPU pool label from the compute target) is required when gpus > 0")
+    priority = _int_in(body.get("priority", 50), 0, 100, "priority")
     for key in ("inputUri", "outputUri", "resumeCheckpointUri"):
         if body.get(key) and not _URI.match(body[key]):
             raise ValidationError(f"{key} must be an s3:// URI")
     cb = body.get("callbackUrl", "")
-    if not re.match(r"^https?://", cb):
+    if not isinstance(cb, str) or not re.match(r"^https?://", cb):
         raise ValidationError("callbackUrl must be an http(s) URL")
+    token = body.get("callbackToken", "")
+    if not isinstance(token, str) or len(token) < 32:
+        raise ValidationError("callbackToken is required (at least 32 characters, issued by ICIP)")
+    dataset = body.get("dataset") or {}
+    if not isinstance(dataset, dict):
+        raise ValidationError("dataset must be an object")
     return {
         "run_id": run_id, "attempt": attempt, "project": project,
         "image": body.get("image") or C.DEFAULT_IMAGE, "entrypoint": entry, "params": params,
-        "gpu": gpu, "gpu_pool": res.get("gpuPool"), "cpu": str(res.get("cpu", "4")),
-        "memory": str(res.get("memory", "16Gi")), "workspace": str(res.get("workspaceSize", C.WORKSPACE_SIZE)),
-        "shm": str(res.get("shmSize", C.SHM_SIZE)), "priority": priority,
-        "input_uri": body.get("inputUri", ""), "output_uri": body.get("outputUri", ""),
-        "resume_uri": body.get("resumeCheckpointUri", ""), "callback_url": cb,
-        "callback_token": body.get("callbackToken", ""),
+        "gpus": gpus, "node_selector": node_selector, "gpu_type": str(res.get("gpuType", "")),
+        "cpu": str(res.get("cpu", "4")), "memory": str(res.get("memory", "16Gi")),
+        "workspace": str(res.get("workspaceSize", C.WORKSPACE_SIZE)), "shm": str(res.get("shmSize", C.SHM_SIZE)),
+        "priority": priority, "dataset_id": str(dataset.get("id") or ""), "dataset_version": str(dataset.get("version") or ""),
+        # Java sends null for absent optional fields; normalise so the pod never receives the text "None".
+        "input_uri": body.get("inputUri") or "", "output_uri": body.get("outputUri") or "",
+        "resume_uri": body.get("resumeCheckpointUri") or "", "callback_url": cb, "callback_token": token,
     }
 
 
@@ -74,11 +102,11 @@ def _env(name, value):
     return k.V1EnvVar(name=name, value=str(value))
 
 
-def build_secrets(req: dict, name: str, labels: dict, token: str):
+def build_secrets(req: dict, name: str, labels: dict):
     """Callback-token/params secret (referenced by env) and storage-credentials secret (mounted)."""
     meta = lambda n: k.V1ObjectMeta(name=n, namespace=C.NAMESPACE, labels=labels)
     run_secret = k.V1Secret(metadata=meta(f"{name}-token"), type="Opaque",
-                            string_data={"token": token, "params": json.dumps(req["params"])})
+                            string_data={"token": req["callback_token"], "params": json.dumps(req["params"])})
     storage = k.V1Secret(metadata=meta(f"{name}-storage"), type="Opaque", string_data={
         "AWS_ACCESS_KEY_ID": C.STORAGE_ACCESS_KEY, "AWS_SECRET_ACCESS_KEY": C.STORAGE_SECRET_KEY,
         "AWS_ENDPOINT_URL": C.STORAGE_ENDPOINT, "AWS_DEFAULT_REGION": C.STORAGE_REGION})
@@ -96,6 +124,7 @@ def build_job(req: dict, name: str, labels: dict) -> k.V1Job:
     base_env = [
         _env("ESSEDUM_RUN_ID", req["run_id"]), _env("ESSEDUM_ATTEMPT", req["attempt"]),
         _env("ESSEDUM_PROJECT", req["project"]), _env("ESSEDUM_STORAGE_BUCKET", C.STORAGE_BUCKET),
+        _env("ESSEDUM_DATASET_ID", req["dataset_id"]), _env("ESSEDUM_DATASET_VERSION", req["dataset_version"]),
         _env("ESSEDUM_INPUT_URI", req["input_uri"]), _env("ESSEDUM_OUTPUT_URI", req["output_uri"]),
         _env("ESSEDUM_CALLBACK_URL", req["callback_url"]),
     ]
@@ -107,8 +136,8 @@ def build_job(req: dict, name: str, labels: dict) -> k.V1Job:
                    ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_ENDPOINT_URL", "AWS_DEFAULT_REGION")]
 
     limits = {"cpu": req["cpu"], "memory": req["memory"]}
-    if req["gpu"]:
-        limits["nvidia.com/gpu"] = str(req["gpu"])
+    if req["gpus"]:
+        limits["nvidia.com/gpu"] = str(req["gpus"])
 
     init = k.V1Container(name=C.FETCHER, image=C.FETCHER_IMAGE, env=base_env + storage_env,
                          volume_mounts=ws_mounts + [storage_mount])
@@ -122,11 +151,12 @@ def build_job(req: dict, name: str, labels: dict) -> k.V1Job:
         k.V1Volume(name="storage-creds", secret=k.V1SecretVolumeSource(secret_name=f"{name}-storage")),
     ]
     pod_spec = k.V1PodSpec(
-        restart_policy="Never", priority_class_name=f"{C.PRIORITY_PREFIX}{req['priority']}",
+        restart_policy="Never", priority_class_name=priority_class(req["priority"]),
         init_containers=[init], containers=[trainer], volumes=volumes,
         image_pull_secrets=[k.V1LocalObjectReference(name=C.IMAGE_PULL_SECRET)] if C.IMAGE_PULL_SECRET else None)
-    if req["gpu"]:
-        pod_spec.node_selector = {C.GPU_POOL_LABEL: req["gpu_pool"]}
+    if req["node_selector"]:
+        pod_spec.node_selector = dict(req["node_selector"])
+    if req["gpus"]:
         pod_spec.tolerations = [k.V1Toleration(key="nvidia.com/gpu", operator="Exists", effect="NoSchedule")]
     return k.V1Job(
         api_version="batch/v1", kind="Job",

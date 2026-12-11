@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MTaaS training orchestration (ICIP). Owned by ICIP, MySQL 8 (essedum_coredb).
+  Included from changelog-github-master.xml. The whole training changelog is MySQL-only:
+  the Postgres profile shares the same master, so the file-level precondition below skips it there.
+-->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <preConditions onFail="WARN" onError="WARN">
+        <dbms type="mysql"/>
+    </preConditions>
+
+    <include file="db/changelog/training/001-training-schema.xml"/>
+    <include file="db/changelog/training/002-training-seed.xml"/>
+    <include file="db/changelog/training/003-training-run-display-name.xml"/>
+</databaseChangeLog>

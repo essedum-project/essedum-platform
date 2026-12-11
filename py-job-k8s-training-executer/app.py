@@ -11,7 +11,6 @@ from kubernetes.client.rest import ApiException
 
 import config as C
 import jobspec
-import reconciler
 from k8s_service import K8sService, NotFound
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s : %(levelname)s : %(name)s : %(message)s")
@@ -39,10 +38,14 @@ def security_headers(resp):
 
 @app.before_request
 def auth():
-    if not C.API_TOKEN or request.path in ("/health", "/swagger.json") or request.path.startswith("/swagger"):
+    """Fail closed: every endpoint except /health and swagger needs `Authorization: Bearer <EXECUTOR_API_TOKEN>`.
+    ICIP sends this from TRAINING_EXECUTOR_SERVICE_TOKEN (K8sGpuExecutorClient)."""
+    if request.path == "/health" or request.path == "/swagger.json" or request.path.startswith("/swagger"):
         return None
-    supplied = request.headers.get("Authorization", "").removeprefix("Bearer ")
-    if not hmac.compare_digest(supplied, C.API_TOKEN):
+    if not C.API_TOKEN:
+        return jsonify(error="Executor API token is not configured"), 503
+    supplied = request.headers.get("Authorization", "")
+    if not supplied.startswith("Bearer ") or not hmac.compare_digest(supplied[len("Bearer "):], C.API_TOKEN):
         return jsonify(error="Unauthorized"), 401
 
 
@@ -83,10 +86,12 @@ def create_run():
     except jobspec.ValidationError as e:
         return jsonify(error=str(e)), 422
     result = svc().create_run(req)
-    body = {"taskId": result["taskId"]}
-    if result.get("callbackToken"):
-        body["callbackToken"] = result["callbackToken"]  # only when the executor generated it
-    return jsonify(body), 201 if result["created"] else 200
+    return jsonify(taskId=result["taskId"]), 201 if result["created"] else 200
+
+
+@app.route("/training/runs", methods=["GET"])
+def list_runs():
+    return jsonify(tasks=svc().list_tasks())
 
 
 @app.route("/training/runs/<task_id>/status", methods=["GET"])
@@ -133,10 +138,5 @@ def swagger_json():
         return jsonify(json.load(f))
 
 
-def start_background():
-    reconciler.start(svc(), threading.Event())
-
-
 if __name__ == "__main__":
-    start_background()
     app.run(debug=False, host="0.0.0.0", port=C.PORT, threaded=True)

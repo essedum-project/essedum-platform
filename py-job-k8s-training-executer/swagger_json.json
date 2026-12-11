@@ -19,7 +19,8 @@
                   "runId",
                   "attempt",
                   "projectId",
-                  "callbackUrl"
+                  "callbackUrl",
+                  "callbackToken"
                 ],
                 "properties": {
                   "runId": {
@@ -27,10 +28,13 @@
                     "format": "uuid"
                   },
                   "attempt": {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99
                   },
                   "projectId": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Alphanumeric, _ . -, max 63 (ICIP sends the numeric project id)"
                   },
                   "image": {
                     "type": "string"
@@ -39,19 +43,24 @@
                     "type": "array",
                     "items": {
                       "type": "string"
-                    }
+                    },
+                    "description": "argv list; default python -m essedum_train.run"
                   },
                   "params": {
-                    "type": "object"
+                    "type": "object",
+                    "description": "Stored in the per-run Secret, never in the Job spec"
                   },
                   "resources": {
                     "type": "object",
                     "properties": {
-                      "gpu": {
-                        "type": "integer"
+                      "gpus": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 64
                       },
-                      "gpuPool": {
-                        "type": "string"
+                      "gpuType": {
+                        "type": "string",
+                        "description": "Informational; the pool comes from nodeSelector"
                       },
                       "cpu": {
                         "type": "string"
@@ -59,30 +68,58 @@
                       "memory": {
                         "type": "string"
                       },
-                      "priority": {
-                        "type": "string",
-                        "enum": [
-                          "low",
-                          "normal",
-                          "high"
-                        ]
+                      "workspaceSize": {
+                        "type": "string"
+                      },
+                      "shmSize": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "nodeSelector": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Label selector for the GPU pool (from the compute target). Required when resources.gpus > 0"
+                  },
+                  "priority": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Mapped to essedum-training-high (>=75), -normal, or -low (<25)"
+                  },
+                  "dataset": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
                       }
                     }
                   },
                   "inputUri": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "s3:// URI; optional"
                   },
                   "outputUri": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "s3:// URI; optional"
                   },
                   "resumeCheckpointUri": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "s3:// checkpoint prefix to resume from"
                   },
                   "callbackUrl": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "uri"
                   },
                   "callbackToken": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 32,
+                    "description": "Per-run token issued by ICIP"
                   }
                 }
               }
@@ -99,7 +136,8 @@
           "422": {
             "description": "Invalid"
           }
-        }
+        },
+        "description": "Creates the attempt's Job. Idempotent: 201 on create, 200 when the Job already exists."
       }
     },
     "/training/runs/{taskId}/status": {
@@ -181,7 +219,48 @@
         "summary": "GPUs allocatable and in use per pool/type",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totalGpus": {
+                      "type": "integer"
+                    },
+                    "freeGpus": {
+                      "type": "integer"
+                    },
+                    "pools": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pool": {
+                            "type": "string"
+                          },
+                          "gpuType": {
+                            "type": "string"
+                          },
+                          "nodes": {
+                            "type": "integer"
+                          },
+                          "allocatable": {
+                            "type": "integer"
+                          },
+                          "used": {
+                            "type": "integer"
+                          },
+                          "available": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

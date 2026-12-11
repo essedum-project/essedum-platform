@@ -42,7 +42,7 @@ value: 1000
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata: { name: essedum-training-normal }
-value: 5000
+value: 5010
 ---
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
@@ -62,15 +62,13 @@ spec:
       containers:
         - name: executer
           image: essedum/py-job-k8s-training-executer:1.0
-          ports: [{ containerPort: 5000 }]
+          ports: [{ containerPort: 5010 }]
           env:
-            - { name: ICIP_BASE_URL, value: "http://icip-service:8082" }
             - { name: STORAGE_ENDPOINT_URL, value: "http://minio:9000" }
             - { name: STORAGE_ACCESS_KEY, valueFrom: { secretKeyRef: { name: training-executer-secrets, key: storage-access-key } } }
             - { name: STORAGE_SECRET_KEY, valueFrom: { secretKeyRef: { name: training-executer-secrets, key: storage-secret-key } } }
-            - { name: ICIP_INTERNAL_TOKEN, valueFrom: { secretKeyRef: { name: training-executer-secrets, key: icip-token } } }
             - { name: EXECUTOR_API_TOKEN, valueFrom: { secretKeyRef: { name: training-executer-secrets, key: api-token } } }
-          readinessProbe: { httpGet: { path: /health, port: 5000 }, periodSeconds: 15 }
+          readinessProbe: { httpGet: { path: /health, port: 5010 }, periodSeconds: 15 }
 ---
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler

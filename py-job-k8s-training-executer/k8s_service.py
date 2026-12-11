@@ -1,6 +1,5 @@
 """Thin wrapper over the Kubernetes API: create / status / stop / logs / capacity / health."""
 import logging
-import secrets
 import threading
 import time
 
@@ -33,8 +32,7 @@ class K8sService:
     def create_run(self, req: dict) -> dict:
         name = jobspec.job_name(req["run_id"], req["attempt"])
         labels = {C.L_RUN: req["run_id"], C.L_PROJECT: req["project"], C.L_ATTEMPT: str(req["attempt"])}
-        token = req["callback_token"] or secrets.token_urlsafe(32)
-        run_secret, storage_secret = jobspec.build_secrets(req, name, labels, token)
+        run_secret, storage_secret = jobspec.build_secrets(req, name, labels)
         job = jobspec.build_job(req, name, labels)
         ns = C.NAMESPACE
         try:
@@ -60,7 +58,7 @@ class K8sService:
                 return {"taskId": name, "created": False}
             self._cleanup_orphans(name, created_secrets, job_created=False)
             raise
-        return {"taskId": name, "created": True, "callbackToken": token if not req["callback_token"] else None}
+        return {"taskId": name, "created": True}
 
     def _cleanup_orphans(self, name, secret_names, job_created):
         # Only secrets we just created and that no Job owns yet.
@@ -90,13 +88,20 @@ class K8sService:
     def status(self, task_id: str) -> dict:
         return status_map.compute(self._job(task_id), self._pods(task_id))
 
-    def list_runs(self):
-        """[(job, status dict)] for every Job labelled essedum/run (2 API calls total)."""
+    def list_tasks(self) -> list:
+        """Every Job this executor created (label essedum/run). ICIP compares them with its active runs to find orphans."""
         jobs = self.batch.list_namespaced_job(C.NAMESPACE, label_selector=C.L_RUN).items
-        by_job = {}
-        for p in self.core.list_namespaced_pod(C.NAMESPACE, label_selector=C.L_RUN).items:
-            by_job.setdefault((p.metadata.labels or {}).get("job-name"), []).append(p)
-        return [(j, status_map.compute(j, by_job.get(j.metadata.name, []))) for j in jobs]
+        out = []
+        for j in jobs:
+            labels = j.metadata.labels or {}
+            ts = j.metadata.creation_timestamp
+            out.append({
+                "taskId": j.metadata.name,
+                "runId": labels.get(C.L_RUN),
+                "attempt": int(labels.get(C.L_ATTEMPT, 1)),
+                "createdAt": ts.isoformat().replace("+00:00", "Z") if ts else None,
+            })
+        return out
 
     # ---- stop ---------------------------------------------------------
     def stop(self, task_id: str):
@@ -162,7 +167,10 @@ class K8sService:
         out = list(pools.values())
         for e in out:
             e["available"] = max(e["allocatable"] - e["used"], 0)
-        return {"pools": out}
+        # Contract v1 (ICIP CapacityCache / ExecutorDtos.Capacity): totals across pools, plus the per-pool detail.
+        return {"totalGpus": sum(e["allocatable"] for e in out),
+                "freeGpus": sum(e["available"] for e in out),
+                "pools": out}
 
     # ---- health -------------------------------------------------------
     def health(self) -> dict:
