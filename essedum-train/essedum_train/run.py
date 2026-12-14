@@ -43,6 +43,14 @@ def load_callable(spec):
     return func
 
 
+def _close_quietly(session):
+    """close() on a failure path: a failed last upload must not replace the exit code that is already decided."""
+    try:
+        session.close()
+    except Exception as exc:
+        _log(f"close failed: {exc}")
+
+
 def run(train, ctx=None, storage=None, send=None, sleep=None, clock=None):
     """Runs train(session) and returns the exit code. Callers pass ctx/storage/send in tests."""
     try:
@@ -57,15 +65,19 @@ def run(train, ctx=None, storage=None, send=None, sleep=None, clock=None):
         return EXIT_OK
     except PermanentError as exc:
         _log(f"permanent error: {exc}")
-        session.close()
+        session.log(f"permanent error: {exc}")
+        _close_quietly(session)
         return EXIT_PERMANENT
     except EvaluationGateFailed as exc:
         _log(str(exc))
-        session.close()
+        session.log(str(exc))
+        _close_quietly(session)
         return EXIT_GATE_FAILED
     except Exception:
-        _log("training failed (retryable):\n" + traceback.format_exc())
-        session.close()
+        trace = traceback.format_exc()
+        _log("training failed (retryable):\n" + trace)
+        session.log("training failed (retryable):\n" + trace)
+        _close_quietly(session)
         return EXIT_RETRYABLE
 
 
