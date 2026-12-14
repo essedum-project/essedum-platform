@@ -179,6 +179,26 @@ export class AgentPipelineDashboardComponent implements OnInit, OnChanges, OnDes
     this.resolveUserContext();    
   }
 
+
+  /**
+   * Remove all GitHub-related data cached in this browser session
+   * (username, session id, and any previously selected repo/branch).
+   */
+  private clearGitSessionData(): void {
+    this.githubService.clearClientGitSession();
+  }
+
+  toggleGitDropdown(event: Event): void {
+    event.stopPropagation();
+    this.showGitDropdown = !this.showGitDropdown;
+  }
+
+  @HostListener('document:click')
+  closeGitDropdown(): void {
+    this.showGitDropdown = false;
+  }
+
+
   gitLogin(): void {
     this.isGitLoading = true;
     this.githubService.initiateOAuthFlow().subscribe({
@@ -214,24 +234,6 @@ export class AgentPipelineDashboardComponent implements OnInit, OnChanges, OnDes
         this.changeDetectionRef.detectChanges();
       }
     });
-  }
-
-  /**
-   * Remove all GitHub-related data cached in this browser session
-   * (username, session id, and any previously selected repo/branch).
-   */
-  private clearGitSessionData(): void {
-    this.githubService.clearClientGitSession();
-  }
-
-  toggleGitDropdown(event: Event): void {
-    event.stopPropagation();
-    this.showGitDropdown = !this.showGitDropdown;
-  }
-
-  @HostListener('document:click')
-  closeGitDropdown(): void {
-    this.showGitDropdown = false;
   }
 
   private handleRouteState(): void {

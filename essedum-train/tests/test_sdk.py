@@ -163,6 +163,7 @@ class SessionTests(unittest.TestCase):
         s = Session(ctx, self.storage, send=Recorder(200), sleep=lambda s: None)
         first = s.save_checkpoint({"m": b"one"}, step=1000)
         s.save_checkpoint({"m": b"two"}, step=2000)
+        s.wait_for_checkpoint()  # uploads run in the background
 
         named = Session(make_ctx(self.tmp.name, resume_from=first), self.storage, send=Recorder(200), sleep=lambda s: None)
         self.assertEqual(named.resume_state().step, 1000)
