@@ -1,0 +1,59 @@
+<header class="wizard-header">
+  <div class="title">
+    <mat-icon class="sparkle">category</mat-icon>
+    <div>
+      <h2>{{ template.name }} <span class="ver">v{{ template.version }}</span></h2>
+      <p>{{ template.framework }} · {{ template.enabled ? 'Enabled' : 'Disabled' }}</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button mat-icon-button class="close" (click)="close()" aria-label="Close"><mat-icon>close</mat-icon></button>
+  </div>
+</header>
+
+<div class="wizard-shell detail-body" mat-dialog-content>
+  <p class="desc">{{ template.description }}</p>
+
+  <section class="detail-section">
+    <h4>Default resources</h4>
+    <app-mtaas-resource-summary [resources]="resources"></app-mtaas-resource-summary>
+  </section>
+
+  <section class="detail-section">
+    <h4>
+      Parameters
+      <span class="count" *ngIf="fields.length">{{ fields.length }}</span>
+    </h4>
+
+    <div class="param-table-wrap" *ngIf="fields.length; else noParams">
+      <table>
+        <thead>
+          <tr>
+            <th>Field</th>
+            <th>Type</th>
+            <th>Required</th>
+            <th>Default</th>
+            <th>Constraints</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let f of fields">
+            <td class="field-name">{{ f.label }}</td>
+            <td><span class="type-pill">{{ f.type }}</span></td>
+            <td><span class="req" [class.req--yes]="f.required">{{ f.required ? 'Yes' : 'No' }}</span></td>
+            <td class="mono">{{ f.defaultValue ?? '–' }}</td>
+            <td class="muted">{{ f.constraints || '–' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #noParams><p class="muted">This template declares no parameters.</p></ng-template>
+  </section>
+</div>
+
+<div class="detail-actions" mat-dialog-actions>
+  <button mat-button type="button" (click)="close()">Close</button>
+  <button mat-flat-button color="primary" type="button" [disabled]="!template.enabled" (click)="startRun()">
+    Start run
+  </button>
+</div>
