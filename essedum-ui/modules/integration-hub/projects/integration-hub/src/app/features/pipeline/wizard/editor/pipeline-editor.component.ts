@@ -49,6 +49,7 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
   codeModifiedSinceDeployed = false;
   savedAfterModify = false;
   private containerLastDeploymentName = '';
+  containerDeploymentId = '';
   private containerLastNamespace = 'vibe-pipelines';
   private _containerPollInterval: any = null;
   private _redeployPending = false;
@@ -103,6 +104,7 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
           if (cd && cd.deploymentName) {
             this.containerLastDeploymentName = cd.deploymentName;
             this.containerLastNamespace = cd.namespace || 'vibe-pipelines';
+            this.containerDeploymentId = cd.deploymentId || '';
             this.containerInternalDnsUrl = cd.internalDnsUrl || '';
             this.containerDeployStatus = 'success';
             this.containerDeployMessage = 'Deployment active';
@@ -337,6 +339,12 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
     return this.containerDeployStatus === 'deploying' || this.isDeletingContainer;
   }
 
+  /** Real deployment id once BE sends it; until then the deployment name, so the monitor calls the API after a successful deploy. */
+  get monitorDeploymentId(): string {
+    if (this.containerDeploymentId) return this.containerDeploymentId;
+    return this.containerDeployStatus === 'success' ? this.containerDeploymentName : '';
+  }
+
   private get containerDeploymentName(): string {
     const source = this.containerLastDeploymentName || (this.model ? this.model.alias || this.model.name : '');
     return String(source).toLowerCase()
@@ -464,6 +472,7 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
     this.containerDeployStatus = 'deploying';
     this.containerDeployMessage = 'Preparing pipeline package...';
     this.containerInternalDnsUrl = '';
+    this.containerDeploymentId = '';
     if (!this.containerDeployLogs.some(l => l.includes('Preparing pipeline package'))) {
       this.addContainerLog('Preparing pipeline package...');
     }
@@ -556,10 +565,12 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
         this.containerDeployStatus = 'success';
         this.containerDeployMessage = 'Deployment successful';
         this.addContainerLog('FINAL STATUS: SUCCESS');
+        this.containerDeploymentId = data.deployment_id || data.deploymentId || '';
         this.persistContainerDeployment(
           this.containerLastDeploymentName,
           this.containerLastNamespace,
-          data.internal_dns_url || ''
+          data.internal_dns_url || data.url || '',
+          this.containerDeploymentId
         );
       } else {
         this.containerDeployStatus = 'error';
@@ -612,7 +623,7 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
       if (status === 'SUCCESS' || status === 'NOT_FOUND') {
         this.containerDeployStatus = 'idle';
         this.containerInternalDnsUrl = '';
-        this.containerDeployMessage = data.message || (status === 'SUCCESS' ? 'Deployment deleted' : 'No deployment found');
+        this.containerDeploymentId = '';
         this.clearContainerDeployment();
       } else {
         this.containerDeployStatus = 'error';
@@ -626,12 +637,12 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
     });
   }
 
-  private persistContainerDeployment(deploymentName: string, namespace: string, internalDnsUrl: string): void {
+  private persistContainerDeployment(deploymentName: string, namespace: string, internalDnsUrl: string, deploymentId: string): void {
     if (!this.model) return;
     let parsed: any = {};
     try { parsed = JSON.parse(this.model.raw.json_content || '{}'); } catch {}
     parsed.containerDeployment = {
-      deploymentName, namespace, internalDnsUrl,
+      deploymentName, deploymentId, namespace, internalDnsUrl,
       buildLogs: this.containerDeployLogs.slice(-500),
     };
     this.model.raw.json_content = JSON.stringify(parsed);
