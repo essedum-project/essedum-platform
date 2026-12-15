@@ -6,6 +6,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 
 import com.lfn.icip.training.dto.TrainingDtos.RealtimeMessage;
+import com.lfn.icip.training.service.DeploymentViews;
 import com.lfn.icip.training.repository.TrainingRunRepository;
 import com.lfn.icip.training.util.TrainingUtil;
 
@@ -32,7 +33,8 @@ public class RunWebSocketPublisher {
 	public void publishCurrent(String runUuid, String type) {
 		try {
 			runRepository.findByRunUuid(runUuid).ifPresent(run -> template.convertAndSend(destination(runUuid),
-					new RealtimeMessage(runUuid, type, run.getState(), run.getRowVersion(), TrainingUtil.now())));
+					new RealtimeMessage(runUuid, type, DeploymentViews.state(run.getState().name()), run.getRowVersion(),
+							DeploymentViews.iso(TrainingUtil.now()))));
 		} catch (RuntimeException e) {
 			log.warn("Could not publish training update for run {}: {}", runUuid, e.getMessage());
 		}

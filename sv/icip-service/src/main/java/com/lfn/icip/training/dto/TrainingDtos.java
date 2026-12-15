@@ -104,7 +104,7 @@ public final class TrainingDtos {
 	}
 
 	/** WebSocket payload on /topic/training/deployments/{deploymentId}. */
-	public record RealtimeMessage(String deploymentId, String type, RunState state, Long version, LocalDateTime timestamp) {
+	public record RealtimeMessage(String deploymentId, String type, String state, Long version, String timestamp) {
 	}
 
 	// ---- admin -----------------------------------------------------------

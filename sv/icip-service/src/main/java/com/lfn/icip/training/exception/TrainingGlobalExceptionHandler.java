@@ -57,6 +57,7 @@ public class TrainingGlobalExceptionHandler {
 			case "IDEMPOTENCY_CONFLICT" -> "Idempotency conflict";
 			case "EXECUTOR_UNAVAILABLE" -> "Executor unavailable";
 			case "UNAUTHORIZED" -> "Unauthorized";
+			case "FORBIDDEN" -> "Forbidden";
 			default -> "Request failed";
 		};
 	}

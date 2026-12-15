@@ -97,6 +97,15 @@ public class TrainingException extends RuntimeException {
 		}
 	}
 
+	/** 403 for a deployment that exists but belongs to another project (deployment monitor only). */
+	public static class ForbiddenException extends TrainingException {
+		private static final long serialVersionUID = 1L;
+
+		public ForbiddenException(String detail) {
+			super(HttpStatus.FORBIDDEN, "FORBIDDEN", detail, false);
+		}
+	}
+
 	/** 401 for missing or wrong per-run callback token. */
 	public static class UnauthorizedRunTokenException extends TrainingException {
 		private static final long serialVersionUID = 1L;
