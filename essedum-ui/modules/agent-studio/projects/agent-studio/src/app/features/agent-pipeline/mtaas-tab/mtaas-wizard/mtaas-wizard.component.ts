@@ -4,6 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatStepper } from '@angular/material/stepper';
 import { Services } from '@essedum/shared-lib';
 import {
+  MtaasClusterInfo,
   MtaasComputeTarget,
   MtaasDataset,
   MtaasProblemDetails,
@@ -65,6 +66,9 @@ export class MtaasWizardComponent implements OnInit {
   computeTargets: MtaasComputeTarget[] = [];
   quotas: MtaasQuota[] = [];
   queue: MtaasQueueEntry[] = [];
+  clusterInfo: MtaasClusterInfo | null = null;
+  clusterInfoLoading = false;
+  clusterInfoError: string | null = null;
   canRun = true;
   paramFields: MtaasSchemaField[] = [];
   loaded = false;
@@ -125,7 +129,14 @@ export class MtaasWizardComponent implements OnInit {
     });
     this.resourcesForm.get('computeTargetId').valueChanges.subscribe((id) => this.onTargetChange(id));
     this.resourcesForm.get('priority').valueChanges.subscribe(() => this.cdr.markForCheck());
-    this.mtaas.getComputeTargets().subscribe((c) => (this.computeTargets = c));
+    this.mtaas.getComputeTargets().subscribe((c) => {
+      this.computeTargets = c;
+      const usable = c.filter((t) => t.available);
+      if (usable.length === 1 && this.resourcesForm.value.computeTargetId == null) {
+        this.resourcesForm.patchValue({ computeTargetId: usable[0].id });
+      }
+      this.cdr.markForCheck();
+    });
     this.mtaas.getTemplates().subscribe({
       next: (t) => {
         this.templates = t;
@@ -151,7 +162,12 @@ export class MtaasWizardComponent implements OnInit {
     return this.datasets.find((d) => d.id === this.dataParamsForm.value.datasetId)?.versions ?? [];
   }
 
+  /** GPU types the live cluster reports win; the target's configured list is the fallback. */
   get gpuTypes(): string[] {
+    const live = this.clusterInfo?.gpuTypes ?? [];
+    if (live.length) {
+      return live;
+    }
     return this.computeTargets.find((c) => c.id === this.resourcesForm.value.computeTargetId)?.gpuTypes ?? [];
   }
 
@@ -222,6 +238,7 @@ export class MtaasWizardComponent implements OnInit {
 
   private onTargetChange(targetId: number | null): void {
     this.queue = [];
+    this.loadClusterInfo(targetId);
     if (targetId == null) {
       return;
     }
@@ -235,6 +252,40 @@ export class MtaasWizardComponent implements OnInit {
       error: () => (this.queue = []),
     });
     this.applyPriorityCeiling();
+  }
+
+  /** Live AKS server info for the target, read by the Python training executor through ICIP. */
+  loadClusterInfo(targetId: number | null): void {
+    this.clusterInfo = null;
+    this.clusterInfoError = null;
+    if (targetId == null) {
+      this.clusterInfoLoading = false;
+      return;
+    }
+    this.clusterInfoLoading = true;
+    this.mtaas.getClusterInfo(targetId).subscribe({
+      next: (info) => {
+        if (this.resourcesForm.value.computeTargetId !== targetId) {
+          return;
+        }
+        this.clusterInfo = info;
+        this.clusterInfoLoading = false;
+        const gpuType = this.resourcesForm.value.gpuType;
+        if (gpuType && info.gpuTypes?.length && !info.gpuTypes.includes(gpuType)) {
+          this.resourcesForm.patchValue({ gpuType: '' });
+        }
+        this.cdr.markForCheck();
+      },
+      error: (err: unknown) => {
+        if (this.resourcesForm.value.computeTargetId !== targetId) {
+          return;
+        }
+        this.clusterInfoLoading = false;
+        const problem = mapProblemDetails(err);
+        this.clusterInfoError = `Cluster info unavailable: ${problem.detail || problem.title}`;
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   /** Priority is capped by the quota's ceiling so a project cannot jump the queue with 100. */

@@ -57,4 +57,26 @@ public final class ExecutorDtos {
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	public record Capacity(Integer totalGpus, Integer freeGpus) {
 	}
+
+	/** Response of GET /cluster/info: live server, node-pool and node view of the target's cluster. */
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record ClusterInfo(ClusterServer server, Integer nodeCount, Integer readyNodes, Double totalCpu,
+			Double totalMemoryGi, Integer totalGpus, Integer freeGpus, List<String> gpuTypes, List<ClusterPool> pools,
+			List<ClusterNode> nodes, String fetchedAt) {
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record ClusterServer(String clusterName, String apiServer, String namespace, String version, String platform) {
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record ClusterPool(String pool, String instanceType, List<String> gpuTypes, Integer nodes, Integer readyNodes,
+			Double cpu, Double memoryGi, Integer gpus, Integer gpusUsed, Integer gpusFree) {
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record ClusterNode(String name, String pool, String gpuType, String instanceType, String zone, Boolean ready,
+			Boolean schedulable, String kubeletVersion, String osImage, String containerRuntime, Double cpu,
+			Double cpuRequested, Double memoryGi, Double memoryRequestedGi, Integer gpus, Integer gpusUsed) {
+	}
 }

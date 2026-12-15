@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import com.lfn.icip.training.config.TrainingProperties;
 import com.lfn.icip.training.executor.ExecutorClient;
 import com.lfn.icip.training.executor.ExecutorDtos.Capacity;
+import com.lfn.icip.training.executor.ExecutorDtos.ClusterInfo;
 import com.lfn.icip.training.model.ComputeTarget;
 
 import lombok.RequiredArgsConstructor;
@@ -21,9 +22,13 @@ public class CapacityCache {
 	private record Entry(Capacity capacity, Instant fetchedAt) {
 	}
 
+	private record InfoEntry(ClusterInfo info, Instant fetchedAt) {
+	}
+
 	private final ExecutorClient executor;
 	private final TrainingProperties props;
 	private final Map<Long, Entry> cache = new ConcurrentHashMap<>();
+	private final Map<Long, InfoEntry> infoCache = new ConcurrentHashMap<>();
 
 	public Capacity get(ComputeTarget target) {
 		Entry e = cache.get(target.getId());
@@ -35,7 +40,19 @@ public class CapacityCache {
 		return fresh;
 	}
 
+	/** Live cluster view, cached with the same TTL as capacity. */
+	public ClusterInfo clusterInfo(ComputeTarget target) {
+		InfoEntry e = infoCache.get(target.getId());
+		if (e != null && e.fetchedAt().plus(props.getCapacityTtl()).isAfter(Instant.now())) {
+			return e.info();
+		}
+		ClusterInfo fresh = executor.clusterInfo(target);
+		infoCache.put(target.getId(), new InfoEntry(fresh, Instant.now()));
+		return fresh;
+	}
+
 	public void evict(Long targetId) {
 		cache.remove(targetId);
+		infoCache.remove(targetId);
 	}
 }

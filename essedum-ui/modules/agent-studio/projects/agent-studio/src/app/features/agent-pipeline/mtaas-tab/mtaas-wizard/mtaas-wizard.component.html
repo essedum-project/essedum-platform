@@ -85,6 +85,12 @@
           [queuedRuns]="queuedRuns"
           [queuePosition]="expectedPosition"
           [targetSelected]="resourcesForm.value.computeTargetId != null"></app-mtaas-quota-capacity-card>
+        <app-mtaas-cluster-info-card
+          [info]="clusterInfo"
+          [loading]="clusterInfoLoading"
+          [error]="clusterInfoError"
+          [targetSelected]="resourcesForm.value.computeTargetId != null"
+          (refresh)="loadClusterInfo(resourcesForm.value.computeTargetId)"></app-mtaas-cluster-info-card>
         <div class="row two-col">
           <mat-form-field appearance="fill">
             <mat-label>Compute target</mat-label>

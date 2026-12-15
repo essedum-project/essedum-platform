@@ -20,6 +20,8 @@ import com.lfn.icip.training.dto.TrainingDtos.ComputeTargetOption;
 import com.lfn.icip.training.dto.TrainingDtos.DatasetOption;
 import com.lfn.icip.training.dto.TrainingDtos.QuotaCapacityView;
 import com.lfn.icip.training.dto.TrainingDtos.QuotaView;
+import com.lfn.icip.training.exception.TrainingException.ResourceNotFoundException;
+import com.lfn.icip.training.executor.ExecutorDtos.ClusterInfo;
 import com.lfn.icip.training.model.ComputeTarget;
 import com.lfn.icip.training.model.TrainingRun;
 import com.lfn.icip.training.model.enums.RunState;
@@ -86,9 +88,31 @@ public class UserViewService {
 		return targetRepository.findAll(Sort.by("id")).stream().map(this::option).toList();
 	}
 
+	/** Live cluster view of one target (server version, node pools, nodes, GPU types), read through the executor. */
+	@Transactional(readOnly = true)
+	public ClusterInfo clusterInfo(Long targetId) {
+		ComputeTarget target = targetRepository.findById(targetId)
+				.orElseThrow(() -> new ResourceNotFoundException("Compute target not found"));
+		return capacityCache.clusterInfo(target);
+	}
+
 	private ComputeTargetOption option(ComputeTarget t) {
 		return new ComputeTargetOption(t.getId(), t.getName(), t.getType(), t.getStatus(), t.getEnabled(),
-				Map.of("gpuTypes", gpuTypes(t.getConfig())));
+				Map.of("gpuTypes", gpuTypesOf(t)));
+	}
+
+	/** GPU types pinned in the target config win; otherwise the ones the cluster reports live (empty if unreachable). */
+	private List<String> gpuTypesOf(ComputeTarget t) {
+		List<String> configured = gpuTypes(t.getConfig());
+		if (!configured.isEmpty() || !Boolean.TRUE.equals(t.getEnabled()) || t.getStatus() == TargetStatus.UNREACHABLE) {
+			return configured;
+		}
+		try {
+			List<String> live = capacityCache.clusterInfo(t).gpuTypes();
+			return live == null ? List.of() : live;
+		} catch (RuntimeException e) {
+			return List.of();
+		}
 	}
 
 	/** Target config may list the GPU types it offers: {"gpuTypes": ["A100", "T4"], ...}. Absent means none listed. */

@@ -5,6 +5,7 @@ import time
 
 from kubernetes import client, config as kconfig
 from kubernetes.client.rest import ApiException
+from kubernetes.utils import parse_quantity
 
 import config as C
 import jobspec
@@ -18,15 +19,17 @@ class NotFound(Exception):
 
 
 class K8sService:
-    def __init__(self, batch=None, core=None):
+    def __init__(self, batch=None, core=None, version=None, api_host=None):
         if batch is None:
             try:
                 kconfig.load_incluster_config()
             except kconfig.ConfigException:
                 kconfig.load_kube_config()
-            batch, core = client.BatchV1Api(), client.CoreV1Api()
-        self.batch, self.core = batch, core
+            batch, core, version = client.BatchV1Api(), client.CoreV1Api(), client.VersionApi()
+            api_host = client.Configuration.get_default_copy().host
+        self.batch, self.core, self.version, self.api_host = batch, core, version, api_host
         self._cap_lock, self._cap, self._cap_ts = threading.Lock(), None, 0.0
+        self._info_lock, self._info, self._info_ts = threading.Lock(), None, 0.0
 
     # ---- create -------------------------------------------------------
     def create_run(self, req: dict) -> dict:
@@ -172,6 +175,102 @@ class K8sService:
                 "freeGpus": sum(e["available"] for e in out),
                 "pools": out}
 
+    # ---- cluster info ---------------------------------------------------
+    def cluster_info(self) -> dict:
+        """Live server, node and node-pool view of the cluster (AKS or any K8s) for the MTaaS wizard."""
+        with self._info_lock:
+            if self._info is None or time.time() - self._info_ts > C.CAPACITY_CACHE_SECONDS:
+                self._info, self._info_ts = self._compute_cluster_info(), time.time()
+            return self._info
+
+    def _compute_cluster_info(self) -> dict:
+        nodes = self.core.list_node().items
+        pods = self.core.list_pod_for_all_namespaces(
+            field_selector="status.phase!=Succeeded,status.phase!=Failed").items
+        used = {}
+        for p in pods:
+            if not p.spec.node_name:
+                continue
+            u = used.setdefault(p.spec.node_name, {"cpu": 0.0, "memory": 0.0, "gpus": 0})
+            for c in p.spec.containers or []:
+                res = c.resources
+                req = (res and res.requests) or {}
+                lim = (res and res.limits) or {}
+                u["cpu"] += _qty(req.get("cpu"))
+                u["memory"] += _qty(req.get("memory"))
+                u["gpus"] += int(_qty(lim.get("nvidia.com/gpu")))
+
+        out_nodes = []
+        for n in nodes:
+            lab = n.metadata.labels or {}
+            alloc = n.status.allocatable or {}
+            info = n.status.node_info
+            gpus = int(_qty(alloc.get("nvidia.com/gpu")))
+            u = used.get(n.metadata.name, {"cpu": 0.0, "memory": 0.0, "gpus": 0})
+            out_nodes.append({
+                "name": n.metadata.name,
+                "pool": _pool_of(lab),
+                "gpuType": (lab.get(C.GPU_TYPE_LABEL) or lab.get(C.GPU_POOL_LABEL)) if gpus else None,
+                "instanceType": lab.get("node.kubernetes.io/instance-type") or lab.get("beta.kubernetes.io/instance-type"),
+                "zone": lab.get("topology.kubernetes.io/zone"),
+                "ready": any(c.type == "Ready" and c.status == "True" for c in (n.status.conditions or [])),
+                "schedulable": not bool(n.spec and n.spec.unschedulable),
+                "kubeletVersion": info.kubelet_version if info else None,
+                "osImage": info.os_image if info else None,
+                "containerRuntime": info.container_runtime_version if info else None,
+                "cpu": round(_qty(alloc.get("cpu")), 2),
+                "cpuRequested": round(u["cpu"], 2),
+                "memoryGi": round(_qty(alloc.get("memory")) / 2**30, 1),
+                "memoryRequestedGi": round(u["memory"] / 2**30, 1),
+                "gpus": gpus,
+                "gpusUsed": min(u["gpus"], gpus),
+            })
+
+        pools = {}
+        for n in out_nodes:
+            e = pools.setdefault(n["pool"], {"pool": n["pool"], "instanceType": n["instanceType"], "gpuTypes": set(),
+                                             "nodes": 0, "readyNodes": 0, "cpu": 0.0, "memoryGi": 0.0,
+                                             "gpus": 0, "gpusUsed": 0})
+            e["nodes"] += 1
+            e["readyNodes"] += 1 if n["ready"] else 0
+            e["cpu"] += n["cpu"]
+            e["memoryGi"] += n["memoryGi"]
+            e["gpus"] += n["gpus"]
+            e["gpusUsed"] += n["gpusUsed"]
+            if n["gpuType"]:
+                e["gpuTypes"].add(n["gpuType"])
+        pool_list = []
+        for e in pools.values():
+            e["gpuTypes"] = sorted(e["gpuTypes"])
+            e["cpu"], e["memoryGi"] = round(e["cpu"], 2), round(e["memoryGi"], 1)
+            e["gpusFree"] = max(e["gpus"] - e["gpusUsed"], 0)
+            pool_list.append(e)
+        pool_list.sort(key=lambda e: e["pool"])
+
+        server = {"clusterName": C.CLUSTER_NAME or None, "apiServer": self.api_host, "namespace": C.NAMESPACE,
+                  "version": None, "platform": None}
+        if self.version is not None:
+            try:
+                v = self.version.get_code()
+                server["version"], server["platform"] = v.git_version, v.platform
+            except Exception as e:  # version is informative only
+                log.warning("kubernetes version lookup failed: %s", type(e).__name__)
+
+        total_gpus = sum(n["gpus"] for n in out_nodes)
+        return {
+            "server": server,
+            "nodeCount": len(out_nodes),
+            "readyNodes": sum(1 for n in out_nodes if n["ready"]),
+            "totalCpu": round(sum(n["cpu"] for n in out_nodes), 2),
+            "totalMemoryGi": round(sum(n["memoryGi"] for n in out_nodes), 1),
+            "totalGpus": total_gpus,
+            "freeGpus": max(total_gpus - sum(n["gpusUsed"] for n in out_nodes), 0),
+            "gpuTypes": sorted({t for p in pool_list for t in p["gpuTypes"]}),
+            "pools": pool_list,
+            "nodes": sorted(out_nodes, key=lambda n: n["name"]),
+            "fetchedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
+
     # ---- health -------------------------------------------------------
     def health(self) -> dict:
         res = {}
@@ -196,3 +295,20 @@ class K8sService:
 def _owner_dict(o):
     return {"apiVersion": o.api_version, "kind": o.kind, "name": o.name, "uid": o.uid,
             "blockOwnerDeletion": o.block_owner_deletion}
+
+
+def _qty(value) -> float:
+    """Kubernetes quantity ("4", "3920m", "16Gi") as a float; missing or malformed counts as 0."""
+    if value in (None, ""):
+        return 0.0
+    try:
+        return float(parse_quantity(value))
+    except (ValueError, TypeError):
+        return 0.0
+
+
+def _pool_of(labels: dict) -> str:
+    for key in [C.GPU_POOL_LABEL, *C.NODE_POOL_LABELS]:
+        if labels.get(key):
+            return labels[key]
+    return "default"

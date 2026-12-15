@@ -11,6 +11,7 @@ Listens on port **5010** (ICIP's default `CONTAINER_TRAINING_EXECUTOR_URL`).
 | `POST /training/runs/{taskId}/stop` | Deletes the Job with `propagationPolicy=Foreground` |
 | `GET /training/runs/{taskId}/logs?follow&tail` | Chunked pod logs |
 | `GET /capacity` | `{totalGpus, freeGpus, pools[]}` |
+| `GET /cluster/info` | Live cluster view for the MTaaS wizard: `{server{clusterName, apiServer, namespace, version, platform}, nodeCount, readyNodes, totalCpu, totalMemoryGi, totalGpus, freeGpus, gpuTypes[], pools[], nodes[], fetchedAt}`. ICIP serves it to the UI as `GET /api/aip/training/targets/{id}/cluster-info`. |
 | `GET /health` | Kubernetes API + object storage reachability (no token) |
 
 Every endpoint except `/health` and `/swagger` requires `Authorization: Bearer <EXECUTOR_API_TOKEN>`. If the token is

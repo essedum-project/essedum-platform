@@ -42,7 +42,8 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @EnableTransactionManagement
 @EnableJpaRepositories(entityManagerFactoryRef = "icipEntityManagerFactory", transactionManagerRef = "icipTransactionManager", basePackages = {
 		"com.lfn.icip.icipwebeditor.repository", "com.lfn.icip.icipwebeditor.job.repository",
-		"com.lfn.icip.dataset.repository", "com.lfn.cn.plugins.repository" ,"com.lfn.icip.icipdgbrainserver.v1.repository","com.lfn.icip.icipwebeditor.v1.repository"})
+		"com.lfn.icip.dataset.repository", "com.lfn.cn.plugins.repository" ,"com.lfn.icip.icipdgbrainserver.v1.repository","com.lfn.icip.icipwebeditor.v1.repository",
+		"com.lfn.icip.training.repository"})
 public class ICIPDbConfig {
 
 	/**
@@ -74,7 +75,8 @@ public class ICIPDbConfig {
 						"com.lfn.icip.dataset.model",
 						"com.lfn.cn.plugins.domain",
 						"com.lfn.icip.icipdgbrainserver.v1.model",
-						"com.lfn.icip.icipwebeditor.v1.domain")
+						"com.lfn.icip.icipwebeditor.v1.domain",
+						"com.lfn.icip.training.model")
 				.persistenceUnit("icip").properties(jpaProperties.getProperties()).build();
 	}
 

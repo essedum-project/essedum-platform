@@ -144,6 +144,42 @@ def test_capacity_totals_and_pools():
     assert out["pools"][0]["pool"] == "a100" and out["pools"][0]["used"] == 3
 
 
+def test_cluster_info_nodes_pools_and_server():
+    import k8s_service
+
+    def node(name, labels, alloc, ready="True"):
+        return NS(metadata=NS(name=name, labels=labels), spec=NS(unschedulable=None),
+                  status=NS(allocatable=alloc, conditions=[NS(type="Ready", status=ready)],
+                            node_info=NS(kubelet_version="v1.30.3", os_image="Ubuntu 22.04",
+                                         container_runtime_version="containerd://1.7")))
+
+    def pod(node_name, cpu, mem, gpus=0):
+        return NS(spec=NS(node_name=node_name, containers=[NS(resources=NS(
+            requests={"cpu": cpu, "memory": mem}, limits={"nvidia.com/gpu": str(gpus)} if gpus else {}))]))
+
+    class Core:
+        def list_node(self):
+            return NS(items=[
+                node("aks-gpu-1", {"kubernetes.azure.com/agentpool": "gpupool", "nvidia.com/gpu.product": "Tesla-T4",
+                                   "node.kubernetes.io/instance-type": "Standard_NC4as_T4_v3"},
+                     {"cpu": "3860m", "memory": "28Gi", "nvidia.com/gpu": "1"}),
+                node("aks-sys-1", {"kubernetes.azure.com/agentpool": "system"}, {"cpu": "2", "memory": "8Gi"}, "False"),
+            ])
+
+        def list_pod_for_all_namespaces(self, field_selector):
+            return NS(items=[pod("aks-gpu-1", "500m", "2Gi", 1), pod(None, "1", "1Gi")])
+
+    version = NS(get_code=lambda: NS(git_version="v1.30.3", platform="linux/amd64"))
+    out = k8s_service.K8sService(batch=object(), core=Core(), version=version,
+                                 api_host="https://aks.example:443")._compute_cluster_info()
+    assert out["server"]["version"] == "v1.30.3" and out["server"]["apiServer"] == "https://aks.example:443"
+    assert (out["nodeCount"], out["readyNodes"], out["totalGpus"], out["freeGpus"]) == (2, 1, 1, 0)
+    assert out["gpuTypes"] == ["Tesla-T4"]
+    gpu = next(p for p in out["pools"] if p["pool"] == "gpupool")
+    assert gpu["gpusUsed"] == 1 and gpu["cpu"] == 3.86 and gpu["instanceType"] == "Standard_NC4as_T4_v3"
+    assert out["nodes"][0]["cpuRequested"] == 0.5 and out["nodes"][0]["memoryRequestedGi"] == 2.0
+
+
 def test_create_idempotent_and_secret_ownership():
     import k8s_service
     created = {"secrets": [], "patched": []}

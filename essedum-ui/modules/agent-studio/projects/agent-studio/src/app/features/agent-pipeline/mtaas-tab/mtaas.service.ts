@@ -171,14 +171,68 @@ export interface MtaasQuota {
   gpuHoursMonth?: number | null;
 }
 
+/** GET /training/targets/{id}/cluster-info: live view of the target's Kubernetes (AKS) cluster from the executor. */
+export interface MtaasClusterInfo {
+  server: {
+    clusterName?: string | null;
+    apiServer?: string | null;
+    namespace?: string | null;
+    version?: string | null;
+    platform?: string | null;
+  };
+  nodeCount: number;
+  readyNodes: number;
+  totalCpu: number;
+  totalMemoryGi: number;
+  totalGpus: number;
+  freeGpus: number;
+  gpuTypes: string[];
+  pools: MtaasClusterPool[];
+  nodes: MtaasClusterNode[];
+  fetchedAt?: string;
+}
+
+export interface MtaasClusterPool {
+  pool: string;
+  instanceType?: string | null;
+  gpuTypes: string[];
+  nodes: number;
+  readyNodes: number;
+  cpu: number;
+  memoryGi: number;
+  gpus: number;
+  gpusUsed: number;
+  gpusFree: number;
+}
+
+export interface MtaasClusterNode {
+  name: string;
+  pool: string;
+  gpuType?: string | null;
+  instanceType?: string | null;
+  zone?: string | null;
+  ready: boolean;
+  schedulable: boolean;
+  kubeletVersion?: string | null;
+  osImage?: string | null;
+  containerRuntime?: string | null;
+  cpu: number;
+  cpuRequested: number;
+  memoryGi: number;
+  memoryRequestedGi: number;
+  gpus: number;
+  gpusUsed: number;
+}
+
 /** One row of GET /queue?targetId: queued and running runs on a target, in admission order. */
 export interface MtaasQueueEntry {
   runId: string;
-  projectId: number;
+  /** null for other projects' rows (privacy: they still hold their place in the queue). */
+  projectId: number | null;
   state: MtaasRunState;
   gpus: number;
   priority: number;
-  queuePosition?: number;
+  queuePosition?: number | null;
 }
 
 export interface MtaasSubmitRequest {
@@ -196,8 +250,10 @@ export interface MtaasSubmitRequest {
 
 export interface MtaasSubmitResponse {
   runId: string;
-  state: 'QUEUED';
-  queuePosition: number;
+  state: MtaasRunState;
+  queuePosition: number | null;
+  /** Priority actually used (clamped to the quota's priorityCeiling). */
+  priority?: number;
 }
 
 export interface MtaasProblemDetails {
@@ -267,6 +323,8 @@ export function normalizeRun<T extends MtaasRunDto>(dto: T): T & MtaasRun {
     cpu: dto.cpu ?? res?.cpu ?? '',
     memory: dto.memory ?? res?.memory ?? '',
     state: normalizeRunState(dto.state),
+    // Backend sends null when the run is not queued.
+    queuePosition: dto.queuePosition ?? undefined,
   } as T & MtaasRun;
 }
 
@@ -671,8 +729,8 @@ function hashRequest(request: unknown): string {
 
 @Injectable()
 export class MtaasService {
-  // UI-only phase: flip once the backend endpoints exist.
-  private readonly USE_MOCK = true;
+  // Live backend: /api/aip/training/* (see MTaaS-UI-API.md). Set true to fall back to mock data.
+  private readonly USE_MOCK = false;
   private readonly submittedRuns: MtaasRunDetail[] = [];
 
   constructor(
@@ -769,6 +827,23 @@ export class MtaasService {
           .pipe(map((list) => list.map(normalizeTarget)));
   }
 
+  /** GET /targets/{id}/cluster-info: live AKS server, node-pool and node data, read by the Python training executor. */
+  getClusterInfo(targetId: number): Observable<MtaasClusterInfo> {
+    if (!this.USE_MOCK) {
+      return this.http.get<MtaasClusterInfo>(`${this.baseUrl}/training/targets/${targetId}/cluster-info`);
+    }
+    const target = MOCK_COMPUTE_TARGETS.find((c) => c.id === targetId);
+    const pool: MtaasClusterPool = {
+      pool: target?.name ?? 'gpupool', instanceType: 'Standard_NC24ads_A100_v4', gpuTypes: target?.gpuTypes ?? [],
+      nodes: 2, readyNodes: 2, cpu: 47.8, memoryGi: 420, gpus: 2, gpusUsed: 1, gpusFree: 1,
+    };
+    return of<MtaasClusterInfo>({
+      server: { clusterName: 'mock-aks', namespace: 'essedum-training', version: 'v1.30.3', platform: 'linux/amd64' },
+      nodeCount: 2, readyNodes: 2, totalCpu: 47.8, totalMemoryGi: 420, totalGpus: 2, freeGpus: 1,
+      gpuTypes: pool.gpuTypes, pools: [pool], nodes: [], fetchedAt: new Date().toISOString(),
+    }).pipe(delay(300));
+  }
+
   /** GET /quotas?projectId: one gpu_quota row per compute target the project may use. */
   getQuotas(projectId: number): Observable<MtaasQuota[]> {
     if (!this.USE_MOCK) {
@@ -782,7 +857,7 @@ export class MtaasService {
     if (!this.USE_MOCK) {
       return this.http
         .get<MtaasQueueEntry[]>(`${this.baseUrl}/training/queue`, { params: { targetId } })
-        .pipe(map((list) => list.map((e) => ({ ...e, state: normalizeRunState(e.state) }))));
+        .pipe(map((list) => list.map((e) => ({ ...e, state: normalizeRunState(e.state), queuePosition: e.queuePosition ?? undefined }))));
     }
     const mine = currentProjectId();
     const mock = targetId === 1 ? MOCK_QUEUE : [];
@@ -816,6 +891,7 @@ export class MtaasService {
       runId: `run-${Date.now()}`,
       state: 'QUEUED',
       queuePosition: this.submittedRuns.length + 1 + MOCK_QUEUE.filter((e) => e.state === 'QUEUED' && e.priority >= request.priority).length,
+      priority: request.priority,
     };
     const compute = MOCK_COMPUTE_TARGETS.find((c) => c.id === request.computeTargetId);
     this.submittedRuns.unshift({
@@ -832,7 +908,7 @@ export class MtaasService {
       cpu: request.resources.cpu,
       memory: request.resources.memory,
       state: 'QUEUED',
-      queuePosition: response.queuePosition,
+      queuePosition: response.queuePosition ?? undefined,
       createdAt: new Date().toISOString(),
       computeTargetId: request.computeTargetId,
       computeTargetName: compute?.name ?? 'k8s-gpu-pool-a',

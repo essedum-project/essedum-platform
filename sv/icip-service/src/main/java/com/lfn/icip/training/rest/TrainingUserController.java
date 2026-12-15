@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import com.lfn.icip.training.dto.TrainingDtos.ComputeTargetOption;
 import com.lfn.icip.training.dto.TrainingDtos.DatasetOption;
 import com.lfn.icip.training.dto.TrainingDtos.QuotaCapacityView;
+import com.lfn.icip.training.executor.ExecutorDtos.ClusterInfo;
 import com.lfn.icip.training.service.UserViewService;
 import com.lfn.icip.training.util.CallerProject;
 
@@ -28,6 +29,12 @@ public class TrainingUserController {
 	@GetMapping("/targets")
 	public List<ComputeTargetOption> targets() {
 		return views.computeTargets();
+	}
+
+	/** Live cluster/server info of a target (AKS nodes, pools, GPU types), read through the training executor. */
+	@GetMapping("/targets/{id}/cluster-info")
+	public ClusterInfo clusterInfo(@PathVariable Long id) {
+		return views.clusterInfo(id);
 	}
 
 	/** Datasets of an organization for the wizard. The org comes from the page URL, as in the other ICIP dataset APIs. */

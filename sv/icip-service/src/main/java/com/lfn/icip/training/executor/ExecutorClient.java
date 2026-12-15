@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.lfn.icip.training.executor.ExecutorDtos.Capacity;
+import com.lfn.icip.training.executor.ExecutorDtos.ClusterInfo;
 import com.lfn.icip.training.executor.ExecutorDtos.CreateTaskRequest;
 import com.lfn.icip.training.executor.ExecutorDtos.CreateTaskResponse;
 import com.lfn.icip.training.executor.ExecutorDtos.TaskSummary;
@@ -30,6 +31,9 @@ public interface ExecutorClient {
 	String logs(ComputeTarget target, String taskId, int tail, boolean follow);
 
 	Capacity capacity(ComputeTarget target);
+
+	/** Live cluster view (server version, node pools, nodes, GPU types) of the target's runtime. */
+	ClusterInfo clusterInfo(ComputeTarget target);
 
 	boolean health(ComputeTarget target);
 }

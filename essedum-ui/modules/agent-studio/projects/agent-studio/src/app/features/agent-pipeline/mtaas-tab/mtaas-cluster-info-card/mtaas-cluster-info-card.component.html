@@ -1,0 +1,92 @@
+<div class="cluster-card">
+  <div class="cluster-card__header">
+    <h3><mat-icon>dns</mat-icon> Cluster server info</h3>
+    <span class="cluster-card__actions" *ngIf="targetSelected">
+      <span class="muted" *ngIf="info?.fetchedAt">Updated {{ info.fetchedAt | date: 'mediumTime' }}</span>
+      <button mat-icon-button type="button" matTooltip="Refresh from cluster" [disabled]="loading" (click)="refresh.emit()">
+        <mat-icon>refresh</mat-icon>
+      </button>
+    </span>
+  </div>
+
+  <p class="muted" *ngIf="!targetSelected">Select a compute target to load live cluster info.</p>
+  <mat-progress-bar *ngIf="targetSelected && loading" mode="indeterminate"></mat-progress-bar>
+  <p class="cluster-card__error" *ngIf="targetSelected && !loading && error">{{ error }}</p>
+
+  <ng-container *ngIf="targetSelected && !loading && !error && info">
+    <div class="stats">
+      <div class="stat" *ngIf="info.server?.clusterName">
+        <div class="stat__label">Cluster</div>
+        <div class="stat__value">{{ info.server.clusterName }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat__label">Kubernetes</div>
+        <div class="stat__value">{{ info.server?.version || 'n/a' }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat__label">Nodes ready</div>
+        <div class="stat__value">{{ info.readyNodes }} / {{ info.nodeCount }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat__label">CPU (cores)</div>
+        <div class="stat__value">{{ info.totalCpu | number: '1.0-1' }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat__label">Memory</div>
+        <div class="stat__value">{{ info.totalMemoryGi | number: '1.0-0' }} Gi</div>
+      </div>
+      <div class="stat">
+        <div class="stat__label">GPUs free</div>
+        <div class="stat__value">{{ info.freeGpus }} / {{ info.totalGpus }}</div>
+      </div>
+    </div>
+
+    <div class="meta muted">
+      <span *ngIf="info.server?.apiServer">API server: {{ info.server.apiServer }}</span>
+      <span *ngIf="info.server?.namespace">Namespace: {{ info.server.namespace }}</span>
+      <span *ngIf="info.server?.platform">Platform: {{ info.server.platform }}</span>
+    </div>
+
+    <div class="gpu-row" *ngIf="info.totalGpus > 0">
+      <mat-progress-bar mode="determinate" [value]="gpuPercent"></mat-progress-bar>
+    </div>
+
+    <table class="grid" *ngIf="info.pools?.length">
+      <thead>
+        <tr><th>Node pool</th><th>VM size</th><th>Nodes</th><th>CPU</th><th>Memory</th><th>GPU type</th><th>GPUs free</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of info.pools">
+          <td>{{ p.pool }}</td>
+          <td>{{ p.instanceType || '-' }}</td>
+          <td>{{ p.readyNodes }} / {{ p.nodes }}</td>
+          <td>{{ p.cpu | number: '1.0-1' }}</td>
+          <td>{{ p.memoryGi | number: '1.0-0' }} Gi</td>
+          <td>{{ p.gpuTypes?.length ? p.gpuTypes.join(', ') : '-' }}</td>
+          <td>{{ p.gpus ? p.gpusFree + ' / ' + p.gpus : '-' }}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <button mat-button type="button" class="toggle" *ngIf="info.nodes?.length" (click)="showNodes = !showNodes">
+      <mat-icon>{{ showNodes ? 'expand_less' : 'expand_more' }}</mat-icon>
+      {{ showNodes ? 'Hide' : 'Show' }} {{ info.nodes.length }} node(s)
+    </button>
+    <table class="grid" *ngIf="showNodes">
+      <thead>
+        <tr><th>Node</th><th>Pool</th><th>Status</th><th>Kubelet</th><th>CPU req / alloc</th><th>Mem req / alloc</th><th>GPU</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let n of info.nodes">
+          <td [title]="n.osImage || ''">{{ n.name }}</td>
+          <td>{{ n.pool }}</td>
+          <td [class.bad]="!n.ready">{{ n.ready ? 'Ready' : 'NotReady' }}{{ n.schedulable ? '' : ' (cordoned)' }}</td>
+          <td>{{ n.kubeletVersion || '-' }}</td>
+          <td>{{ n.cpuRequested | number: '1.0-1' }} / {{ n.cpu | number: '1.0-1' }}</td>
+          <td>{{ n.memoryRequestedGi | number: '1.0-1' }} / {{ n.memoryGi | number: '1.0-1' }} Gi</td>
+          <td>{{ n.gpus ? n.gpusUsed + ' / ' + n.gpus + ' ' + (n.gpuType || '') : '-' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </ng-container>
+</div>

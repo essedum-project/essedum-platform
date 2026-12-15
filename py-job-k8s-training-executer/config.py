@@ -31,6 +31,11 @@ GPU_TYPE_LABEL = _get("KUBERNETES", "gpu_type_label", "nvidia.com/gpu.product")
 PRIORITY_PREFIX = _get("KUBERNETES", "priority_class_prefix", "essedum-training-")
 IMAGE_PULL_SECRET = _get("KUBERNETES", "image_pull_secret", "")
 CAPACITY_CACHE_SECONDS = int(_get("KUBERNETES", "capacity_cache_seconds", "15"))
+# /cluster/info: node pool label (AKS sets kubernetes.azure.com/agentpool) and display name of the cluster.
+NODE_POOL_LABELS = [s.strip() for s in _get("KUBERNETES", "node_pool_labels",
+                    "kubernetes.azure.com/agentpool,agentpool,eks.amazonaws.com/nodegroup,cloud.google.com/gke-nodepool",
+                    "NODE_POOL_LABELS").split(",") if s.strip()]
+CLUSTER_NAME = _get("KUBERNETES", "cluster_name", "", "CLUSTER_NAME")
 
 STORAGE_ENDPOINT = _get("STORAGE", "endpoint_url", "", "STORAGE_ENDPOINT_URL")
 STORAGE_BUCKET = _get("STORAGE", "bucket", "essedum-training", "STORAGE_BUCKET")

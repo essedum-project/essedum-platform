@@ -18,6 +18,7 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 import com.lfn.icip.training.config.TrainingProperties;
 import com.lfn.icip.training.exception.TrainingException.ExecutorUnavailableException;
 import com.lfn.icip.training.executor.ExecutorDtos.Capacity;
+import com.lfn.icip.training.executor.ExecutorDtos.ClusterInfo;
 import com.lfn.icip.training.executor.ExecutorDtos.CreateTaskRequest;
 import com.lfn.icip.training.executor.ExecutorDtos.CreateTaskResponse;
 import com.lfn.icip.training.executor.ExecutorDtos.ListTasksResponse;
@@ -92,6 +93,12 @@ public class K8sGpuExecutorClient implements ExecutorClient {
 	public Capacity capacity(ComputeTarget target) {
 		return call(target, HttpMethod.GET, "/capacity", null, Capacity.class, true).orElseThrow(
 				() -> new ExecutorUnavailableException("Executor returned no capacity for target " + target.getId()));
+	}
+
+	@Override
+	public ClusterInfo clusterInfo(ComputeTarget target) {
+		return call(target, HttpMethod.GET, "/cluster/info", null, ClusterInfo.class, true).orElseThrow(
+				() -> new ExecutorUnavailableException("Executor returned no cluster info for target " + target.getId()));
 	}
 
 	@Override

@@ -121,6 +121,11 @@ def capacity():
     return jsonify(svc().capacity())
 
 
+@app.route("/cluster/info", methods=["GET"])
+def cluster_info():
+    return jsonify(svc().cluster_info())
+
+
 @app.route("/health", methods=["GET"])
 def health():
     h = svc().health()

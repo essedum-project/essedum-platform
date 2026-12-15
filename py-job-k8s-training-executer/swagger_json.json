@@ -214,6 +214,16 @@
         }
       }
     },
+    "/cluster/info": {
+      "get": {
+        "summary": "Live cluster server info: Kubernetes version, API server, node pools, nodes, CPU/memory/GPU allocatable and in use, GPU types",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/capacity": {
       "get": {
         "summary": "GPUs allocatable and in use per pool/type",
