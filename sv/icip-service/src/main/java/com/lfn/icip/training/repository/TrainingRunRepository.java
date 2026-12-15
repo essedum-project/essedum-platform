@@ -22,6 +22,9 @@ public interface TrainingRunRepository extends JpaRepository<TrainingRun, Long> 
 
 	Page<TrainingRun> findByProjectIdOrderByQueuedAtDesc(Long projectId, Pageable pageable);
 	Page<TrainingRun> findByProjectIdAndStateOrderByQueuedAtDesc(Long projectId, RunState state, Pageable pageable);
+	Page<TrainingRun> findByProjectIdAndTemplateIdOrderByQueuedAtDesc(Long projectId, Long templateId, Pageable pageable);
+	Page<TrainingRun> findByProjectIdAndTemplateIdAndStateOrderByQueuedAtDesc(Long projectId, Long templateId, RunState state,
+			Pageable pageable);
 	List<TrainingRun> findByComputeTargetIdAndStateOrderByPriorityDescQueuedAtAsc(Long computeTargetId, RunState state);
 	List<TrainingRun> findByComputeTargetIdAndStateIn(Long computeTargetId, Collection<RunState> states);
 	List<TrainingRun> findByStateIn(Collection<RunState> states);

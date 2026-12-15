@@ -4,31 +4,60 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/** Maps training errors to the monitoring-sample error body: {status, code, detail, retryable}. */
+import com.lfn.icip.training.exception.TrainingException.ValidationException;
+
+/**
+ * Renders training errors as RFC 7807 problem+json, the format the MTaaS UI detects (title and status are mandatory).
+ * {@code reason} and {@code code} both carry the training error code; {@code retryable} and {@code fieldErrors}
+ * are included when they apply.
+ */
 @RestControllerAdvice(basePackages = "com.lfn.icip.training")
 public class TrainingGlobalExceptionHandler {
 
+	static final MediaType PROBLEM_JSON = MediaType.valueOf("application/problem+json");
+
 	@ExceptionHandler(TrainingException.class)
 	public ResponseEntity<Map<String, Object>> handle(TrainingException e) {
-		return ResponseEntity.status(e.getStatus()).body(body(e.getStatus(), e.getCode(), e.getMessage(), e.isRetryable()));
+		Map<String, Object> body = problem(e.getStatus(), e.getCode(), e.getMessage(), e.isRetryable());
+		if (e instanceof ValidationException v && !v.getFieldErrors().isEmpty()) {
+			body.put("fieldErrors", v.getFieldErrors());
+		}
+		return ResponseEntity.status(e.getStatus()).contentType(PROBLEM_JSON).body(body);
 	}
 
 	@ExceptionHandler(IllegalArgumentException.class)
 	public ResponseEntity<Map<String, Object>> handle(IllegalArgumentException e) {
-		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
-				.body(body(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", e.getMessage(), false));
+		Map<String, Object> body = problem(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", e.getMessage(), false);
+		return ResponseEntity.badRequest().contentType(PROBLEM_JSON).body(body);
 	}
 
-	private static Map<String, Object> body(HttpStatus status, String code, String detail, boolean retryable) {
+	static Map<String, Object> problem(HttpStatus status, String code, String detail, boolean retryable) {
 		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("type", "https://essedum.io/problems/" + code.toLowerCase().replace('_', '-'));
+		body.put("title", titleOf(code));
 		body.put("status", status.value());
-		body.put("code", code);
 		body.put("detail", detail);
+		body.put("reason", code);
+		body.put("code", code);
 		body.put("retryable", retryable);
 		return body;
+	}
+
+	static String titleOf(String code) {
+		return switch (code) {
+			case "VALIDATION_FAILED" -> "Validation failed";
+			case "QUOTA_EXCEEDED" -> "Quota exceeded";
+			case "STATE_CONFLICT" -> "State conflict";
+			case "NOT_FOUND" -> "Not found";
+			case "IDEMPOTENCY_CONFLICT" -> "Idempotency conflict";
+			case "EXECUTOR_UNAVAILABLE" -> "Executor unavailable";
+			case "UNAUTHORIZED" -> "Unauthorized";
+			default -> "Request failed";
+		};
 	}
 }

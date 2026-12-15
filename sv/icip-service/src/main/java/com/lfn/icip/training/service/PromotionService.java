@@ -43,10 +43,16 @@ public class PromotionService {
 		if (run.getRegistrationState() == RegistrationState.REGISTERED) {
 			throw new InvalidStateTransitionException("Run is already registered");
 		}
-		if (!evalGatePassed(run)) {
+		// A run that failed its gate can still be promoted once a training:admin has approved it (NEEDS_REVIEW -> SUCCEEDED).
+		if (!evalGatePassed(run) && !approvedByAdmin(run)) {
 			throw new InvalidStateTransitionException("Evaluation gate has not passed");
 		}
 		return register(runUuid);
+	}
+
+	private boolean approvedByAdmin(TrainingRun run) {
+		return eventRepository.findTopByRunIdAndTypeOrderBySequenceDesc(run.getId(), RunLifecycleService.APPROVED_EVENT)
+				.isPresent();
 	}
 
 	/** Re-runs only the registry hand-off for a failed registration. */

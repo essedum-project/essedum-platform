@@ -15,5 +15,7 @@ import com.lfn.icip.training.model.enums.*;
 public interface TrainingTemplateRepository extends JpaRepository<TrainingTemplate, Long> {
 	Page<TrainingTemplate> findByProjectIdOrderByNameAscVersionDesc(Long projectId, Pageable pageable);
 	Optional<TrainingTemplate> findTopByNameOrderByVersionDesc(String name);
+
+	Optional<TrainingTemplate> findTopByProjectIdAndNameOrderByVersionDesc(Long projectId, String name);
 	Optional<TrainingTemplate> findByIdAndProjectId(Long id, Long projectId);
 }

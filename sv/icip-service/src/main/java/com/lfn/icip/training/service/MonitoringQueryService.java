@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lfn.icip.training.dto.TrainingDtos.ActionResponse;
+import com.lfn.icip.training.dto.TrainingDtos.AttemptView;
 import com.lfn.icip.training.dto.TrainingDtos.CheckpointsResponse;
 import com.lfn.icip.training.dto.TrainingDtos.EventView;
 import com.lfn.icip.training.dto.TrainingDtos.EventsResponse;
@@ -19,11 +20,16 @@ import com.lfn.icip.training.dto.TrainingDtos.RegistrationView;
 import com.lfn.icip.training.dto.TrainingDtos.ResumeRequest;
 import com.lfn.icip.training.dto.TrainingDtos.RunDetail;
 import com.lfn.icip.training.dto.TrainingDtos.StepView;
+import com.lfn.icip.training.model.ComputeTarget;
 import com.lfn.icip.training.model.RunCheckpoint;
+import com.lfn.icip.training.model.TrainingTemplate;
 import com.lfn.icip.training.model.TrainingRun;
 import com.lfn.icip.training.model.enums.RegistrationState;
 import com.lfn.icip.training.model.enums.RunState;
+import com.lfn.icip.training.repository.ComputeTargetRepository;
+import com.lfn.icip.training.repository.RunAttemptRepository;
 import com.lfn.icip.training.repository.RunCheckpointRepository;
+import com.lfn.icip.training.repository.TrainingTemplateRepository;
 import com.lfn.icip.training.repository.RunStepRepository;
 import com.lfn.icip.training.repository.TrainingRunEventRepository;
 
@@ -43,6 +49,9 @@ public class MonitoringQueryService {
 	private final RunStepRepository stepRepository;
 	private final TrainingRunEventRepository eventRepository;
 	private final RunCheckpointRepository checkpointRepository;
+	private final RunAttemptRepository attemptRepository;
+	private final TrainingTemplateRepository templateRepository;
+	private final ComputeTargetRepository targetRepository;
 	private final ObjectMapper mapper;
 
 	@Transactional(readOnly = true)
@@ -56,9 +65,19 @@ public class MonitoringQueryService {
 				.map(e -> read(e.getPayload())).orElse(null);
 		RegistrationView registration = new RegistrationView(run.getRegistrationState(), run.getRegisteredModelId(),
 				run.getRegistrationFailure());
-		return new RunDetail(run.getRunUuid(), run.getProjectId(), run.getState(), run.getFailureReason(),
-				run.getCurrentAttempt(), run.getStartedAt(), run.getEndedAt(), run.getFailureReason(), steps, evaluation,
-				registration, allowedActions(run), run.getRowVersion(), run.getDisplayName());
+		String templateName = templateRepository.findById(run.getTemplateId()).map(TrainingTemplate::getName).orElse(null);
+		String targetName = targetRepository.findById(run.getComputeTargetId()).map(ComputeTarget::getName).orElse(null);
+		List<AttemptView> attempts = attemptRepository.findByRunIdOrderByAttemptNoAsc(run.getId()).stream()
+				.map(a -> new AttemptView(a.getAttemptNo(), a.getState().name(), a.getStartedAt(), a.getEndedAt(),
+						a.getFailureReason()))
+				.toList();
+		return new RunDetail(run.getRunUuid(), run.getDisplayName(), run.getProjectId(), run.getTemplateId(), templateName,
+				run.getTemplateVersion(), run.getDatasetId(), run.getDatasetVersion(),
+				RunViews.object(mapper, run.getResources()), RunViews.uiState(run.getState()), runs.queuePosition(run),
+				run.getQueuedAt(), run.getComputeTargetId(), targetName, run.getPriority(),
+				RunViews.object(mapper, run.getParams()), attempts, run.getFailureReason(), run.getCurrentAttempt(),
+				run.getStartedAt(), run.getEndedAt(), run.getFailureReason(), steps, evaluation, registration,
+				allowedActions(run), run.getRowVersion());
 	}
 
 	@Transactional(readOnly = true)
@@ -115,6 +134,9 @@ public class MonitoringQueryService {
 				|| run.getState() == RunState.NEEDS_REVIEW;
 		if (resumable && hasValidCheckpoint(run)) {
 			actions.add("RESUME");
+		}
+		if (run.getState() == RunState.NEEDS_REVIEW) {
+			actions.add("APPROVE");
 		}
 		if (run.getState() == RunState.SUCCEEDED) {
 			if (run.getRegistrationState() == RegistrationState.FAILED) {

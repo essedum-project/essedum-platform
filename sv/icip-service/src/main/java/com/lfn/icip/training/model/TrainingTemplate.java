@@ -32,6 +32,8 @@ public class TrainingTemplate {
 	@Column(name = "created_at", nullable = false) private LocalDateTime createdAt;
 	@Column(name = "updated_at", nullable = false) private LocalDateTime updatedAt;
 	@Column(nullable = false) private Boolean active = true;
+	@Column(name = "description", length = 1024) private String description;
+	@JdbcTypeCode(SqlTypes.JSON) @Column(name = "tags") private String tags;
 
 	@PrePersist void onCreate() { createdAt = TrainingUtil.now(); updatedAt = createdAt; if (active == null) active = true; }
 	@PreUpdate void onUpdate() { updatedAt = TrainingUtil.now(); }

@@ -1,12 +1,15 @@
 package com.lfn.icip.training.service;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lfn.icip.training.dto.TrainingDtos.TemplateRequest;
@@ -27,9 +30,17 @@ public class TrainingTemplateService {
 	private final TrainingTemplateRepository repository;
 	private final ObjectMapper mapper;
 
+	/** The latest version of each template in the project (the catalog view). Disabled templates are included. */
 	@Transactional(readOnly = true)
-	public Page<TemplateView> list(Long projectId, Pageable pageable) {
-		return repository.findByProjectIdOrderByNameAscVersionDesc(projectId, pageable).map(this::view);
+	public List<TemplateView> list(Long projectId) {
+		Map<String, TrainingTemplate> latest = new LinkedHashMap<>();
+		// The repository orders by name, then version DESC, so the first row per name is the latest version.
+		for (TrainingTemplate t : repository.findByProjectIdOrderByNameAscVersionDesc(projectId, Pageable.unpaged())) {
+			latest.putIfAbsent(t.getName(), t);
+		}
+		List<TemplateView> out = new ArrayList<>();
+		latest.values().forEach(t -> out.add(view(t)));
+		return out;
 	}
 
 	@Transactional(readOnly = true)
@@ -40,7 +51,7 @@ public class TrainingTemplateService {
 	@Transactional
 	public TemplateView create(TemplateRequest req, String user) {
 		if (req.projectId() == null) {
-			throw new ValidationException("projectId is required");
+			throw ValidationException.field("projectId", "projectId is required");
 		}
 		TrainingTemplate t = new TrainingTemplate();
 		apply(t, req, req.name());
@@ -55,7 +66,8 @@ public class TrainingTemplateService {
 	public TemplateView newVersion(Long id, TemplateRequest req, String user) {
 		TrainingTemplate previous = find(id, req.projectId());
 		String name = req.name() == null ? previous.getName() : req.name();
-		int next = repository.findTopByNameOrderByVersionDesc(name).map(t -> t.getVersion() + 1).orElse(1);
+		int next = repository.findTopByProjectIdAndNameOrderByVersionDesc(previous.getProjectId(), name)
+				.map(t -> t.getVersion() + 1).orElse(1);
 		TrainingTemplate t = new TrainingTemplate();
 		apply(t, req, name);
 		t.setProjectId(previous.getProjectId());
@@ -76,13 +88,13 @@ public class TrainingTemplateService {
 
 	private void apply(TrainingTemplate t, TemplateRequest req, String name) {
 		if (name == null || name.isBlank()) {
-			throw new ValidationException("name is required");
+			throw ValidationException.field("name", "name is required");
 		}
 		if (req.framework() == null) {
-			throw new ValidationException("framework is required");
+			throw ValidationException.field("framework", "framework is required");
 		}
 		if (req.image() == null || req.image().isBlank()) {
-			throw new ValidationException("image is required");
+			throw ValidationException.field("image", "image is required");
 		}
 		JsonNode schema = mapper.valueToTree(req.paramSchema() == null ? Map.of("type", "object") : req.paramSchema());
 		JsonSchemaLite.validateSchema(schema);
@@ -95,12 +107,26 @@ public class TrainingTemplateService {
 		t.setDefaultResources(req.defaultResources() == null ? null : json(req.defaultResources()));
 		t.setEvalGates(req.evalGates() == null ? null : json(req.evalGates()));
 		t.setRetryPolicy(req.retryPolicy() == null ? null : json(req.retryPolicy()));
+		t.setDescription(req.description() == null ? null : truncate(req.description().trim(), 1024));
+		t.setTags(json(req.tags() == null ? List.of() : req.tags()));
 	}
 
 	TemplateView view(TrainingTemplate t) {
 		return new TemplateView(t.getId(), t.getName(), t.getVersion(), t.getFramework(), t.getImage(), t.getEntrypoint(),
-				t.getProjectId(), t.getCreatedBy(), t.getCreatedAt(), t.getActive(), read(t.getParamSchema()),
-				read(t.getDefaultResources()), read(t.getEvalGates()), read(t.getRetryPolicy()));
+				t.getProjectId(), t.getCreatedBy(), t.getCreatedAt(), t.getActive(), t.getDescription(), tagsOf(t.getTags()),
+				read(t.getParamSchema()), read(t.getDefaultResources()), read(t.getEvalGates()), read(t.getRetryPolicy()));
+	}
+
+	private List<String> tagsOf(String raw) {
+		if (raw == null || raw.isBlank()) {
+			return List.of();
+		}
+		try {
+			return mapper.readValue(raw, new TypeReference<List<String>>() {
+			});
+		} catch (Exception e) {
+			return List.of();
+		}
 	}
 
 	private String json(Object value) {
@@ -117,5 +143,9 @@ public class TrainingTemplateService {
 		} catch (Exception e) {
 			return null;
 		}
+	}
+
+	private static String truncate(String s, int max) {
+		return s.length() <= max ? s : s.substring(0, max);
 	}
 }

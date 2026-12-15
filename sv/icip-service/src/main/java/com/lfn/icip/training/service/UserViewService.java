@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -79,14 +80,15 @@ public class UserViewService {
 
 	// ---- compute targets ----------------------------------------------------
 
+	/** All targets, disabled ones included (the UI greys them out). No executor URL, no credential reference. */
 	@Transactional(readOnly = true)
 	public List<ComputeTargetOption> computeTargets() {
-		return targetRepository.findByEnabledTrueOrderByIdAsc().stream().map(this::option).toList();
+		return targetRepository.findAll(Sort.by("id")).stream().map(this::option).toList();
 	}
 
 	private ComputeTargetOption option(ComputeTarget t) {
-		boolean available = t.getStatus() != TargetStatus.UNREACHABLE;
-		return new ComputeTargetOption(t.getId(), t.getName(), available, gpuTypes(t.getConfig()));
+		return new ComputeTargetOption(t.getId(), t.getName(), t.getType(), t.getStatus(), t.getEnabled(),
+				Map.of("gpuTypes", gpuTypes(t.getConfig())));
 	}
 
 	/** Target config may list the GPU types it offers: {"gpuTypes": ["A100", "T4"], ...}. Absent means none listed. */

@@ -17,8 +17,9 @@ import com.lfn.icip.training.model.enums.RunState;
  * <ul>
  *   <li>RUNNING -> EVALUATING when training is done; EVALUATING -> SUCCEEDED only when the gates pass,
  *       EVALUATING -> NEEDS_REVIEW when a gate fails.</li>
- *   <li>Shaded (terminal) states: SUCCEEDED, NEEDS_REVIEW, FAILED, CANCELLED. Nothing leaves SUCCEEDED,
- *       NEEDS_REVIEW or CANCELLED. FAILED can be resumed by the owner (design: "resume manually" from a checkpoint).</li>
+ *   <li>Shaded (terminal) states: SUCCEEDED, NEEDS_REVIEW, FAILED, CANCELLED. Nothing leaves SUCCEEDED or CANCELLED.
+ *       NEEDS_REVIEW leaves only to SUCCEEDED, by an explicit admin approval (training:admin). FAILED can be resumed
+ *       by the owner (design: "resume manually" from a checkpoint).</li>
  *   <li>Stop (CANCELLED) is reachable from every open state.</li>
  * </ul>
  * Two transitions outside the diagram are kept because they are the design's failure rules:
@@ -38,7 +39,8 @@ public final class RunStateMachine {
 		// Manual resume from a checkpoint re-enters the queue.
 		allow(RunState.FAILED, RunState.QUEUED);
 		allow(RunState.SUCCEEDED);
-		allow(RunState.NEEDS_REVIEW);
+		// Admin approval of a run whose evaluation gate failed (design: NEEDS_REVIEW -> SUCCEEDED, promotion allowed).
+		allow(RunState.NEEDS_REVIEW, RunState.SUCCEEDED);
 		allow(RunState.CANCELLED);
 	}
 

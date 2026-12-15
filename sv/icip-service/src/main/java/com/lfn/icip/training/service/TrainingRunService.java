@@ -1,10 +1,14 @@
 package com.lfn.icip.training.service;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -44,6 +48,7 @@ import com.lfn.icip.training.model.TrainingRun;
 import com.lfn.icip.training.model.TrainingTemplate;
 import com.lfn.icip.training.model.enums.RegistrationState;
 import com.lfn.icip.training.model.enums.RunState;
+import com.lfn.icip.training.model.enums.TargetStatus;
 import com.lfn.icip.training.repository.ComputeTargetRepository;
 import com.lfn.icip.training.repository.RunAttemptRepository;
 import com.lfn.icip.training.repository.RunCheckpointRepository;
@@ -122,14 +127,20 @@ public class TrainingRunService {
 	@Transactional
 	public SubmitRunResponse submit(SubmitRunRequest req, String user) {
 		if (req.projectId() == null || req.templateId() == null) {
-			throw new ValidationException("projectId and templateId are required");
+			throw ValidationException.field("templateId", "projectId and templateId are required");
 		}
-		if (datasetIdOf(req) == null || datasetVersionOf(req) == null) {
-			throw new ValidationException("dataset id and version are required (datasetId and datasetVersion, or dataset.id and dataset.version)");
+		if (datasetIdOf(req) == null) {
+			throw ValidationException.field("dataset.id", "dataset id is required");
+		}
+		if (datasetVersionOf(req) == null) {
+			throw ValidationException.field("dataset.version", "dataset version is required");
 		}
 		TrainingTemplate template = templateRepository.findByIdAndProjectId(req.templateId(), req.projectId())
 				.orElseThrow(() -> new ResourceNotFoundException("Template not found for project"));
 		ComputeTarget target = resolveTarget(req.computeTargetId());
+		if (!Boolean.TRUE.equals(target.getEnabled()) || target.getStatus() == TargetStatus.UNREACHABLE) {
+			throw ValidationException.field("computeTargetId", "target unavailable");
+		}
 		if (req.templateVersion() != null && !req.templateVersion().equals(template.getVersion())) {
 			// The wizard showed a version; never silently run a different one.
 			throw new com.lfn.icip.training.exception.TrainingException.InvalidStateTransitionException(
@@ -150,7 +161,7 @@ public class TrainingRunService {
 		}
 		int gpus = resources.get("gpus") instanceof Number n ? n.intValue() : 0;
 		if (gpus < 0) {
-			throw new ValidationException("resources.gpus must be >= 0");
+			throw ValidationException.field("resources.gpus", "must be >= 0");
 		}
 
 		GpuQuota quota = quotas.find(req.projectId(), target.getId())
@@ -162,7 +173,7 @@ public class TrainingRunService {
 
 		int priority = req.priority() == null ? DEFAULT_PRIORITY : req.priority();
 		if (priority < 0 || priority > 100) {
-			throw new ValidationException("priority must be between 0 and 100");
+			throw ValidationException.field("priority", "must be between 0 and 100");
 		}
 		priority = Math.min(priority, quota.getPriorityCeiling());
 
@@ -190,15 +201,52 @@ public class TrainingRunService {
 		return new SubmitRunResponse(run.getRunUuid(), RunState.QUEUED, queuePosition(run), priority);
 	}
 
+	/**
+	 * Submit with an Idempotency-Key: the same key replays the first response, so a retried submit cannot create a
+	 * second run. The run and its response are written in one transaction.
+	 */
+	public SubmitRunResponse submitIdempotent(SubmitRunRequest req, String user, String idempotencyKey) {
+		return idempotency.execute(idempotencyKey, "SUBMIT", null, SubmitRunResponse.class,
+				() -> tx.execute(s -> submit(req, user)));
+	}
+
 	// ---- reads -----------------------------------------------------------
 
 	@Transactional(readOnly = true)
-	public Page<RunSummary> list(Long projectId, RunState state, int page, int size) {
+	public Page<RunSummary> list(long projectId, RunState state, Long templateId, int page, int size) {
 		Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200));
-		var result = state == null
-				? runRepository.findByProjectIdOrderByQueuedAtDesc(projectId, pageable)
-				: runRepository.findByProjectIdAndStateOrderByQueuedAtDesc(projectId, state, pageable);
-		return result.map(this::summary);
+		Page<TrainingRun> result;
+		if (templateId == null) {
+			result = state == null
+					? runRepository.findByProjectIdOrderByQueuedAtDesc(projectId, pageable)
+					: runRepository.findByProjectIdAndStateOrderByQueuedAtDesc(projectId, state, pageable);
+		} else {
+			result = state == null
+					? runRepository.findByProjectIdAndTemplateIdOrderByQueuedAtDesc(projectId, templateId, pageable)
+					: runRepository.findByProjectIdAndTemplateIdAndStateOrderByQueuedAtDesc(projectId, templateId, state, pageable);
+		}
+		Map<Long, String> names = templateNames(result.getContent());
+		return result.map(r -> summary(r, names.get(r.getTemplateId())));
+	}
+
+	/** Template names for a page of runs, in one query. */
+	Map<Long, String> templateNames(Collection<TrainingRun> runs) {
+		Map<Long, String> names = new HashMap<>();
+		Set<Long> ids = runs.stream().map(TrainingRun::getTemplateId).collect(Collectors.toSet());
+		if (!ids.isEmpty()) {
+			templateRepository.findAllById(ids).forEach(t -> names.put(t.getId(), t.getName()));
+		}
+		return names;
+	}
+
+	/**
+	 * The caller's run, or 404. Every run-scoped endpoint calls this first, so a run is only visible to its own project.
+	 */
+	public void assertOwned(String runUuid, long projectId) {
+		TrainingRun run = findByUuid(runUuid);
+		if (!Long.valueOf(projectId).equals(run.getProjectId())) {
+			throw new ResourceNotFoundException("Run not found");
+		}
 	}
 
 	@Transactional(readOnly = true)
@@ -208,13 +256,30 @@ public class TrainingRunService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<QueueEntry> queue(Long targetId) {
+	public List<QueueEntry> queue(Long targetId, long callerProject) {
+		List<TrainingRun> rows = new ArrayList<>(
+				runRepository.findByComputeTargetIdAndStateIn(targetId, List.of(RunState.QUEUED, RunState.ADMITTED, RunState.RUNNING)));
+		// Running and admitted runs first (they hold GPUs), then queued runs in admission order: priority DESC, queued_at ASC.
+		rows.sort((a, b) -> {
+			int byRank = Integer.compare(queueRank(a), queueRank(b));
+			if (byRank != 0) {
+				return byRank;
+			}
+			int byPriority = Short.compare(b.getPriority(), a.getPriority());
+			return byPriority != 0 ? byPriority : a.getQueuedAt().compareTo(b.getQueuedAt());
+		});
 		List<QueueEntry> out = new ArrayList<>();
-		for (TrainingRun r : runRepository.findByComputeTargetIdAndStateOrderByPriorityDescQueuedAtAsc(targetId, RunState.QUEUED)) {
-			Integer pos = queuePosition(r);
-			out.add(new QueueEntry(r.getRunUuid(), r.getProjectId(), r.getPriority(), r.getQueuedAt(), pos));
+		for (TrainingRun r : rows) {
+			// Other projects' runs keep their place in the queue but do not reveal their project.
+			Long projectId = Long.valueOf(callerProject).equals(r.getProjectId()) ? r.getProjectId() : null;
+			out.add(new QueueEntry(r.getRunUuid(), projectId, RunViews.uiState(r.getState()), gpusOf(r.getResources()),
+					r.getPriority(), queuePosition(r)));
 		}
 		return out;
+	}
+
+	private static int queueRank(TrainingRun r) {
+		return r.getState() == RunState.QUEUED ? 1 : 0;
 	}
 
 	/**
@@ -270,6 +335,31 @@ public class TrainingRunService {
 			if (locked.getState() != RunState.CANCELLED) {
 				lifecycle.cancel(locked);
 			}
+			return actionResponse(locked, null);
+		});
+		publisher.publishCurrent(runUuid, "STATE_CHANGED");
+		return response;
+	}
+
+	/**
+	 * Admin approval of a run that needs review (training:admin, enforced by USM role mapping on the URL). Moves
+	 * NEEDS_REVIEW to SUCCEEDED and records who approved it. Any other state is rejected with 409.
+	 */
+	public ActionResponse approve(String runUuid, String reason, String user, String idempotencyKey) {
+		TrainingRun run = findByUuid(runUuid);
+		return idempotency.execute(idempotencyKey, "APPROVE", run.getId(), ActionResponse.class,
+				() -> doApprove(runUuid, reason, user));
+	}
+
+	private ActionResponse doApprove(String runUuid, String reason, String user) {
+		String trimmed = reason == null ? null : reason.trim();
+		if (trimmed != null && trimmed.length() > 512) {
+			throw new ValidationException("Approval reason must be at most 512 characters");
+		}
+		ActionResponse response = tx.execute(s -> {
+			TrainingRun locked = runRepository.lockByRunUuid(runUuid)
+					.orElseThrow(() -> new ResourceNotFoundException("Run not found"));
+			lifecycle.approve(locked, user, trimmed == null || trimmed.isEmpty() ? null : trimmed);
 			return actionResponse(locked, null);
 		});
 		publisher.publishCurrent(runUuid, "STATE_CHANGED");
@@ -371,9 +461,11 @@ public class TrainingRunService {
 
 	// ---- projections -----------------------------------------------------
 
-	public RunSummary summary(TrainingRun r) {
-		return new RunSummary(r.getRunUuid(), r.getProjectId(), r.getState(), r.getPriority(), r.getCurrentAttempt(),
-				r.getQueuedAt(), r.getStartedAt(), r.getEndedAt(), r.getFailureReason(), r.getDisplayName());
+	public RunSummary summary(TrainingRun r, String templateName) {
+		return new RunSummary(r.getRunUuid(), r.getDisplayName(), r.getProjectId(), r.getTemplateId(), templateName,
+				r.getTemplateVersion(), r.getDatasetId(), r.getDatasetVersion(), RunViews.object(mapper, r.getResources()),
+				RunViews.uiState(r.getState()), r.getPriority(), r.getCurrentAttempt(), queuePosition(r), r.getQueuedAt(),
+				r.getStartedAt(), r.getEndedAt(), r.getFailureReason());
 	}
 
 	ActionResponse actionResponse(TrainingRun run, String operationId) {

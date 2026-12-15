@@ -14,10 +14,14 @@ import com.lfn.icip.training.dto.TrainingDtos.TargetView;
 import com.lfn.icip.training.service.ComputeTargetService;
 import com.lfn.icip.training.service.QuotaService;
 import com.lfn.icip.training.service.TrainingRunService;
+import com.lfn.icip.training.util.CallerProject;
 
 import lombok.RequiredArgsConstructor;
 
-/** Quotas, compute targets and queue view (admin, MTaaS 4.5 / 4.6). Writes require training:admin / capacity:admin. */
+/**
+ * Quotas, compute targets and queue view (MTaaS 4.5 / 4.6). Writes require training:admin / capacity:admin.
+ * The full target view (executor URL) is served on /targets/manage only; the wizard reads /targets (UserViewService).
+ */
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/${icip.pathPrefix}/training")
@@ -26,10 +30,11 @@ public class TrainingAdminController {
 	private final QuotaService quotas;
 	private final ComputeTargetService targets;
 	private final TrainingRunService runs;
+	private final CallerProject caller;
 
 	@GetMapping("/quotas")
-	public List<QuotaView> quotas(@RequestParam Long projectId) {
-		return quotas.list(projectId);
+	public List<QuotaView> quotas(@RequestParam(required = false) Long projectId) {
+		return quotas.list(caller.require(projectId));
 	}
 
 	@PutMapping("/quotas")
@@ -37,8 +42,9 @@ public class TrainingAdminController {
 		return quotas.upsert(request);
 	}
 
-	@GetMapping("/targets")
-	public List<TargetView> targets() {
+	/** Full admin view of every target, including the executor URL. */
+	@GetMapping("/targets/manage")
+	public List<TargetView> manageTargets() {
 		return targets.list();
 	}
 
@@ -58,8 +64,12 @@ public class TrainingAdminController {
 		return Map.of("targetId", id, "healthy", targets.test(id));
 	}
 
+	/**
+	 * Active runs on a target (QUEUED, ADMITTED, RUNNING) in admission order. The caller's own rows carry their projectId;
+	 * other projects' rows carry null (see QueueEntry).
+	 */
 	@GetMapping("/queue")
 	public List<QueueEntry> queue(@RequestParam Long targetId) {
-		return runs.queue(targetId);
+		return runs.queue(targetId, caller.require());
 	}
 }

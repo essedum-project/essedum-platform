@@ -17,4 +17,5 @@
     <include file="db/changelog/training/001-training-schema.xml"/>
     <include file="db/changelog/training/002-training-seed.xml"/>
     <include file="db/changelog/training/003-training-run-display-name.xml"/>
+    <include file="db/changelog/training/004-training-template-description-tags.xml"/>
 </databaseChangeLog>

@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +16,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lfn.icip.training.model.RunAttempt;
+import com.lfn.icip.training.model.TrainingRunEvent;
 import com.lfn.icip.training.model.RunCheckpoint;
 import com.lfn.icip.training.model.TrainingRun;
 import com.lfn.icip.training.model.TrainingRunEvent;
@@ -42,6 +44,8 @@ import lombok.RequiredArgsConstructor;
 public class RunLifecycleService {
 
 	private static final Logger log = LoggerFactory.getLogger(RunLifecycleService.class);
+	/** Event type written only by {@link #approve}; the SDK ingestor rejects unknown types, so it cannot be spoofed. */
+	static final String APPROVED_EVENT = "APPROVED";
 
 	private final TrainingRunRepository runRepository;
 	private final RunAttemptRepository attemptRepository;
@@ -198,6 +202,26 @@ public class RunLifecycleService {
 				.ifPresent(a -> endAttempt(run, a, TaskState.CANCELLED, "CANCELLED", "Stopped by user"));
 		move(run, RunState.CANCELLED);
 		run.setEndedAt(TrainingUtil.now());
+	}
+
+	/**
+	 * Admin approval (training:admin): NEEDS_REVIEW -> SUCCEEDED. The approval is recorded as an APPROVED event so the
+	 * audit trail shows who approved and why, and so promotion can see that the gate was overridden on purpose.
+	 * {@link RunStateMachine} rejects this for any state other than NEEDS_REVIEW.
+	 */
+	public void approve(TrainingRun run, String user, String reason) {
+		move(run, RunState.SUCCEEDED);
+		ObjectNode payload = mapper.createObjectNode();
+		payload.put("user", user);
+		payload.put("reason", reason);
+		TrainingRunEvent event = new TrainingRunEvent();
+		event.setRunId(run.getId());
+		event.setSequence(eventRepository.findTopByRunIdOrderBySequenceDesc(run.getId()).map(e -> e.getSequence() + 1).orElse(1L));
+		event.setType(APPROVED_EVENT);
+		event.setPayload(payload.toString());
+		event.setIdempotencyKey("approve:" + run.getRunUuid() + ":" + UUID.randomUUID());
+		event.setTs(TrainingUtil.now());
+		eventRepository.save(event);
 	}
 
 	/** Executor says the Job is gone (reconciler): treated as a retryable failure. */

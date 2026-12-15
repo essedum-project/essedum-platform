@@ -17,12 +17,13 @@ public final class TrainingDtos {
 	// ---- templates -------------------------------------------------------
 	public record TemplateRequest(Long projectId, String name, Framework framework, String image, String entrypoint,
 			Map<String, Object> paramSchema, Map<String, Object> workflowDef, Map<String, Object> defaultResources,
-			Map<String, Object> evalGates, Map<String, Object> retryPolicy) {
+			Map<String, Object> evalGates, Map<String, Object> retryPolicy, String description, List<String> tags) {
 	}
 
+	/** A template version as the UI reads it. {@code enabled} is the template's active flag. */
 	public record TemplateView(Long id, String name, Integer version, Framework framework, String image, String entrypoint,
-			Long projectId, String createdBy, LocalDateTime createdAt, Boolean active, JsonNode paramSchema,
-			JsonNode defaultResources, JsonNode evalGates, JsonNode retryPolicy) {
+			Long projectId, String createdBy, LocalDateTime createdAt, Boolean enabled, String description, List<String> tags,
+			JsonNode paramSchema, JsonNode defaultResources, JsonNode evalGates, JsonNode retryPolicy) {
 	}
 
 	// ---- runs ------------------------------------------------------------
@@ -39,8 +40,14 @@ public final class TrainingDtos {
 	public record SubmitRunResponse(String runId, RunState state, Integer queuePosition, Integer priority) {
 	}
 
-	public record RunSummary(String runId, Long projectId, RunState state, Short priority, Integer currentAttempt,
-			LocalDateTime queuedAt, LocalDateTime startedAt, LocalDateTime endedAt, String failureReason, String displayName) {
+	/**
+	 * One row of the run list. {@code state} is the UI vocabulary (EVALUATING is shown as RUNNING).
+	 * {@code queuePosition} is set only for QUEUED runs.
+	 */
+	public record RunSummary(String runId, String displayName, Long projectId, Long templateId, String templateName,
+			Integer templateVersion, String datasetId, String datasetVersion, Map<String, Object> resources, String state,
+			Short priority, Integer currentAttempt, Integer queuePosition, LocalDateTime createdAt, LocalDateTime startedAt,
+			LocalDateTime endedAt, String failureReason) {
 	}
 
 	public record StepView(String stepName, Integer attemptNo, StepState state, Boolean cacheHit, String outputUri,
@@ -50,12 +57,24 @@ public final class TrainingDtos {
 	public record RegistrationView(RegistrationState state, Long modelId, String failureReason) {
 	}
 
-	public record RunDetail(String runId, Long projectId, RunState state, String message, Integer currentAttempt,
-			LocalDateTime startedAt, LocalDateTime finishedAt, String failureReason, List<StepView> steps,
-			Object evaluation, RegistrationView registration, List<String> allowedActions, Long version, String displayName) {
+	/** One attempt of a run, for the run detail dialog. */
+	public record AttemptView(Integer attempt, String state, LocalDateTime startedAt, LocalDateTime finishedAt, String message) {
+	}
+
+	/** Run detail. Carries every RunSummary field, plus the target, params, attempts and monitoring projection. */
+	public record RunDetail(String runId, String displayName, Long projectId, Long templateId, String templateName,
+			Integer templateVersion, String datasetId, String datasetVersion, Map<String, Object> resources, String state,
+			Integer queuePosition, LocalDateTime createdAt, Long computeTargetId, String computeTargetName, Short priority,
+			Map<String, Object> params, List<AttemptView> attempts, String message, Integer currentAttempt,
+			LocalDateTime startedAt, LocalDateTime finishedAt, String failureReason, List<StepView> steps, Object evaluation,
+			RegistrationView registration, List<String> allowedActions, Long version) {
 	}
 
 	public record ResumeRequest(Long checkpointId) {
+	}
+
+	/** Optional free-text reason, kept in the APPROVED event for audit. */
+	public record ApproveRequest(String reason) {
 	}
 
 	public record ActionResponse(String operationId, String deploymentId, RunState state, Integer attempt, Long version,
@@ -101,16 +120,23 @@ public final class TrainingDtos {
 			String credentialRef, Boolean enabled) {
 	}
 
+	/** Admin view of a target. Includes the executor URL, so it is served only on the admin path. */
 	public record TargetView(Long id, String name, TargetType type, String executorUrl, TargetStatus status,
 			LocalDateTime lastCheckedAt, Boolean enabled, Long rowVersion) {
 	}
 
-	public record QueueEntry(String runId, Long projectId, Short priority, LocalDateTime queuedAt, Integer position) {
+	/**
+	 * One row of GET /queue. {@code projectId} is set only for the caller's own runs; other projects' rows carry null,
+	 * so the queue shows ordering and load without revealing which project a run belongs to.
+	 * {@code queuePosition} is set only for QUEUED rows.
+	 */
+	public record QueueEntry(String runId, Long projectId, String state, Integer gpus, Short priority, Integer queuePosition) {
 	}
 
 	// ---- user-facing views (any user with training:run; no executor URL, no credentials) ----
-	/** A compute target as the wizard needs it. executorUrl and credentialRef are never included. */
-	public record ComputeTargetOption(Long id, String name, Boolean available, List<String> gpuTypes) {
+	/** A compute target as the UI reads it: {@code config.gpuTypes} only. executorUrl and credentialRef are never included. */
+	public record ComputeTargetOption(Long id, String name, TargetType type, TargetStatus status, Boolean enabled,
+			Map<String, List<String>> config) {
 	}
 
 	/** A dataset the wizard can pick: id (the name a run stores), display name, and the version the run pins. */

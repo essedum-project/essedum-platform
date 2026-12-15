@@ -1,10 +1,14 @@
 package com.lfn.icip.training.exception;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
 
 import lombok.Getter;
 
-/** Base of the training error hierarchy. Rendered as {status, code, detail, retryable} by TrainingGlobalExceptionHandler. */
+/** Base of the training error hierarchy. Rendered as RFC 7807 problem+json by TrainingGlobalExceptionHandler. */
 @Getter
 public class TrainingException extends RuntimeException {
 
@@ -21,12 +25,30 @@ public class TrainingException extends RuntimeException {
 		this.retryable = retryable;
 	}
 
-	/** 422 for schema-invalid params or template JSON. */
+	/** 400 for invalid input. {@link #fieldErrors} keys match the UI controls (e.g. params.epochs, dataset.version). */
 	public static class ValidationException extends TrainingException {
 		private static final long serialVersionUID = 1L;
 
+		private final Map<String, List<String>> fieldErrors;
+
 		public ValidationException(String detail) {
-			super(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", detail, false);
+			this(detail, Map.of());
+		}
+
+		public ValidationException(String detail, Map<String, List<String>> fieldErrors) {
+			super(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", detail, false);
+			this.fieldErrors = fieldErrors == null ? Map.of() : fieldErrors;
+		}
+
+		/** A validation error for one field. */
+		public static ValidationException field(String field, String message) {
+			Map<String, List<String>> errors = new LinkedHashMap<>();
+			errors.put(field, List.of(message));
+			return new ValidationException(message, errors);
+		}
+
+		public Map<String, List<String>> getFieldErrors() {
+			return fieldErrors;
 		}
 	}
 

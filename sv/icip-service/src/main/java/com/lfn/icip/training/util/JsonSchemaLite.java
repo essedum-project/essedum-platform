@@ -56,7 +56,7 @@ public final class JsonSchemaLite {
 		if (required != null) {
 			for (JsonNode name : required) {
 				if (!params.has(name.asText())) {
-					throw new ValidationException("params." + name.asText() + " is required");
+					throw ValidationException.field("params." + name.asText(), "is required");
 				}
 			}
 		}
@@ -78,7 +78,7 @@ public final class JsonSchemaLite {
 	private static void checkProperty(String name, JsonNode rule, JsonNode value) {
 		JsonNode type = rule.get("type");
 		if (type != null && !matchesType(type.asText(), value)) {
-			throw new ValidationException("params." + name + " must be of type " + type.asText());
+			throw ValidationException.field("params." + name, "must be of type " + type.asText());
 		}
 		JsonNode enumNode = rule.get("enum");
 		if (enumNode != null && enumNode.isArray()) {
@@ -87,17 +87,17 @@ public final class JsonSchemaLite {
 				ok |= allowed.equals(value);
 			}
 			if (!ok) {
-				throw new ValidationException("params." + name + " is not one of the allowed values");
+				throw ValidationException.field("params." + name, "is not one of the allowed values");
 			}
 		}
 		if (value.isNumber()) {
 			JsonNode min = rule.get("minimum");
 			JsonNode max = rule.get("maximum");
 			if (min != null && value.asDouble() < min.asDouble()) {
-				throw new ValidationException("params." + name + " must be >= " + min.asText());
+				throw ValidationException.field("params." + name, "must be >= " + min.asText());
 			}
 			if (max != null && value.asDouble() > max.asDouble()) {
-				throw new ValidationException("params." + name + " must be <= " + max.asText());
+				throw ValidationException.field("params." + name, "must be <= " + max.asText());
 			}
 		}
 	}

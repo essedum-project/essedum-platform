@@ -668,3 +668,83 @@ Add `py-job-k8s-training-executer` (port 5010) to `docker/docker-compose.yml`; a
 2. Which **model registry** tables/API the promotion step writes to. **Resolved (verified 2026-12-11):** the registry is the table `mlfederatedmodels` (the table the Models UI reads). It is written today by `py-job-executer` at `POST /api/registry/v1/models` (`registry.py`, `registry_db.py`), which is disabled by default (`conf/conf.ini` → `[REGISTRY_DB_CONFIGS] enabled = False`). The Java `icip-service` has no entity for this table; the entity lives in `data-service`. **Recommended target:** `ModelRegistryGateway` gets an HTTP implementation that calls `py-job-executer` `/api/registry/v1/models`; the current `UnconfiguredModelRegistryGateway` stays until that is enabled. **Still to confirm:** `registry_db.py` defaults to database `aiplat`, while this design stores training state in `essedum_coredb`. The registry owners must confirm these are the same database before enabling the endpoint.
 3. **State projection** for the FE: expose the internal state directly, or only the monitoring vocabulary (`RUNNING/COMPLETED/STOPPING/...`)?
 4. **Service token** issuance: reuse the platform's existing client-credentials flow, or a dedicated `essedum-training-executor` audience?
+
+---
+
+## 11. Implementation status and pending work
+
+Status below is for the committed code at **8fe7e534**. The working tree for this file matches that commit.
+
+### 11.1 Status by step
+
+| # | Step | Old status | Current status | What is still pending |
+|---|------|-----------|----------------|-----------------------|
+| 1 | Submit run API | Built | Built | Not run against a database |
+| 2 | Validate params | Partial | Partial | Not checked against a real template |
+| 3 | Queue, quota, admission | Built | Built | Not run |
+| 4 | Executor creates GPU job | Built | Built | Python tests not run (Flask and kubernetes not installed in the test environment); no cluster test |
+| 5 | Pod loads input data | Missing | Missing | No input path: the dataset service must return a storage location (S3) |
+| 6 | Training SDK | Missing | Built | `essedum-train` is in the repo with 17 passing tests. Not yet in a trainer image |
+| 7 | Events into ICIP | Built | Built | The SDK sends `X-Run-Token`, so S5 is closed in code. Not tested end to end |
+| 8 | Status polling, stale check | Built | Built | Not run |
+| 9 | Retry and resume | Partial | Partial | The SDK can resume from a valid checkpoint. Not tested with a real pod |
+| 10 | Eval gate, NEEDS_REVIEW | Partial | Built | RUNNING → EVALUATING → SUCCEEDED/NEEDS_REVIEW is built. Admin approval is built: `POST /runs/{id}/approve` (training:admin) moves NEEDS_REVIEW to SUCCEEDED, records an APPROVED event with user and reason, and lets promotion proceed. Needs the USM role mapping for the URL and a run against a database |
+| 11 | Promote to registry | Missing | Missing | Still a stub that always fails (S6) |
+| 12 | Deploy endpoint | Not checked | Not checked | Unchanged, not verified |
+| — | Stop and orphan cleanup | Partial | Built | The orphan sweep runs every 5 minutes. Not yet run |
+| — | Auth | Partial | Partial | Shared secret, not Keycloak (S1). Decision pending |
+| — | Pod credentials | Open | Open | Pods still receive platform storage keys (S2). Decision pending |
+| — | Cloud targets | Missing | Missing | SageMaker, Vertex and Azure are not on the contract (S7) |
+| — | Lineage | Partial | Partial | Depends on SDK events, which have not run yet |
+| — | Live updates (WebSocket) | Partial | Partial | Subscription authorization not confirmed |
+| — | Database schema | Partial | Partial | Changelog 003 (`display_name`) added. Not applied to a database |
+| — | Training Studio UI | Missing | Missing | Mock screens are on the `mtaas_configuration_submission` branch. Front-end fixes are uncommitted in a worktree |
+| — | Tests | Partial | Partial | SDK tests pass. Python executor tests not run. No Java tests for the training package |
+
+### 11.2 Pending work, in priority order
+
+**1. Input data path (S3). First blocker for a real run.**
+- Fix: the dataset service returns a storage location (for example a MinIO/S3 prefix in bucket `aiptest`) for each dataset version.
+- Store that location on the run at submit time, next to the `dataset_id` / `dataset_version` snapshot (§6.1).
+- Pass it in the executor job spec; the SDK downloads from it into the pod.
+- Done when one run reads a real dataset version.
+
+**2. Auth and pod credentials (S1, S2). Needs a decision.**
+- S1 options: keep the shared secret for dev only, or move to Keycloak client credentials with audience `essedum-training-executor` (§5.3, §10 Q4). Recommended: Keycloak.
+  - Fix: create the Keycloak client, validate the JWT audience on the executor endpoints, remove the shared-secret config.
+- S2 (pod credentials): at submit, mint a short-lived credential scoped to the run's prefix (STS or presigned URLs). Store it by reference (`credential_ref`), per §5.3.
+  - Inject it into the pod and revoke it when the attempt ends.
+  - Pods must stop receiving platform storage keys.
+
+**3. Trainer image with the SDK.**
+- Fix: add a trainer Dockerfile that installs `essedum-train`.
+- Build and push the image, then point the training template at it.
+
+**4. First end-to-end run.**
+- Apply the Liquibase changesets, including 003 (`display_name`), to a dev `essedum_coredb`.
+- Install the Python executor dependencies and run its tests.
+- Run one job on a kind cluster with a fake GPU.
+- Check: events arrive with `X-Run-Token`, status polling works, and the orphan sweep runs once by hand.
+
+**5. Admin approval for NEEDS_REVIEW.**
+- Done in code: `POST /runs/{id}/approve` (`TrainingRunController.approve`). Moves NEEDS_REVIEW to SUCCEEDED only; any other state returns 409. Promotion accepts approved runs whose gate failed. Tests: `RunStateMachineApprovalTest`, `RunLifecycleApproveTest`.
+- Deviation from the design: the design says `@PreAuthorize`, but icip-service has no method security. Enforcement is the URL-based USM check in `CustomAuthorizationManager`, the same as `stop`.
+- Still needed: USM must map `POST /api/aip/training/runs/*/approve` to `training:admin`. Until it does, the endpoint is denied for everyone (fail closed).
+
+**6. Model registry (S6). The stub always fails.**
+- Fix: add an HTTP `ModelRegistryGateway` that calls `py-job-executer` `POST /api/registry/v1/models` (§10 Q2).
+- Before enabling it, confirm the database: the registry defaults to `aiplat`, but training state is in `essedum_coredb`.
+- Then set `[REGISTRY_DB_CONFIGS] enabled = True` and replace `UnconfiguredModelRegistryGateway`.
+
+**7. Training Studio UI.**
+- Commit the uncommitted front-end fixes from the worktree.
+- Bring in the mock screens from `mtaas_configuration_submission`.
+- Wire templates, wizard, run detail, and capacity/quota screens to the read model (§4.13).
+
+**8. Cloud executors (S7).** Deferred to design phase 6. No action now.
+
+### 11.3 Open decisions
+
+- Auth (S1): Keycloak client credentials, or keep the shared secret for dev?
+- Pod credentials (S2): is run-scoped STS or presigned URLs acceptable?
+- §10 Q1 (`deploymentId` = run UUID) and Q3 (state vocabulary for the UI) are still open.
