@@ -19,6 +19,8 @@ public class IdempotencyRecord {
 	@Id @Column(name = "idempotency_key", length = 128) private String idempotencyKey;
 	@Column(name = "run_id") private Long runId;
 	@Column(nullable = false, length = 32) private String operation;
+	/** SHA-256 of the canonical request (caller + body). A reused key with a different hash is a 409. Null on legacy rows. */
+	@Column(name = "request_hash", length = 64) private String requestHash;
 	@JdbcTypeCode(SqlTypes.JSON) @Column(name = "response_json", nullable = false) private String responseJson;
 	@Column(name = "created_at", nullable = false) private LocalDateTime createdAt;
 

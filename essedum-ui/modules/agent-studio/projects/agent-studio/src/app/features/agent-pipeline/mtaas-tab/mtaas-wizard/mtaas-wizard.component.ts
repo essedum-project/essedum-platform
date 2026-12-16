@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, Inject, OnInit, Optional, ViewChild } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { merge } from 'rxjs';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatStepper } from '@angular/material/stepper';
 import { Services } from '@essedum/shared-lib';
@@ -17,11 +18,14 @@ import {
   MtaasWizardStepKey,
   MTAAS_PRIORITY_DEFAULT,
   MTAAS_PRIORITY_MAX,
+  MtaasSubmitRequest,
   buildSchemaFormGroup,
-  currentProjectId,
   effectivePriority,
   expectedQueuePosition,
+  isQuotaExceeded,
+  newIdempotencyKey,
   queuedCount,
+  sessionProjectId,
   usedGpusFor,
   mapProblemDetails,
   schemaToFields,
@@ -43,13 +47,21 @@ const FRAMEWORK_ICONS: Record<string, string> = {
 // Kubernetes-style quantities: CPU "4", "500m", "2.5"; memory "16Gi", "512Mi", "1G".
 const CPU_PATTERN = /^\d+(\.\d+)?m?$/;
 const MEMORY_PATTERN = /^\d+(\.\d+)?(Ki|Mi|Gi|Ti|K|M|G|T)?$/;
+// Same limit as the Python executor (jobspec.validate) and ICIP submit.
+const MAX_GPUS = 64;
+
+/** A quantity that parses but is zero ("0", "0m", "0Gi") would give the pod no CPU or memory. */
+function positiveQuantity(control: AbstractControl): ValidationErrors | null {
+  const match = /^(\d+(\.\d+)?)/.exec(String(control.value ?? ''));
+  return match && Number(match[1]) <= 0 ? { positive: true } : null;
+}
 
 const STEP_INDEX: Record<MtaasWizardStepKey, number> = {
   template: 0,
   dataset: 1,
   parameters: 1,
   resources: 2,
-  review: 2,
+  review: 3,
 };
 
 @Component({
@@ -69,15 +81,28 @@ export class MtaasWizardComponent implements OnInit {
   clusterInfo: MtaasClusterInfo | null = null;
   clusterInfoLoading = false;
   clusterInfoError: string | null = null;
-  canRun = true;
+  canRun = false;
+  permissionsLoaded = false;
   paramFields: MtaasSchemaField[] = [];
   loaded = false;
   submitting = false;
   submitted = false;
   problem: MtaasProblemDetails | null = null;
+  datasetsError: string | null = null;
+  quotaError: string | null = null;
+  quotasLoaded = false;
+  queueError: string | null = null;
+  targetsError: string | null = null;
+  templateError: string | null = null;
+  /** Set when the server says the template changed since it was loaded (409 STATE_CONFLICT). */
+  templateChanged = false;
 
   readonly priorityMax = MTAAS_PRIORITY_MAX;
-  readonly projectId = currentProjectId();
+  readonly maxGpus = MAX_GPUS;
+  readonly projectId = sessionProjectId();
+
+  /** Reused only to retry the identical request (network / 5xx); any edit starts a new key. */
+  private submitKey: string | null = null;
 
   templateForm: FormGroup;
   dataParamsForm: FormGroup;
@@ -104,48 +129,88 @@ export class MtaasWizardComponent implements OnInit {
 
     this.resourcesForm = this.fb.group({
       computeTargetId: [null, Validators.required],
-      gpus: [0, [Validators.required, Validators.min(0), Validators.max(1024), Validators.pattern(/^\d+$/)]],
+      gpus: [0, [Validators.required, Validators.min(0), Validators.max(MAX_GPUS), Validators.pattern(/^\d+$/)]],
       gpuType: [''],
-      cpu: ['', [Validators.required, Validators.pattern(CPU_PATTERN)]],
-      memory: ['', [Validators.required, Validators.pattern(MEMORY_PATTERN)]],
+      cpu: ['', [Validators.required, Validators.pattern(CPU_PATTERN), positiveQuantity]],
+      memory: ['', [Validators.required, Validators.pattern(MEMORY_PATTERN), positiveQuantity]],
       priority: [MTAAS_PRIORITY_DEFAULT, [Validators.required, Validators.min(0), Validators.max(MTAAS_PRIORITY_MAX), Validators.pattern(/^\d+$/)]],
     });
 
     this.dataParamsForm.get('datasetId').valueChanges.subscribe(() => {
-      this.dataParamsForm.patchValue({ datasetVersion: this.datasetVersions[0] ?? '' });
+      const versions = this.datasetVersions;
+      this.dataParamsForm.patchValue({ datasetVersion: versions.length === 1 ? versions[0] : '' });
     });
+    merge(this.templateForm.valueChanges, this.dataParamsForm.valueChanges, this.resourcesForm.valueChanges)
+      .subscribe(() => (this.submitKey = null));
 
-    this.mtaas.getDatasets().subscribe((d) => (this.datasets = d));
+    this.mtaas.getDatasets().subscribe({
+      next: (d) => {
+        this.datasets = d;
+        this.datasetsError = null;
+        this.cdr.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.datasets = [];
+        this.datasetsError = `Datasets could not be loaded: ${mapProblemDetails(err).detail}`;
+        this.cdr.markForCheck();
+      },
+    });
     this.mtaas.getPermissions().subscribe((p) => {
       this.canRun = p.run;
+      this.permissionsLoaded = true;
       this.cdr.markForCheck();
     });
-    this.mtaas.getQuotas(this.projectId).subscribe({
-      next: (q) => {
-        this.quotas = q;
-        this.applyPriorityCeiling();
-      },
-      error: () => (this.quotas = []),
-    });
+    if (this.projectId != null) {
+      this.mtaas.getQuotas(this.projectId).subscribe({
+        next: (q) => {
+          this.quotas = q ?? [];
+          this.quotasLoaded = true;
+          this.quotaError = null;
+          this.applyPriorityCeiling();
+        },
+        error: (err: unknown) => {
+          this.quotas = [];
+          this.quotasLoaded = false;
+          this.quotaError = `GPU quota could not be loaded: ${mapProblemDetails(err).detail}`;
+          this.cdr.markForCheck();
+        },
+      });
+    }
     this.resourcesForm.get('computeTargetId').valueChanges.subscribe((id) => this.onTargetChange(id));
     this.resourcesForm.get('priority').valueChanges.subscribe(() => this.cdr.markForCheck());
-    this.mtaas.getComputeTargets().subscribe((c) => {
-      this.computeTargets = c;
-      const usable = c.filter((t) => t.available);
-      if (usable.length === 1 && this.resourcesForm.value.computeTargetId == null) {
-        this.resourcesForm.patchValue({ computeTargetId: usable[0].id });
-      }
-      this.cdr.markForCheck();
+    this.mtaas.getComputeTargets().subscribe({
+      next: (c) => {
+        this.computeTargets = c;
+        this.targetsError = null;
+        const usable = c.filter((t) => t.available);
+        if (usable.length === 1 && this.resourcesForm.value.computeTargetId == null) {
+          this.resourcesForm.patchValue({ computeTargetId: usable[0].id });
+        }
+        this.cdr.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.computeTargets = [];
+        this.targetsError = `Compute targets could not be loaded: ${mapProblemDetails(err).detail}`;
+        this.cdr.markForCheck();
+      },
     });
+    this.loadTemplates();
+  }
+
+  /** (Re)loads the catalog; used on open and after a 404 / version-conflict on submit. */
+  loadTemplates(): void {
+    this.loaded = false;
     this.mtaas.getTemplates().subscribe({
       next: (t) => {
         this.templates = t;
         this.loaded = true;
         this.preselect();
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.loaded = true;
         this.problem = mapProblemDetails(err);
+        this.cdr.markForCheck();
       },
     });
   }
@@ -226,18 +291,103 @@ export class MtaasWizardComponent implements OnInit {
     return Number(r?.gpus ?? 0) > 0 && this.gpuTypes.length > 0 && !r?.gpuType;
   }
 
+  /** ICIP rejects a submit when the project has no gpu_quota row for the target. */
+  get quotaMissing(): boolean {
+    return this.quotasLoaded && this.resourcesForm?.value.computeTargetId != null && !this.quota;
+  }
+
+  /** A version that is not the dataset's current one (e.g. cloned from an older run) cannot be staged. */
+  get datasetVersionStale(): boolean {
+    const v = this.dataParamsForm?.value.datasetVersion;
+    const id = this.dataParamsForm?.value.datasetId;
+    return !!v && !!id && this.datasets.some((d) => d.id === id) && !this.datasetVersions.includes(v);
+  }
+
+  get selectedDatasetName(): string {
+    const id = this.dataParamsForm?.value.datasetId;
+    return this.datasets.find((d) => d.id === id)?.name ?? id ?? '';
+  }
+
+  get selectedTargetName(): string {
+    const id = this.resourcesForm?.value.computeTargetId;
+    return this.computeTargets.find((c) => c.id === id)?.name ?? (id == null ? '' : String(id));
+  }
+
+  /** Reasons the run cannot be submitted, shown on the review step. */
+  get blockers(): string[] {
+    const out: string[] = [];
+    if (this.projectId == null) {
+      out.push('No project is selected. Pick a project in the shell and reopen the wizard.');
+    }
+    if (!this.permissionsLoaded) {
+      out.push('Checking your training permissions...');
+    } else if (!this.canRun) {
+      out.push('You need the training:run permission to submit runs.');
+    }
+    if (this.quotaError) {
+      out.push(this.quotaError);
+    }
+    if (this.quotaMissing) {
+      out.push('Your project has no GPU quota on this compute target. Ask a capacity admin to add one.');
+    }
+    if (this.gpuQuotaError) {
+      out.push(this.gpuQuotaError);
+    }
+    if (this.gpuTypeMissing) {
+      out.push('Pick a GPU type when requesting GPUs.');
+    }
+    if (this.datasetVersionStale) {
+      out.push('The dataset version is no longer current. Pick the dataset again to use its latest version.');
+    }
+    if (this.templateChanged) {
+      out.push('The template changed since it was loaded. Reload the template to continue.');
+    }
+    return out;
+  }
+
   get allValid(): boolean {
     return (
       this.templateForm.valid &&
       this.dataParamsForm.valid &&
       this.resourcesForm.valid &&
-      !this.gpuQuotaError &&
-      !this.gpuTypeMissing
+      this.blockers.length === 0
     );
+  }
+
+  /** Exactly what is sent to POST /training/runs, also shown on the review step. */
+  get request(): MtaasSubmitRequest | null {
+    const template = this.selectedTemplate;
+    if (!template || this.projectId == null) {
+      return null;
+    }
+    const d = this.dataParamsForm.value;
+    const r = this.resourcesForm.value;
+    const gpus = Number(r.gpus) || 0;
+    return {
+      projectId: this.projectId,
+      templateId: template.id,
+      templateVersion: template.version,
+      computeTargetId: r.computeTargetId,
+      displayName: d.displayName,
+      dataset: { id: d.datasetId, version: d.datasetVersion },
+      params: d.params,
+      resources: { gpus, gpuType: gpus > 0 && r.gpuType ? r.gpuType : undefined, cpu: r.cpu, memory: r.memory },
+      priority: effectivePriority(r.priority, this.priorityCeiling),
+    };
+  }
+
+  get requestPreview(): string {
+    return JSON.stringify(this.request, null, 2);
   }
 
   private onTargetChange(targetId: number | null): void {
     this.queue = [];
+    this.queueError = null;
+    const gpuType = this.resourcesForm.value.gpuType;
+    const configured = this.computeTargets.find((c) => c.id === targetId)?.gpuTypes ?? [];
+    if (gpuType && !configured.includes(gpuType)) {
+      this.resourcesForm.patchValue({ gpuType: '' }, { emitEvent: false });
+    }
     this.loadClusterInfo(targetId);
     if (targetId == null) {
       return;
@@ -249,7 +399,13 @@ export class MtaasWizardComponent implements OnInit {
           this.cdr.markForCheck();
         }
       },
-      error: () => (this.queue = []),
+      error: (err: unknown) => {
+        if (this.resourcesForm.value.computeTargetId === targetId) {
+          this.queue = [];
+          this.queueError = `Queue could not be loaded: ${mapProblemDetails(err).detail}`;
+          this.cdr.markForCheck();
+        }
+      },
     });
     this.applyPriorityCeiling();
   }
@@ -321,38 +477,84 @@ export class MtaasWizardComponent implements OnInit {
   submit(): void {
     const template = this.selectedTemplate;
     this.submitted = true;
-    if (this.submitting || !template || !this.allValid || !this.canRun) {
+    if (this.submitting || !template || !this.allValid) {
       this.paramsForm.markAllAsTouched();
       return;
     }
-    const d = this.dataParamsForm.value;
-    const r = this.resourcesForm.value;
+    if (sessionProjectId() !== this.projectId) {
+      this.problem = {
+        title: 'Project changed',
+        status: 0,
+        detail: 'The selected project changed after this wizard opened. Close it and start again in the new project.',
+      };
+      return;
+    }
+    const request = this.request;
+    if (!request) {
+      return;
+    }
+    this.submitKey = this.submitKey ?? newIdempotencyKey();
     this.submitting = true;
     this.problem = null;
-    this.mtaas
-      .submitRun({
-        projectId: this.projectId,
-        templateId: template.id,
-        templateVersion: template.version,
-        computeTargetId: r.computeTargetId,
-        displayName: d.displayName,
-        dataset: { id: d.datasetId, version: d.datasetVersion },
-        params: d.params,
-        resources: { gpus: r.gpus, gpuType: r.gpus > 0 && r.gpuType ? r.gpuType : undefined, cpu: r.cpu, memory: r.memory },
-        priority: effectivePriority(r.priority, this.priorityCeiling),
-      })
-      .subscribe({
-        next: (res) => {
-          this.services.message('MTaaS run submitted!', 'success');
-          this.dialogRef.close({ run: res });
-        },
-        error: (err: unknown) => {
-          this.submitting = false;
-          this.problem = mapProblemDetails(err);
-          this.showServerErrors(this.problem);
-          this.cdr.markForCheck();
-        },
-      });
+    this.mtaas.submitRun(request, this.submitKey).subscribe({
+      next: (res) => {
+        this.submitKey = null;
+        this.services.message(`MTaaS run ${res.runId} submitted (${res.state}).`, 'success');
+        this.dialogRef.close({ run: res });
+      },
+      error: (err: unknown) => {
+        this.submitting = false;
+        this.problem = mapProblemDetails(err);
+        this.handleSubmitProblem(this.problem);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /** Re-fetches the selected template after a version conflict, keeping the user's entries where they still fit. */
+  reloadTemplate(): void {
+    const summary = this.selectedTemplate;
+    if (!summary) {
+      this.loadTemplates();
+      return;
+    }
+    const keep = {
+      data: this.dataParamsForm.getRawValue(),
+      resources: this.resourcesForm.getRawValue(),
+    };
+    this.applyTemplate(summary, undefined, keep);
+  }
+
+  /** Network / 5xx: keep values and the key (a retry replays). 4xx: the request must change, so a new key. */
+  private handleSubmitProblem(problem: MtaasProblemDetails): void {
+    const retryable = problem.status === 0 || problem.status >= 500;
+    if (!retryable) {
+      this.submitKey = null;
+    }
+    if (isQuotaExceeded(problem)) {
+      const gpus = this.resourcesForm.get('gpus');
+      gpus?.setErrors({ server: [problem.detail || 'Exceeds the project GPU quota.'] });
+      gpus?.markAsTouched();
+      this.goToStep('resources');
+      return;
+    }
+    if (problem.status === 409 && (problem.reason === 'STATE_CONFLICT' || /template is now version/i.test(problem.detail ?? ''))) {
+      this.templateChanged = true;
+      return;
+    }
+    if (problem.status === 404 && /template/i.test(`${problem.title} ${problem.detail}`)) {
+      this.templateForm.patchValue({ templateId: null });
+      this.loadTemplates();
+      this.goToStep('template');
+      return;
+    }
+    this.showServerErrors(problem);
+  }
+
+  private goToStep(step: MtaasWizardStepKey): void {
+    if (this.stepper) {
+      this.stepper.selectedIndex = STEP_INDEX[step];
+    }
   }
 
   private preselect(): void {
@@ -363,34 +565,53 @@ export class MtaasWizardComponent implements OnInit {
     }
   }
 
-  private applyTemplate(summary: MtaasTemplate, clone?: MtaasRunDetail): void {
-    this.mtaas.getTemplate(summary.id).subscribe((template) => {
-      this.templateForm.patchValue({ templateId: template.id });
-      const idx = this.templates.findIndex((t) => t.id === template.id);
-      if (idx >= 0) {
-        this.templates[idx] = template;
-      }
-      this.paramFields = schemaToFields(template.paramSchema);
-      this.dataParamsForm.setControl('params', buildSchemaFormGroup(template.paramSchema));
-      this.resourcesForm.patchValue({
-        gpus: template.defaultGpus,
-        gpuType: template.defaultGpuType ?? '',
-        cpu: template.defaultCpu,
-        memory: template.defaultMemory,
-      });
-      if (clone) {
-        this.applyClone(clone);
-      }
-      if (clone || this.data?.templateId === template.id) {
-        setTimeout(() => this.stepper?.next());
-      }
-      this.cdr.markForCheck();
+  private applyTemplate(
+    summary: MtaasTemplate,
+    clone?: MtaasRunDetail,
+    keep?: { data: Record<string, any>; resources: Record<string, any> }
+  ): void {
+    this.templateError = null;
+    this.mtaas.getTemplate(summary.id).subscribe({
+      next: (template) => {
+        this.templateForm.patchValue({ templateId: template.id });
+        const idx = this.templates.findIndex((t) => t.id === template.id);
+        if (idx >= 0) {
+          this.templates[idx] = template;
+        }
+        this.templateChanged = false;
+        this.paramFields = schemaToFields(template.paramSchema);
+        this.dataParamsForm.setControl('params', buildSchemaFormGroup(template.paramSchema));
+        this.resourcesForm.patchValue({
+          gpus: template.defaultGpus,
+          gpuType: template.defaultGpuType ?? '',
+          cpu: template.defaultCpu,
+          memory: template.defaultMemory,
+        });
+        if (keep) {
+          const { params, ...data } = keep.data;
+          this.dataParamsForm.patchValue(data, { emitEvent: false });
+          this.paramsForm.patchValue(params ?? {});
+          this.resourcesForm.patchValue(keep.resources);
+          this.dataParamsForm.updateValueAndValidity();
+        } else if (clone) {
+          this.applyClone(clone);
+        }
+        if (!keep && (clone || this.data?.templateId === template.id)) {
+          setTimeout(() => this.stepper?.next());
+        }
+        this.cdr.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.templateError = `Template could not be loaded: ${mapProblemDetails(err).detail}`;
+        this.cdr.markForCheck();
+      },
     });
   }
 
   private applyClone(run: MtaasRunDetail): void {
     const name = `${run.displayName || run.runId}-copy`.replace(/[^a-zA-Z0-9 _-]/g, '-');
     this.dataParamsForm.patchValue({ displayName: name, datasetId: run.datasetId });
+    // Keep the cloned version even if it is no longer current; datasetVersionStale then asks for a re-pick.
     this.dataParamsForm.patchValue({ datasetVersion: run.datasetVersion });
     this.paramsForm.patchValue(run.params ?? {});
     this.resourcesForm.patchValue({
@@ -411,12 +632,15 @@ export class MtaasWizardComponent implements OnInit {
       control?.markAsTouched();
     }
     const step = stepForFieldErrors(fieldErrors);
-    if (step && this.stepper) {
-      this.stepper.selectedIndex = STEP_INDEX[step];
+    if (step) {
+      this.goToStep(step);
     }
   }
 
   private controlForField(key: string) {
+    if (key === 'templateId' || key === 'templateVersion') {
+      return this.templateForm.get('templateId');
+    }
     if (key.startsWith('params.')) {
       return this.paramsForm.get(key.slice('params.'.length));
     }

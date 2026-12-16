@@ -24,6 +24,8 @@ public class TrainingRun {
 	@Column(name = "compute_target_id", nullable = false) private Long computeTargetId;
 	@Column(name = "dataset_id", nullable = false, length = 128) private String datasetId;
 	@Column(name = "dataset_version", nullable = false, length = 64) private String datasetVersion;
+	/** Organization the dataset belongs to (ICIP datasets are keyed by name + organization). */
+	@Column(name = "organization", length = 128) private String organization;
 	@Column(name = "display_name", length = 128) private String displayName;
 	@JdbcTypeCode(SqlTypes.JSON) @Column(nullable = false) private String params;
 	@JdbcTypeCode(SqlTypes.JSON) @Column(nullable = false) private String resources;

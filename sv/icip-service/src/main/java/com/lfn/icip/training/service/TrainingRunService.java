@@ -87,6 +87,7 @@ public class TrainingRunService {
 	private final ApplicationEventPublisher events;
 	private final TransactionTemplate tx;
 	private final ObjectMapper mapper;
+	private final com.lfn.icip.dataset.service.impl.ICIPDatasetService datasetService;
 
 	/**
 	 * Dataset identity from either shape: flat datasetId / datasetVersion (the executor and other callers), or the
@@ -122,6 +123,42 @@ public class TrainingRunService {
 		return name;
 	}
 
+	private static final int MAX_GPUS = 64;
+	private static final java.util.regex.Pattern CPU_QTY = java.util.regex.Pattern.compile("^(\\d+(\\.\\d+)?)m?$");
+	private static final java.util.regex.Pattern MEMORY_QTY = java.util.regex.Pattern
+			.compile("^(\\d+(\\.\\d+)?)(Ki|Mi|Gi|Ti|K|M|G|T)?$");
+
+	/** Checks the merged resources the executor will receive and returns the GPU count (0..64, whole number). */
+	static int validateResources(Map<String, Object> resources) {
+		Object rawGpus = resources.get("gpus");
+		int gpus = 0;
+		if (rawGpus != null) {
+			if (!(rawGpus instanceof Number n) || n.doubleValue() != Math.floor(n.doubleValue())
+					|| Double.isInfinite(n.doubleValue())) {
+				throw ValidationException.field("resources.gpus", "must be a whole number");
+			}
+			if (n.doubleValue() < 0 || n.doubleValue() > MAX_GPUS) {
+				throw ValidationException.field("resources.gpus", "must be between 0 and " + MAX_GPUS);
+			}
+			gpus = n.intValue();
+		}
+		checkQuantity(resources, "cpu", CPU_QTY, "a positive CPU quantity such as 4 or 500m");
+		checkQuantity(resources, "memory", MEMORY_QTY, "a positive memory quantity such as 16Gi");
+		return gpus;
+	}
+
+	private static void checkQuantity(Map<String, Object> resources, String key, java.util.regex.Pattern pattern,
+			String expected) {
+		Object raw = resources.get(key);
+		if (raw == null) {
+			return;
+		}
+		var m = pattern.matcher(String.valueOf(raw).trim());
+		if (!m.matches() || Double.parseDouble(m.group(1)) <= 0) {
+			throw ValidationException.field("resources." + key, "must be " + expected);
+		}
+	}
+
 	// ---- submit ----------------------------------------------------------
 
 	@Transactional
@@ -135,8 +172,24 @@ public class TrainingRunService {
 		if (datasetVersionOf(req) == null) {
 			throw ValidationException.field("dataset.version", "dataset version is required");
 		}
+		if (req.organization() == null || req.organization().isBlank()) {
+			throw ValidationException.field("organization", "organization is required to resolve the dataset");
+		}
+		com.lfn.icip.dataset.model.ICIPDataset dataset = datasetService.getDataset(datasetIdOf(req), req.organization().trim());
+		if (dataset == null) {
+			throw ValidationException.field("dataset.id", "dataset not found in organization " + req.organization().trim());
+		}
+		String currentVersion = UserViewService.fingerprint(dataset);
+		if (!currentVersion.equals(datasetVersionOf(req))) {
+			// The wizard showed another definition of this dataset; never silently train on different data.
+			throw new InvalidStateTransitionException("Dataset " + datasetIdOf(req) + " has changed (now version "
+					+ currentVersion + "); reopen the wizard and submit again");
+		}
 		TrainingTemplate template = templateRepository.findByIdAndProjectId(req.templateId(), req.projectId())
 				.orElseThrow(() -> new ResourceNotFoundException("Template not found for project"));
+		if (!Boolean.TRUE.equals(template.getActive())) {
+			throw ValidationException.field("templateId", "template is inactive");
+		}
 		ComputeTarget target = resolveTarget(req.computeTargetId());
 		if (!Boolean.TRUE.equals(target.getEnabled()) || target.getStatus() == TargetStatus.UNREACHABLE) {
 			throw ValidationException.field("computeTargetId", "target unavailable");
@@ -159,10 +212,7 @@ public class TrainingRunService {
 		if (req.resources() != null) {
 			resources.putAll(req.resources());
 		}
-		int gpus = resources.get("gpus") instanceof Number n ? n.intValue() : 0;
-		if (gpus < 0) {
-			throw ValidationException.field("resources.gpus", "must be >= 0");
-		}
+		int gpus = validateResources(resources);
 
 		GpuQuota quota = quotas.find(req.projectId(), target.getId())
 				.orElseThrow(() -> new QuotaExceededException("No GPU quota for this project on the compute target"));
@@ -185,6 +235,7 @@ public class TrainingRunService {
 		run.setComputeTargetId(target.getId());
 		run.setDatasetId(datasetIdOf(req));
 		run.setDatasetVersion(datasetVersionOf(req));
+		run.setOrganization(req.organization().trim());
 		run.setDisplayName(cleanDisplayName(req.displayName()));
 		run.setParams(json(params));
 		run.setResources(json(resources));
@@ -206,8 +257,20 @@ public class TrainingRunService {
 	 * second run. The run and its response are written in one transaction.
 	 */
 	public SubmitRunResponse submitIdempotent(SubmitRunRequest req, String user, String idempotencyKey) {
-		return idempotency.execute(idempotencyKey, "SUBMIT", null, SubmitRunResponse.class,
-				() -> tx.execute(s -> submit(req, user)));
+		String requestHash = idempotencyKey == null || idempotencyKey.isBlank() ? null
+				: IdempotencyService.fingerprint(user, req);
+		try {
+			return tx.execute(s -> idempotency.execute(idempotencyKey, "SUBMIT", null, requestHash,
+					SubmitRunResponse.class, () -> submit(req, user)));
+		} catch (org.springframework.dao.DataIntegrityViolationException e) {
+			// A concurrent request with the same key committed first; this transaction (and its run) rolled back.
+			if (idempotencyKey == null || idempotencyKey.isBlank()) {
+				throw e;
+			}
+			return idempotency.execute(idempotencyKey, "SUBMIT", null, requestHash, SubmitRunResponse.class, () -> {
+				throw e;
+			});
+		}
 	}
 
 	// ---- reads -----------------------------------------------------------

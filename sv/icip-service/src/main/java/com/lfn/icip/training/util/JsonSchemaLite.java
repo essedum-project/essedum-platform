@@ -8,7 +8,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.lfn.icip.training.exception.TrainingException.ValidationException;
 
 /**
- * Minimal JSON Schema (draft 2020-12 subset) validator for template params: type, required, enum, minimum, maximum.
+ * Minimal JSON Schema (draft 2020-12 subset) validator for template params: type, required, enum, minimum, maximum,
+ * minLength, maxLength, pattern.
  * Stands in for networknt/json-schema-validator, which is not on the classpath. Replace with the library when it is
  * added to pom.xml; the call sites only use {@link #validateSchema(JsonNode)} and {@link #validateParams(JsonNode, JsonNode)}.
  */
@@ -90,6 +91,21 @@ public final class JsonSchemaLite {
 				throw ValidationException.field("params." + name, "is not one of the allowed values");
 			}
 		}
+		if (value.isTextual()) {
+			String text = value.asText();
+			JsonNode minLength = rule.get("minLength");
+			JsonNode maxLength = rule.get("maxLength");
+			JsonNode pattern = rule.get("pattern");
+			if (minLength != null && text.length() < minLength.asInt()) {
+				throw ValidationException.field("params." + name, "must be at least " + minLength.asInt() + " characters");
+			}
+			if (maxLength != null && text.length() > maxLength.asInt()) {
+				throw ValidationException.field("params." + name, "must be at most " + maxLength.asInt() + " characters");
+			}
+			if (pattern != null && pattern.isTextual() && !matchesPattern(pattern.asText(), text)) {
+				throw ValidationException.field("params." + name, "does not match the required format");
+			}
+		}
 		if (value.isNumber()) {
 			JsonNode min = rule.get("minimum");
 			JsonNode max = rule.get("maximum");
@@ -99,6 +115,15 @@ public final class JsonSchemaLite {
 			if (max != null && value.asDouble() > max.asDouble()) {
 				throw ValidationException.field("params." + name, "must be <= " + max.asText());
 			}
+		}
+	}
+
+	/** JSON Schema patterns are unanchored (a match anywhere in the string). */
+	private static boolean matchesPattern(String regex, String text) {
+		try {
+			return java.util.regex.Pattern.compile(regex).matcher(text).find();
+		} catch (java.util.regex.PatternSyntaxException e) {
+			throw new ValidationException("param_schema pattern is not a valid regular expression");
 		}
 	}
 

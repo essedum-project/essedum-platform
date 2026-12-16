@@ -29,6 +29,7 @@ import com.lfn.icip.training.service.MonitoringQueryService;
 import com.lfn.icip.training.service.PromotionService;
 import com.lfn.icip.training.service.TrainingRunService;
 import com.lfn.icip.training.util.CallerProject;
+import com.lfn.icip.training.util.TrainingPermissions;
 import com.lfn.ai.comm.lib.util.ICIPUtils;
 
 import lombok.RequiredArgsConstructor;
@@ -48,6 +49,7 @@ public class TrainingRunController {
 	private final PromotionService promotion;
 	private final LineageService lineage;
 	private final CallerProject caller;
+	private final TrainingPermissions permissions;
 
 	@Value("${security.claim:#{null}}")
 	private String claim;
@@ -57,6 +59,7 @@ public class TrainingRunController {
 	public ResponseEntity<SubmitRunResponse> submit(@RequestBody SubmitRunRequest request,
 			@RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
 		long project = caller.require(request.projectId());
+		permissions.require(TrainingPermissions.RUN);
 		SubmitRunRequest scoped = withProject(request, project);
 		return ResponseEntity.status(HttpStatus.ACCEPTED).body(runs.submitIdempotent(scoped, user(), idempotencyKey));
 	}
@@ -151,7 +154,7 @@ public class TrainingRunController {
 	private static SubmitRunRequest withProject(SubmitRunRequest r, long projectId) {
 		DatasetRef dataset = r.dataset();
 		return new SubmitRunRequest(projectId, r.templateId(), r.computeTargetId(), r.datasetId(), r.datasetVersion(),
-				r.params(), r.resources(), r.priority(), r.displayName(), dataset, r.templateVersion());
+				r.params(), r.resources(), r.priority(), r.displayName(), dataset, r.templateVersion(), r.organization());
 	}
 
 	private String user() {

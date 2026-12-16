@@ -734,8 +734,10 @@ export class AgentPipelineDashboardComponent implements OnInit, OnChanges, OnDes
         panelClass: 'wizard-dialog',
       });
       dialogRef.afterClosed().subscribe(result => {
-        if (result?.run) {
-          this.mtaasTab?.reload();
+        if (result?.run?.runId) {
+          if (this.mtaasTab) {
+            this.mtaasTab.openSubmittedRun(result.run.runId);
+          }
         }
       });
       return;

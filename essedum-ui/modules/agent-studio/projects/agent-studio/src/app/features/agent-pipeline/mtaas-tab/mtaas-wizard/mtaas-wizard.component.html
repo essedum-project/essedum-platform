@@ -3,7 +3,7 @@
     <mat-icon class="sparkle">hub</mat-icon>
     <div>
       <h2>New MTaaS Run</h2>
-      <p>Submit a model-training-as-a-service run from a template in three guided steps.</p>
+      <p>Submit a model-training-as-a-service run from a template in four guided steps.</p>
     </div>
   </div>
   <div class="header-actions">
@@ -20,7 +20,10 @@
     <mat-step [stepControl]="templateForm" label="Template">
       <form [formGroup]="templateForm">
         <h3 class="step-title"><mat-icon>category</mat-icon> Choose a training template</h3>
+        <p class="queue-hint warn" *ngIf="projectId == null">No project is selected. Pick a project in the shell and reopen this wizard.</p>
+        <p class="queue-hint warn" *ngIf="templateError">{{ templateError }}</p>
         <app-aip-loading *ngIf="!loaded"></app-aip-loading>
+        <p class="queue-hint muted" *ngIf="loaded && !templates.length">No training templates are available for this project.</p>
         <div class="type-grid">
           <button type="button" *ngFor="let t of templates"
                   class="type-card"
@@ -50,6 +53,7 @@
           <mat-hint>letters, digits, dash, underscore, space</mat-hint>
         </mat-form-field>
 
+        <p class="queue-hint warn" *ngIf="datasetsError">{{ datasetsError }}</p>
         <div class="row three-col">
           <mat-form-field appearance="fill">
             <mat-label>Dataset</mat-label>
@@ -62,8 +66,12 @@
             <mat-select formControlName="datasetVersion">
               <mat-option *ngFor="let v of datasetVersions" [value]="v">{{ v }}</mat-option>
             </mat-select>
+            <mat-hint>Content fingerprint recorded with the run</mat-hint>
           </mat-form-field>
         </div>
+        <p class="queue-hint warn" *ngIf="datasetVersionStale">
+          Version {{ dataParamsForm.value.datasetVersion }} is no longer the dataset's current version. Pick the version again.
+        </p>
 
         <h4 class="params-title">Parameters</h4>
         <app-mtaas-schema-form [fields]="paramFields" [form]="paramsForm" [submitted]="submitted"></app-mtaas-schema-form>
@@ -75,10 +83,14 @@
       </form>
     </mat-step>
 
-    <!-- Step 3: Resources & Submit -->
-    <mat-step [stepControl]="resourcesForm" label="Resources & Submit">
+    <!-- Step 3: Resources -->
+    <mat-step [stepControl]="resourcesForm" label="Resources">
       <form [formGroup]="resourcesForm">
         <h3 class="step-title"><mat-icon>memory</mat-icon> Compute resources</h3>
+        <p class="queue-hint warn" *ngIf="targetsError">{{ targetsError }}</p>
+        <p class="queue-hint warn" *ngIf="quotaError">{{ quotaError }}</p>
+        <p class="queue-hint warn" *ngIf="queueError">{{ queueError }}</p>
+        <p class="queue-hint warn" *ngIf="quotaMissing">Your project has no GPU quota on this compute target, so runs cannot be submitted here.</p>
         <app-mtaas-quota-capacity-card
           [quota]="quota"
           [usedGpus]="usedGpus"
@@ -111,10 +123,11 @@
         <div class="row two-col">
           <mat-form-field appearance="fill">
             <mat-label>GPUs</mat-label>
-            <input matInput type="number" min="0" step="1" formControlName="gpus">
+            <input matInput type="number" min="0" [max]="maxGpus" step="1" formControlName="gpus">
             <mat-hint *ngIf="gpusAvailable !== null && !gpuQuotaError">{{ gpusAvailable }} free of {{ quota?.maxConcurrentGpus }}</mat-hint>
             <mat-error *ngIf="gpuQuotaError">{{ gpuQuotaError }}</mat-error>
-            <mat-error *ngIf="resourcesForm.get('gpus')?.hasError('pattern') || resourcesForm.get('gpus')?.hasError('min')">Whole number, 0 or more.</mat-error>
+            <mat-error *ngIf="resourcesForm.get('gpus')?.hasError('pattern') || resourcesForm.get('gpus')?.hasError('min') || resourcesForm.get('gpus')?.hasError('max')">Whole number from 0 to {{ maxGpus }}.</mat-error>
+            <mat-error *ngIf="resourcesForm.get('gpus')?.hasError('server')">{{ resourcesForm.get('gpus')?.getError('server') }}</mat-error>
           </mat-form-field>
           <mat-form-field appearance="fill">
             <mat-label>GPU type</mat-label>
@@ -134,6 +147,8 @@
             <mat-hint>Cores, e.g. 4 or 500m</mat-hint>
             <mat-error *ngIf="resourcesForm.get('cpu')?.hasError('required')">CPU is required.</mat-error>
             <mat-error *ngIf="resourcesForm.get('cpu')?.hasError('pattern')">Use cores like 4 or millicores like 500m.</mat-error>
+            <mat-error *ngIf="resourcesForm.get('cpu')?.hasError('positive')">CPU must be more than 0.</mat-error>
+            <mat-error *ngIf="resourcesForm.get('cpu')?.hasError('server')">{{ resourcesForm.get('cpu')?.getError('server') }}</mat-error>
           </mat-form-field>
           <mat-form-field appearance="fill">
             <mat-label>Memory</mat-label>
@@ -141,19 +156,58 @@
             <mat-hint>e.g. 16Gi, 512Mi</mat-hint>
             <mat-error *ngIf="resourcesForm.get('memory')?.hasError('required')">Memory is required.</mat-error>
             <mat-error *ngIf="resourcesForm.get('memory')?.hasError('pattern')">Use a quantity like 16Gi or 512Mi.</mat-error>
+            <mat-error *ngIf="resourcesForm.get('memory')?.hasError('positive')">Memory must be more than 0.</mat-error>
+            <mat-error *ngIf="resourcesForm.get('memory')?.hasError('server')">{{ resourcesForm.get('memory')?.getError('server') }}</mat-error>
           </mat-form-field>
         </div>
 
-        <p class="queue-hint muted" *ngIf="!canRun">You need the training:run permission to submit runs.</p>
         <div class="step-actions">
           <button mat-button type="button" matStepperPrevious>Back</button>
-          <button mat-flat-button color="primary" type="button"
-                  [disabled]="submitting || !allValid || !canRun"
-                  (click)="submit()">
-            <mat-icon>rocket_launch</mat-icon>&nbsp;Submit Run
-          </button>
+          <button mat-flat-button color="primary" matStepperNext
+                  [disabled]="resourcesForm.invalid || !!gpuQuotaError || gpuTypeMissing || quotaMissing">Next</button>
         </div>
       </form>
+    </mat-step>
+
+    <!-- Step 4: Review & Submit -->
+    <mat-step label="Review & Submit">
+      <h3 class="step-title"><mat-icon>fact_check</mat-icon> Review and submit</h3>
+      <dl class="review-summary">
+        <dt>Template</dt><dd>{{ selectedTemplate?.name }} · v{{ selectedTemplate?.version }}</dd>
+        <dt>Run name</dt><dd>{{ dataParamsForm.value.displayName }}</dd>
+        <dt>Dataset</dt><dd>{{ selectedDatasetName }} @ {{ dataParamsForm.value.datasetVersion }}</dd>
+        <dt>Compute target</dt><dd>{{ selectedTargetName }}</dd>
+        <dt>Resources</dt>
+        <dd>
+          {{ request?.resources?.gpus }} GPU<span *ngIf="request?.resources?.gpuType"> ({{ request?.resources?.gpuType }})</span>,
+          {{ request?.resources?.cpu }} CPU, {{ request?.resources?.memory }} memory
+        </dd>
+        <dt>Priority</dt><dd>{{ request?.priority }}</dd>
+        <dt>Expected queue position</dt><dd>{{ expectedPosition ?? '-' }}</dd>
+      </dl>
+
+      <ul class="review-blockers" *ngIf="blockers.length">
+        <li *ngFor="let b of blockers" class="queue-hint warn">{{ b }}</li>
+      </ul>
+      <div class="step-actions" *ngIf="templateChanged">
+        <button mat-stroked-button color="primary" type="button" (click)="reloadTemplate()">
+          <mat-icon>refresh</mat-icon>&nbsp;Reload template
+        </button>
+      </div>
+
+      <details class="request-preview">
+        <summary>Request JSON (POST /training/runs)</summary>
+        <pre>{{ requestPreview }}</pre>
+      </details>
+
+      <div class="step-actions">
+        <button mat-button type="button" matStepperPrevious>Back</button>
+        <button mat-flat-button color="primary" type="button"
+                [disabled]="submitting || !allValid"
+                (click)="submit()">
+          <mat-icon>rocket_launch</mat-icon>&nbsp;{{ submitting ? 'Submitting...' : 'Submit Run' }}
+        </button>
+      </div>
     </mat-step>
 
   </mat-stepper>

@@ -1,5 +1,7 @@
+import { Location } from '@angular/common';
 import { ChangeDetectorRef, Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
 import { AipGridAction, AipGridColumn } from '../../sharedModule/aip-grid/aip-grid.component';
@@ -82,10 +84,14 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
   constructor(
     private service: MtaasService,
     private dialog: MatDialog,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private router: Router,
+    private route: ActivatedRoute,
+    private location: Location
   ) {}
 
   ngOnInit(): void {
+    this.restoreFromUrl();
     this.load();
     this.service
       .getTemplates()
@@ -157,6 +163,7 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
   load(): void {
     this.loading = true;
     this.error = false;
+    this.persistToUrl();
     this.service
       .getRuns({
         state: this.stateFilter,
@@ -234,11 +241,19 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
       .open(MtaasWizardComponent, { width: '900px', panelClass: 'wizard-dialog', data })
       .afterClosed()
       .subscribe((result) => {
-        if (result?.run) {
-          this.view = 'runs';
-          this.reload();
+        if (result?.run?.runId) {
+          this.openSubmittedRun(result.run.runId);
         }
       });
+  }
+
+  /** After a submit: show the run list unfiltered from page 1 (the new run is first) and open its detail. */
+  openSubmittedRun(runId: string): void {
+    this.view = 'runs';
+    this.stateFilter = '';
+    this.templateFilter = '';
+    this.reload();
+    this.viewRun({ runId } as MtaasRun);
   }
 
   viewRun(run: MtaasRun): void {
@@ -269,6 +284,33 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
 
   startTemplate(template: MtaasTemplate): void {
     this.newRun({ templateId: template.id });
+  }
+
+  /** Run-list state lives in the URL (mtState, mtTemplate, mtPage) so refresh and back keep the same view. */
+  private restoreFromUrl(): void {
+    const q = this.route.snapshot.queryParamMap;
+    const state = (q.get('mtState') ?? '').toUpperCase() as MtaasRunState;
+    this.stateFilter = (this.states as readonly string[]).includes(state) ? state : '';
+    const template = Number(q.get('mtTemplate'));
+    this.templateFilter = q.get('mtTemplate') && Number.isInteger(template) && template > 0 ? template : '';
+    const page = Number(q.get('mtPage'));
+    this.page = Number.isInteger(page) && page > 1 ? page - 1 : 0;
+  }
+
+  private persistToUrl(): void {
+    // replaceState (as the dashboard does) so the dashboard's queryParams subscription is not re-triggered.
+    const url = this.router
+      .createUrlTree([], {
+        relativeTo: this.route,
+        queryParams: {
+          mtState: this.stateFilter || null,
+          mtTemplate: this.templateFilter === '' ? null : this.templateFilter,
+          mtPage: this.page > 0 ? this.page + 1 : null,
+        },
+        queryParamsHandling: 'merge',
+      })
+      .toString();
+    this.location.replaceState(url);
   }
 
   private rebuildRows(): void {

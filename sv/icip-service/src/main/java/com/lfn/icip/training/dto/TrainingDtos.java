@@ -29,7 +29,7 @@ public final class TrainingDtos {
 	// ---- runs ------------------------------------------------------------
 	public record SubmitRunRequest(Long projectId, Long templateId, Long computeTargetId, String datasetId,
 			String datasetVersion, Map<String, Object> params, Map<String, Object> resources, Integer priority,
-			String displayName, DatasetRef dataset, Integer templateVersion) {
+			String displayName, DatasetRef dataset, Integer templateVersion, String organization) {
 	}
 
 	/** Nested form sent by the MTaaS front end: {"dataset": {"id": ..., "version": ...}}. Flat datasetId/datasetVersion win when both are sent. */

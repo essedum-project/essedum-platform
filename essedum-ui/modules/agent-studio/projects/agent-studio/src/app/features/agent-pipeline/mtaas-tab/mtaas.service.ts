@@ -243,6 +243,8 @@ export interface MtaasSubmitRequest {
   /** UI-only label; not part of the ICIP contract yet, backend may ignore it. */
   displayName?: string;
   dataset: { id: string; version: string };
+  /** Organization the dataset belongs to; ICIP looks the dataset up in it. Defaults to the session organization. */
+  organization?: string;
   params: Record<string, unknown>;
   resources: MtaasResources;
   priority: number;
@@ -377,15 +379,31 @@ export function normalizeRunState(raw: string | null | undefined): MtaasRunState
   return known.find((s) => s === key) ?? 'PENDING';
 }
 
-export function currentProjectId(): number {
+/** Project id from the shell session, or null when no project is selected. Never guesses a default. */
+export function sessionProjectId(): number | null {
   try {
     const raw = sessionStorage.getItem('project');
     const parsed = raw ? JSON.parse(raw) : null;
     const id = Number(parsed?.id ?? sessionStorage.getItem('projectId') ?? sessionStorage.getItem('CURRENTPRJID'));
-    return Number.isFinite(id) && id > 0 ? id : 1;
+    return Number.isFinite(id) && id > 0 ? id : null;
   } catch {
-    return 1;
+    return null;
   }
+}
+
+/** Same as sessionProjectId but 0 when unset, so a missing project never targets another project's data. */
+export function currentProjectId(): number {
+  return sessionProjectId() ?? 0;
+}
+
+/** A fresh key per submit attempt; the wizard reuses it only to retry the same unchanged request. */
+export function newIdempotencyKey(): string {
+  const c = (globalThis as { crypto?: Crypto }).crypto;
+  if (c && typeof c.randomUUID === 'function') {
+    return `train-${c.randomUUID()}`;
+  }
+  const rand = () => Math.random().toString(16).slice(2, 10);
+  return `train-${Date.now().toString(16)}-${rand()}${rand()}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -580,15 +598,53 @@ export function enumValidator(allowed: unknown[]): ValidatorFn {
   };
 }
 
+export function integerValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const value = control.value;
+    if (value === null || value === undefined || value === '') {
+      return null;
+    }
+    return Number.isInteger(Number(value)) ? null : { integer: true };
+  };
+}
+
+/** Required that accepts false (Validators.required rejects only null/undefined/'' but boolean UIs need false). */
+export function presentValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null =>
+    control.value === null || control.value === undefined || control.value === '' ? { required: true } : null;
+}
+
+/** JSON Schema patterns are unanchored, unlike Validators.pattern with a string; match the backend. */
+export function schemaPatternValidator(pattern: string): ValidatorFn {
+  let regex: RegExp | null = null;
+  try {
+    regex = new RegExp(pattern, 'u');
+  } catch {
+    regex = null;
+  }
+  return (control: AbstractControl): ValidationErrors | null => {
+    const value = control.value;
+    if (!regex || value === null || value === undefined || value === '') {
+      return null;
+    }
+    return regex.test(String(value)) ? null : { pattern: { requiredPattern: pattern } };
+  };
+}
+
 export function schemaValidators(prop: MtaasJsonSchemaProperty, required: boolean): ValidatorFn[] {
   const validators: ValidatorFn[] = [];
-  if (required) {
-    validators.push(Validators.required);
-  }
   const kind = fieldTypeOf(prop);
-  if (kind === 'number') {
+  if (required) {
+    validators.push(kind === 'boolean' ? presentValidator() : Validators.required);
+  }
+  const numeric = prop.type === 'number' || prop.type === 'integer';
+  if (numeric) {
     validators.push(rangeValidator(prop.minimum, prop.maximum));
-  } else if (kind === 'enum') {
+  }
+  if (prop.type === 'integer') {
+    validators.push(integerValidator());
+  }
+  if (kind === 'enum') {
     validators.push(enumValidator(prop.enum ?? []));
   } else if (kind === 'string') {
     if (prop.minLength != null) {
@@ -598,7 +654,7 @@ export function schemaValidators(prop: MtaasJsonSchemaProperty, required: boolea
       validators.push(Validators.maxLength(prop.maxLength));
     }
     if (prop.pattern) {
-      validators.push(Validators.pattern(prop.pattern));
+      validators.push(schemaPatternValidator(prop.pattern));
     }
   }
   return validators;
@@ -633,6 +689,7 @@ const VALIDATION_MESSAGES: Record<string, string> = {
   required: 'This field is required.',
   enum: 'Value is not one of the allowed options.',
   pattern: 'Value does not match the required format.',
+  integer: 'Use a whole number.',
   server: 'The server rejected this value.',
 };
 
@@ -718,15 +775,6 @@ function paramDefaults(schema: MtaasJsonSchema | undefined): Record<string, unkn
   return out;
 }
 
-function hashRequest(request: unknown): string {
-  const body = JSON.stringify(request);
-  let hash = 5381;
-  for (let i = 0; i < body.length; i++) {
-    hash = ((hash << 5) + hash + body.charCodeAt(i)) | 0;
-  }
-  return (hash >>> 0).toString(16);
-}
-
 @Injectable()
 export class MtaasService {
   // Live backend: /api/aip/training/* (see MTaaS-UI-API.md). Set true to fall back to mock data.
@@ -805,18 +853,30 @@ export class MtaasService {
     return of(MOCK_TEMPLATES.find((t) => t.id === id) ?? MOCK_TEMPLATES[0]).pipe(delay(300));
   }
 
-  /** Datasets come from the platform's dataset service (current organization). */
+  /**
+   * GET /training/datasets?org: the organization's datasets, each with its current content fingerprint as the
+   * version, which the run records for lineage. Errors propagate so the wizard can show them.
+   */
   getDatasets(): Observable<MtaasDataset[]> {
-    return this.datasetService.getDatasetsByOrg(0, 500).pipe(
-      map((list: any) =>
-        (Array.isArray(list) ? list : list?.content ?? []).map((d: any) => ({
-          id: d.name,
-          name: d.alias || d.name,
-          versions: [String(d.version ?? 'latest')],
-        }))
-      ),
-      catchError(() => of([] as MtaasDataset[]))
-    );
+    if (this.USE_MOCK) {
+      return this.datasetService.getDatasetsByOrg(0, 500).pipe(
+        map((list: any) =>
+          (Array.isArray(list) ? list : list?.content ?? []).map((d: any) => ({
+            id: d.name,
+            name: d.alias || d.name,
+            versions: [String(d.version ?? 'latest')],
+          }))
+        )
+      );
+    }
+    const org = sessionStorage.getItem('organization') ?? '';
+    return this.http
+      .get<{ id: string; name: string; version: string }[]>(`${this.baseUrl}/training/datasets`, { params: { org } })
+      .pipe(
+        map((list) =>
+          (list ?? []).map((d) => ({ id: d.id, name: d.name || d.id, versions: d.version ? [d.version] : [] }))
+        )
+      );
   }
 
   getComputeTargets(): Observable<MtaasComputeTarget[]> {
@@ -867,11 +927,15 @@ export class MtaasService {
     return of([...mock.map((e) => ({ ...e, projectId: mine })), ...submitted]).pipe(delay(300));
   }
 
-  submitRun(request: MtaasSubmitRequest): Observable<MtaasSubmitResponse> {
+  submitRun(request: MtaasSubmitRequest, idempotencyKey: string = newIdempotencyKey()): Observable<MtaasSubmitResponse> {
     if (!this.USE_MOCK) {
-      // Same payload => same key, so a retried submit cannot create a second run.
-      return this.http.post<MtaasSubmitResponse>(`${this.baseUrl}/training/runs`, request, {
-        headers: { 'Idempotency-Key': `train-${hashRequest(request)}` },
+      // The caller keeps the key across retries of the same request, so a retry replays instead of creating a run.
+      const body: MtaasSubmitRequest = {
+        ...request,
+        organization: request.organization || sessionStorage.getItem('organization') || undefined,
+      };
+      return this.http.post<MtaasSubmitResponse>(`${this.baseUrl}/training/runs`, body, {
+        headers: { 'Idempotency-Key': idempotencyKey },
       });
     }
     // Demo hook: asking for more GPUs than the mock quota returns an RFC 7807 QUOTA_EXCEEDED conflict.
