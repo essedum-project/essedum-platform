@@ -42,6 +42,9 @@ def auth():
     ICIP sends this from TRAINING_EXECUTOR_SERVICE_TOKEN (K8sGpuExecutorClient)."""
     if request.path == "/health" or request.path == "/swagger.json" or request.path.startswith("/swagger"):
         return None
+    if C.AUTH_DISABLED:
+        log.warning("EXECUTOR_AUTH_DISABLED is set: request %s %s is not authenticated", request.method, request.path)
+        return None
     if not C.API_TOKEN:
         return jsonify(error="Executor API token is not configured"), 503
     supplied = request.headers.get("Authorization", "")

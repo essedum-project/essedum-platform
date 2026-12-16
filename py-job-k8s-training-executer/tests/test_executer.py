@@ -253,3 +253,17 @@ def test_auth_fails_closed_without_configured_token(monkeypatch):
     c = appmod.app.test_client()
     assert c.get("/capacity", headers={"Authorization": "Bearer "}).status_code == 503
     assert c.get("/health").status_code in (200, 503)  # health is not behind the token
+
+
+def test_auth_disabled_flag_allows_unauthenticated_calls(monkeypatch):
+    import app as appmod
+    monkeypatch.setattr(appmod.C, "API_TOKEN", "")
+    monkeypatch.setattr(appmod.C, "AUTH_DISABLED", True)
+
+    class Stub:
+        def capacity(self):
+            return {"totalGpus": 0, "freeGpus": 0, "pools": []}
+
+    monkeypatch.setattr(appmod, "svc", lambda: Stub())
+    c = appmod.app.test_client()
+    assert c.get("/capacity").status_code == 200  # no Authorization header, no configured token
