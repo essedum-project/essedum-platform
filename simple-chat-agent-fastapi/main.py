@@ -2,21 +2,29 @@
 Simple text-to-text chat agent served with FastAPI.
 
 Local run:
-    $env:ANTHROPIC_API_KEY="your-key"
+    export LITELLM_API_KEY="your-key"
     python main.py                    # or: uvicorn main:app --reload
 
-Endpoints: POST /chat, DELETE /chat/{session_id}, GET /healthz,
+Endpoints: POST /ask (Agent Playground), POST /chat, DELETE /chat/{session_id}, GET /healthz,
            GET /.well-known/agent.json, docs at /docs
 """
+import json
 import os
 import uuid
 
 import uvicorn
-from anthropic import Anthropic
-from fastapi import FastAPI, HTTPException
+import httpx
+from typing import Any
+
+from fastapi import Body, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+MODEL = os.getenv("LITELLM_MODEL", "gemma4")
+LITELLM_BASE_URL = os.getenv(
+    "LITELLM_BASE_URL", "http://litellm.aipns.svc.cluster.local:4000/v1"
+).rstrip("/")
+LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT_SECONDS", "60"))
+MAX_TOKENS = int(os.getenv("MAX_TOKENS", "300"))  # shorter answers return sooner
 SYSTEM_PROMPT = os.getenv(
     "SYSTEM_PROMPT",
     "You are a friendly, helpful assistant. Hold a natural conversation and "
@@ -28,18 +36,8 @@ MAX_TURNS = int(os.getenv("MAX_TURNS", "20"))  # messages of history kept per se
 
 app = FastAPI(title="Simple Chat Agent")
 
-_client: Anthropic | None = None
-
-
-def get_client() -> Anthropic:
-    """Create the client lazily so the app (and /healthz) starts without a key."""
-    global _client
-    if _client is None:
-        if not os.getenv("ANTHROPIC_API_KEY"):
-            raise HTTPException(status_code=503, detail="ANTHROPIC_API_KEY is not set")
-        _client = Anthropic()
-    return _client
-
+# One pooled client: keeps the connection to LiteLLM alive between messages.
+http = httpx.Client(timeout=LLM_TIMEOUT)
 
 # In-memory conversation store: session_id -> list of {"role", "content"}
 sessions: dict[str, list[dict]] = {}
@@ -57,7 +55,9 @@ class ChatResponse(BaseModel):
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(req: ChatRequest) -> ChatResponse:
-    client = get_client()
+    api_key = os.getenv("LITELLM_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=503, detail="LITELLM_API_KEY is not set")
     session_id = req.session_id or str(uuid.uuid4())
     history = sessions.setdefault(session_id, [])
     history.append({"role": "user", "content": req.message})
@@ -68,20 +68,48 @@ def chat(req: ChatRequest) -> ChatResponse:
         window = window[1:]
 
     try:
-        resp = client.messages.create(
-            model=MODEL,
-            max_tokens=1024,
-            system=SYSTEM_PROMPT,
-            messages=window,
+        resp = http.post(
+            f"{LITELLM_BASE_URL}/chat/completions",
+            headers={"Authorization": f"Bearer {api_key}"},
+            json={
+                "model": MODEL,
+                "max_tokens": MAX_TOKENS,
+                "messages": [{"role": "system", "content": SYSTEM_PROMPT}, *window],
+            },
         )
+        resp.raise_for_status()
+        reply = resp.json()["choices"][0]["message"]["content"] or ""
     except Exception as exc:
         history.pop()  # don't keep a user turn that got no answer
         raise HTTPException(status_code=502, detail=f"LLM call failed: {exc}")
 
-    reply = "".join(b.text for b in resp.content if b.type == "text")
     history.append({"role": "assistant", "content": reply})
     del history[:-MAX_TURNS]  # bound memory use
     return ChatResponse(session_id=session_id, reply=reply)
+
+
+@app.post("/ask")
+def ask(payload: Any = Body(...)) -> dict:
+    """Agent Playground entry point.
+
+    The playground posts either a bare JSON string ("Hi") or a JSON object, and
+    reads `answer` from the reply.
+    """
+    session_id = None
+    if isinstance(payload, dict):
+        session_id = payload.get("session_id")
+        message = next(
+            (payload[k] for k in ("message", "question", "input", "query", "text") if payload.get(k)),
+            None,
+        )
+        if message is None:
+            message = json.dumps(payload)
+    else:
+        message = str(payload)
+    if not message.strip():
+        raise HTTPException(status_code=422, detail="Empty message")
+    result = chat(ChatRequest(message=message[:20000], session_id=session_id))
+    return {"answer": result.reply, "session_id": result.session_id}
 
 
 @app.delete("/chat/{session_id}")
@@ -93,7 +121,7 @@ def reset(session_id: str) -> dict:
 
 @app.get("/healthz")
 def healthz() -> dict:
-    return {"status": "ok", "model": MODEL, "llm_configured": bool(os.getenv("ANTHROPIC_API_KEY"))}
+    return {"status": "ok", "model": MODEL, "llm_configured": bool(os.getenv("LITELLM_API_KEY"))}
 
 
 @app.get("/.well-known/agent.json")

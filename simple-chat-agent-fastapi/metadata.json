@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "description": "General-purpose text-to-text conversational agent with per-session memory, served with FastAPI.",
   "framework": {
-    "agentFramework": "custom",
+    "agentFramework": "langgraph",
     "orchestration": "single-call"
   },
   "entryPoint": "main.py",
@@ -14,6 +14,6 @@
   "healthCheck": "/healthz",
   "agentCard": "/.well-known/agent.json",
   "capabilities": ["chat"],
-  "dependencies": ["fastapi", "uvicorn", "anthropic"],
+  "dependencies": ["fastapi", "uvicorn", "httpx"],
   "owner": "team-network-ai"
 }
