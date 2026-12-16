@@ -1,0 +1,19 @@
+{
+  "id": "simple-chat-agent",
+  "name": "SimpleChatAgent",
+  "type": "agent",
+  "version": "1.0.0",
+  "description": "General-purpose text-to-text conversational agent with per-session memory, served with FastAPI.",
+  "framework": {
+    "agentFramework": "custom",
+    "orchestration": "single-call"
+  },
+  "entryPoint": "main.py",
+  "runtime": "python3.11",
+  "port": 8000,
+  "healthCheck": "/healthz",
+  "agentCard": "/.well-known/agent.json",
+  "capabilities": ["chat"],
+  "dependencies": ["fastapi", "uvicorn", "anthropic"],
+  "owner": "team-network-ai"
+}
