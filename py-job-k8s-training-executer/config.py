@@ -17,6 +17,9 @@ def _get(section, key, default="", env=None):
 EXECUTER_NAME = _get("DEFAULT", "executer_name", "k8s-training-executer", "EXECUTER_NAME")
 PORT = int(_get("DEFAULT", "port", "5010", "PYJOB_EXECUTER_PORT"))  # design: py-job-k8s-training-executer on 5010
 API_TOKEN = _get("DEFAULT", "api_token", "", "EXECUTOR_API_TOKEN")
+# Temporary: run without caller authentication (same as the CPU py-job-executer). Explicit opt-in only;
+# when false (default) the executor fails closed without a configured token.
+AUTH_DISABLED = _get("DEFAULT", "auth_disabled", "false", "EXECUTOR_AUTH_DISABLED").strip().lower() in ("1", "true", "yes")
 
 NAMESPACE = _get("KUBERNETES", "namespace", "essedum-training", "TRAINING_NAMESPACE")
 FETCHER_IMAGE = _get("KUBERNETES", "fetcher_image", "essedum/train-fetcher:1.0", "TRAIN_FETCHER_IMAGE")
