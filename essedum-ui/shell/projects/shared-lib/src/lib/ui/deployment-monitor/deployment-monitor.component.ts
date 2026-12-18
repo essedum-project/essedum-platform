@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Services } from '../../legacy/services/service';
 import { DeploymentMonitorService } from './deployment-monitor.service';
@@ -12,6 +12,8 @@ import {
 } from './deployment-monitor.models';
 
 const RECENT_EVENT_LIMIT = 6;
+const POLL_INTERVAL_MS = 10000;
+const LIVE_STATES = ['DEPLOYING', 'RUNNING', 'STOPPING'];
 export const NO_RECORDS = 'No records available';
 
 @Component({
@@ -20,7 +22,7 @@ export const NO_RECORDS = 'No records available';
   styleUrls: ['./deployment-monitor.component.scss'],
   standalone: false,
 })
-export class DeploymentMonitorComponent implements OnChanges {
+export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
   @Input() deploymentId = '';
   /** True when the host pipeline reports a successful container deployment. */
   @Input() deployed = false;
@@ -29,6 +31,7 @@ export class DeploymentMonitorComponent implements OnChanges {
   status: DeploymentStatusDto | null = null;
   metrics: MetricSeriesDto | null = null;
   checkpoints: CheckpointDto[] = [];
+  checkpointsUnsupportedReason: string | null = null;
   recentEvents: DeploymentEventDto[] = [];
   selectedCheckpointId = '';
   loadError: ApiErrorDto | null = null;
@@ -39,11 +42,29 @@ export class DeploymentMonitorComponent implements OnChanges {
   private lastVersion = -1;
   private lastSequence = 0;
   private fetching = false;
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(private monitor: DeploymentMonitorService, private services: Services) {}
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['deploymentId']) this.start();
+  }
+
+  ngOnDestroy(): void {
+    this.stopPolling();
+  }
+
+  /** Keeps a live deployment fresh without the user pressing refresh. */
+  private startPolling(): void {
+    if (this.pollTimer) return;
+    this.pollTimer = setInterval(() => {
+      if (this.hasId && !this.busy && this.status && LIVE_STATES.includes(this.status.state)) this.fetchStatus();
+    }, POLL_INTERVAL_MS);
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    this.pollTimer = null;
   }
 
   get hasId(): boolean {
@@ -69,7 +90,7 @@ export class DeploymentMonitorComponent implements OnChanges {
   }
 
   get canResume(): boolean {
-    return !this.busy && !!this.selectedCheckpointId && !!this.status?.allowedActions.includes('RESUME');
+    return !this.busy && this.status?.allowedActions.includes('RESUME') && (!!this.selectedCheckpointId || this.checkpoints.length === 0);
   }
 
   get canRetryRegistration(): boolean {
@@ -84,7 +105,7 @@ export class DeploymentMonitorComponent implements OnChanges {
   get registrationView(): { icon: string; text: string } {
     const reg = this.status?.registration;
     switch (reg?.state) {
-      case 'REGISTERED': return { icon: 'verified', text: `Saved to Models${reg.modelId ? ' (' + reg.modelId + ')' : ''}` };
+      case 'REGISTERED': return { icon: 'verified', text: `Saved to Models as ${reg.modelName || reg.modelId || 'model'}` };
       case 'REGISTERING': return { icon: 'sync', text: 'Saving to Models...' };
       case 'PENDING': return { icon: 'hourglass_top', text: 'Waiting to save to Models' };
       case 'FAILED': return { icon: 'error', text: `Failed: ${reg.failureReason || 'unknown error'}` };
@@ -141,7 +162,9 @@ export class DeploymentMonitorComponent implements OnChanges {
     this.loadError = null;
     this.lastVersion = -1;
     this.lastSequence = 0;
+    this.stopPolling();
     if (!this.hasId) return;
+    this.startPolling();
 
     this.loading = true;
     this.fetchStatus();
@@ -186,6 +209,7 @@ export class DeploymentMonitorComponent implements OnChanges {
     this.status = null;
     this.metrics = null;
     this.checkpoints = [];
+    this.checkpointsUnsupportedReason = null;
     this.recentEvents = [];
     this.selectedCheckpointId = '';
   }
@@ -200,6 +224,7 @@ export class DeploymentMonitorComponent implements OnChanges {
       next: res => {
         if (id !== this.deploymentId) return;
         this.checkpoints = res.checkpoints;
+        this.checkpointsUnsupportedReason = res.unsupportedReason ?? null;
         const selectionValid = this.checkpoints.some(c => c.checkpointId === this.selectedCheckpointId && c.valid);
         if (!selectionValid) {
           this.selectedCheckpointId = this.checkpoints.find(c => c.valid)?.checkpointId ?? '';

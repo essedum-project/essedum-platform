@@ -18,7 +18,7 @@
           Stop
         </button>
         <button mat-flat-button class="dm-btn dm-btn--primary" [disabled]="!canResume" (click)="resume()"
-          matTooltip="Resume from the selected checkpoint">
+          matTooltip="Restart the stopped deployment">
           <mat-icon>play_circle</mat-icon>
           Resume
         </button>
@@ -80,7 +80,8 @@
     <!-- Checkpoints -->
     <div class="dm-panel">
       <div class="dm-panel-title">Checkpoints</div>
-      <div *ngIf="checkpoints.length === 0" class="dm-empty">{{ noRecords }}</div>
+      <div *ngIf="checkpointsUnsupportedReason" class="dm-empty">{{ checkpointsUnsupportedReason }}</div>
+      <div *ngIf="!checkpointsUnsupportedReason && checkpoints.length === 0" class="dm-empty">{{ noRecords }}</div>
       <ul class="dm-checkpoints">
         <li *ngFor="let cp of checkpoints" class="dm-checkpoint" [class.dm-checkpoint--invalid]="!cp.valid">
           <label>

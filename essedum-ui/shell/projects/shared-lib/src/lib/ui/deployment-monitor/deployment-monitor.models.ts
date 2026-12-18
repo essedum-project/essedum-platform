@@ -10,6 +10,7 @@ export interface DeploymentStep {
 export interface RegistrationInfo {
   state: RegistrationState;
   modelId: string | null;
+  modelName: string | null;
   failureReason: string | null;
 }
 
@@ -59,13 +60,19 @@ export interface CheckpointDto {
   valid: boolean;
 }
 
+export interface CheckpointsResponseDto {
+  checkpoints: CheckpointDto[];
+  /** Set when checkpoints are not tracked for this deployment (e.g. container deployments). */
+  unsupportedReason?: string | null;
+}
+
 export interface OperationAcceptedDto {
   operationId: string;
   deploymentId: string;
   state?: DeploymentState;
   attempt?: number;
   version?: number;
-  registration?: { state: RegistrationState; modelId: string | null };
+  registration?: { state: RegistrationState; modelId: string | null; modelName?: string | null };
 }
 
 export interface ApiErrorDto {

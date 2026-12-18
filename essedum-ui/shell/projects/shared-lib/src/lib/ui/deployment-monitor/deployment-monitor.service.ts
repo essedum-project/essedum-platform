@@ -4,7 +4,7 @@ import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import {
   ApiErrorDto,
-  CheckpointDto,
+  CheckpointsResponseDto,
   DeploymentEventsDto,
   DeploymentStatusDto,
   MetricSeriesDto,
@@ -31,7 +31,9 @@ export class DeploymentMonitorService {
   constructor(private http: HttpClient) {}
 
   getStatus(id: string): Observable<DeploymentStatusDto> {
-    return this.get<DeploymentStatusDto>(this.url(id));
+    const org = this.selectedOrgName();
+    const params = org ? new HttpParams().set('org', org) : undefined;
+    return this.get<DeploymentStatusDto>(this.url(id), params);
   }
 
   getEvents(id: string, afterSequence: number, limit = 50): Observable<DeploymentEventsDto> {
@@ -45,8 +47,8 @@ export class DeploymentMonitorService {
     return this.get<MetricSeriesDto>(this.url(id, 'metrics'), new HttpParams().set('name', name));
   }
 
-  getCheckpoints(id: string): Observable<{ checkpoints: CheckpointDto[] }> {
-    return this.get<{ checkpoints: CheckpointDto[] }>(this.url(id, 'checkpoints'));
+  getCheckpoints(id: string): Observable<CheckpointsResponseDto> {
+    return this.get<CheckpointsResponseDto>(this.url(id, 'checkpoints'));
   }
 
   stop(id: string): Observable<OperationAcceptedDto> {
@@ -59,6 +61,20 @@ export class DeploymentMonitorService {
 
   retryRegistration(id: string): Observable<OperationAcceptedDto> {
     return this.post<OperationAcceptedDto>(this.url(id, 'registration', 'retry'), {});
+  }
+
+  /** The org the user has selected; models are registered under it so they show on the Models screen. */
+  private selectedOrgName(): string | null {
+    const raw = sessionStorage.getItem('organization');
+    if (!raw) {
+      return null;
+    }
+    try {
+      const org = JSON.parse(raw);
+      return typeof org === 'string' ? org : (typeof org?.name === 'string' ? org.name : null);
+    } catch {
+      return raw;
+    }
   }
 
   private url(id: string, ...segments: string[]): string {
