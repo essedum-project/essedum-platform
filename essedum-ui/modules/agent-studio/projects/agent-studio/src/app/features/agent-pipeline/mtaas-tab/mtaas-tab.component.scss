@@ -1,0 +1,323 @@
+:host { display: block; width: 100%; min-width: 0; box-sizing: border-box; }
+
+.mtaas-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 0 40px;
+  color: #e2e8f0;
+}
+
+:host-context(body.header-light-theme) .mtaas-tab { color: #0f172a; }
+
+// ── Sub-header (title + Browse templates), same row rhythm as Skills ──────────
+.mtaas-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+
+  &__title {
+    font-size: 15px;
+    font-weight: 600;
+  }
+}
+
+.mtaas-browse-btn {
+  font-size: 13px;
+  border-color: rgba(68, 128, 245, 0.35) !important;
+  color: #7eb8ff !important;
+}
+
+:host-context(body.header-light-theme) .mtaas-browse-btn {
+  color: #4f46e5 !important;
+  border-color: rgba(79, 70, 229, 0.3) !important;
+}
+
+// ── Filter panel: same look as the shared "Filter by:" bar used on Models ─────
+// Header/content borders, underline form fields, chevron selects and chips
+// mirror agent-studio's aip-filter so MTaaS filters read the same as Models.
+.filter-panel {
+  display: block !important;
+  width: 100% !important;
+  margin-bottom: 4px !important;
+
+  &__header {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 7px 14px !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    border: 1px solid rgba(79, 142, 247, 0.12) !important;
+    border-radius: 8px !important;
+    background: rgba(79, 142, 247, 0.04) !important;
+    transition: all 0.15s !important;
+
+    &:hover {
+      border-color: rgba(79, 142, 247, 0.24) !important;
+      background: rgba(79, 142, 247, 0.07) !important;
+    }
+
+    &--expanded {
+      border-color: rgba(79, 142, 247, 0.2) !important;
+      border-bottom: none !important;
+      border-radius: 8px 8px 0 0 !important;
+      background: rgba(79, 142, 247, 0.06) !important;
+    }
+  }
+
+  &__icon-container mat-icon {
+    font-size: 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+    color: #4f8ef7 !important;
+  }
+
+  &__title-container { flex: 1; }
+
+  &__title {
+    margin: 0 !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: #7aaac8 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.9px !important;
+  }
+
+  &__toggle-container { display: flex; align-items: center; }
+
+  &__toggle-icon {
+    font-size: 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    color: #4f7a9a !important;
+    transition: transform 0.2s ease !important;
+  }
+
+  &__toggle-icon--rotated { transform: rotate(180deg); }
+
+  &__content {
+    padding: 12px 14px 10px !important;
+    border: 1px solid rgba(79, 142, 247, 0.12) !important;
+    border-top: none !important;
+    border-radius: 0 0 8px 8px !important;
+    background: rgba(79, 142, 247, 0.03) !important;
+  }
+}
+
+.filter-summary {
+  margin-left: 6px !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: #4f8ef7 !important;
+}
+
+.filter-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.filter-group {
+  min-width: 150px;
+  flex: 1;
+  max-width: 260px;
+
+  &--actions {
+    flex: 0 0 auto;
+    max-width: none;
+    min-width: 0;
+    padding-bottom: 6px;
+  }
+}
+
+.filter-control { margin-bottom: 2px; }
+.selected-items { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.w-100 { width: 100%; }
+
+// Form fields: transparent with a single underline, as in aip-filter.
+:host ::ng-deep {
+  .mat-mdc-form-field {
+    --mdc-filled-text-field-active-indicator-color: rgba(79, 142, 247, 0.5);
+    --mdc-filled-text-field-hover-active-indicator-color: #4f8ef7;
+    --mdc-filled-text-field-focus-active-indicator-color: #4f8ef7;
+    --mdc-filled-text-field-active-indicator-height: 1px;
+    --mdc-filled-text-field-focus-active-indicator-height: 2px;
+    --mdc-filled-text-field-container-color: transparent;
+    width: 100%;
+    min-width: 0;
+  }
+  .mdc-line-ripple { display: none; }
+  .mdc-text-field--filled,
+  .mdc-text-field--filled:hover,
+  .mdc-text-field--filled.mdc-text-field--focused {
+    background: transparent !important;
+    border-radius: 0 !important;
+  }
+  .mat-mdc-form-field-focus-overlay { opacity: 0; }
+  .mdc-floating-label { color: #b8cce0 !important; font-size: 12px !important; }
+  .mdc-floating-label--float-above { color: #7eb8ff !important; font-size: 11px !important; }
+  label { color: #b8cce0 !important; font-size: 12px !important; font-weight: 500; display: block; margin-bottom: 2px; }
+  .mat-mdc-select-value-text,
+  .mat-mdc-select-min-line { color: #e2e8f0 !important; font-size: 13px !important; }
+  .mat-mdc-select-placeholder { color: #6b7fa0 !important; font-size: 13px !important; }
+  .mat-mdc-select-arrow {
+    color: transparent !important;
+    border: none !important;
+    width: 16px !important;
+    height: 16px !important;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M7 10l5 5 5-5' stroke='%237eb8ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat !important;
+    svg { display: none !important; }
+  }
+  mat-chip,
+  .mat-mdc-chip {
+    background: rgba(79, 142, 247, 0.18) !important;
+    color: #e8f0ff !important;
+    border: 1px solid rgba(79, 142, 247, 0.35) !important;
+    font-size: 11px !important;
+  }
+  mat-chip .mdc-evolution-chip__text-label,
+  .mat-mdc-chip .mdc-evolution-chip__text-label { color: #e8f0ff !important; }
+  mat-chip mat-icon,
+  .mat-mdc-chip mat-icon { color: #a0bcf0 !important; }
+}
+
+:host-context(body.header-light-theme) {
+  .filter-panel__header {
+    border-color: rgba(35, 79, 153, 0.1);
+    background: rgba(35, 79, 153, 0.03);
+    &:hover { border-color: rgba(35, 79, 153, 0.2); background: rgba(35, 79, 153, 0.05); }
+    &--expanded { border-color: rgba(35, 79, 153, 0.18); background: rgba(35, 79, 153, 0.04); }
+  }
+  .filter-panel__icon-container mat-icon,
+  .filter-panel__toggle-icon { color: #234f99; }
+  .filter-panel__title { color: #4a5568; }
+  .filter-panel__content {
+    border-color: rgba(35, 79, 153, 0.12);
+    background: rgba(35, 79, 153, 0.02);
+  }
+  .filter-summary { color: #234f99; }
+  .filter-label { color: #64748b; }
+
+  ::ng-deep {
+    .mat-mdc-form-field {
+      --mdc-filled-text-field-active-indicator-color: rgba(35, 79, 153, 0.45);
+      --mdc-filled-text-field-hover-active-indicator-color: #234f99;
+      --mdc-filled-text-field-focus-active-indicator-color: #234f99;
+    }
+    .mdc-floating-label { color: #64748b !important; }
+    .mdc-floating-label--float-above { color: #234f99 !important; }
+    label { color: #64748b !important; }
+    .mat-mdc-select-value-text,
+    .mat-mdc-select-min-line { color: #0f172a !important; }
+    .mat-mdc-select-placeholder { color: #94a3b8 !important; }
+    .mat-mdc-select-arrow {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M7 10l5 5 5-5' stroke='%23234f99' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+    }
+    mat-chip,
+    .mat-mdc-chip {
+      background: rgba(35, 79, 153, 0.1) !important;
+      color: #234f99 !important;
+      border-color: rgba(35, 79, 153, 0.25) !important;
+    }
+    mat-chip .mdc-evolution-chip__text-label,
+    .mat-mdc-chip .mdc-evolution-chip__text-label,
+    mat-chip mat-icon,
+    .mat-mdc-chip mat-icon { color: #234f99 !important; }
+  }
+}
+
+.mtaas-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  border-radius: 8px;
+  color: #f87171;
+}
+
+// Wrapper only; the grid itself is the shared aip-grid (same look as Skills).
+.mtaas-table {
+  width: 100%;
+  min-width: 0;
+}
+
+// ── Dynamic cell + menu styles (rendered inside aip-grid's view scope) ────────
+::ng-deep {
+  .mtaas-text {
+    font-size: 12px;
+    color: #9fb3cc;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+  }
+
+  .mtaas-date { font-size: 12px; color: #6e8ea8; }
+
+  .mtaas-state-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 500;
+    border-radius: 10px;
+    padding: 2px 8px;
+    white-space: nowrap;
+
+    &.state-queued    { background: rgba(251, 191, 36, 0.14); color: #fde68a; }
+    &.state-running   { background: rgba(79, 142, 247, 0.16); color: #7eb8ff; }
+    &.state-succeeded { background: rgba(16, 185, 129, 0.14); color: #34d399; }
+    &.state-failed    { background: rgba(239, 68, 68, 0.14);  color: #f87171; }
+    &.state-cancelled { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    &.state-pending   { background: rgba(168, 85, 247, 0.14); color: #c084fc; }
+  }
+
+  .mtaas-icon-view  { color: #4480f5 !important; }
+  .mtaas-icon-clone { color: #34d399 !important; }
+
+  .mtaas-actions-menu {
+    background: #162033 !important;
+    border: 1px solid rgba(68, 128, 245, 0.2) !important;
+    border-radius: 8px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+
+    .mat-mdc-menu-item {
+      color: #c9d8f0 !important;
+      font-size: 13px !important;
+      min-height: 40px !important;
+      mat-icon { color: #6e8ea8; font-size: 18px; width: 18px; height: 18px; margin-right: 8px; }
+      &:hover { background: rgba(68, 128, 245, 0.1) !important; }
+    }
+  }
+}
+
+:host-context(body.header-light-theme) ::ng-deep {
+  .mtaas-text { color: #475569; }
+  .mtaas-date { color: #64748b; }
+
+  .mtaas-state-badge {
+    &.state-queued    { background: rgba(217, 119, 6, 0.1);  color: #b45309; }
+    &.state-running   { background: rgba(79, 70, 229, 0.1);  color: #4338ca; }
+    &.state-succeeded { background: rgba(5, 150, 105, 0.1);  color: #047857; }
+    &.state-failed    { background: rgba(220, 38, 38, 0.08); color: #b91c1c; }
+    &.state-cancelled { background: rgba(100, 116, 139, 0.12); color: #475569; }
+    &.state-pending   { background: rgba(124, 58, 237, 0.08); color: #7c3aed; }
+  }
+
+  .mtaas-actions-menu {
+    background: #ffffff !important;
+    border: 1px solid rgba(99, 102, 241, 0.15) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12) !important;
+
+    .mat-mdc-menu-item {
+      color: #1e293b !important;
+      mat-icon { color: #64748b !important; }
+      &:hover { background: rgba(99, 102, 241, 0.06) !important; }
+    }
+  }
+}

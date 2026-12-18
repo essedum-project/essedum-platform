@@ -42,6 +42,7 @@
 	<include file="changelog/data/2v1/masterdata.xml" context="fresh" />
 	<include file="changelog/test/test.xml" context="test and fresh" />
 	<include file="changelog/data/2v2/masterdata.xml" context="fresh" />
+	<include file="changelog/training/training-master.xml" context="fresh" />
 	
 
 	<include file="changelog/cap/constraint.xml" context="fresh" />

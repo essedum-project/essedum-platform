@@ -27,8 +27,9 @@ export function getBaseUrl(): string {
 }
 
 export function setBaseUrl(newUrl: string): void {
-    currentBaseUrl = newUrl;
-    logger.info('Base URL updated to:', newUrl);
+    // Strip trailing slashes: a base URL like "https://host/" produces "//api/..." which the gateway 404s
+    currentBaseUrl = typeof newUrl === 'string' ? newUrl.trim().replace(/\/+$/, '') : newUrl;
+    logger.info('Base URL updated to:', currentBaseUrl);
     // Clear any cached endpoint objects to force regeneration with new URL
     _endpointsCache = null;
 }
