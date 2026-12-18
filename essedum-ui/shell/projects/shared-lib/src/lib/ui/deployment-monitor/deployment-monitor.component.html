@@ -105,7 +105,9 @@
       <div class="dm-panel-title">Models registration</div>
       <div class="dm-registration" [ngClass]="'dm-registration--' + (status?.registration?.state || 'none') | lowercase">
         <mat-icon>{{ registrationView.icon }}</mat-icon>
-        <span>{{ registrationView.text }}</span>
+        <span *ngIf="!registrationView.link">{{ registrationView.text }}</span>
+        <a *ngIf="registrationView.link" [href]="registrationView.link" class="dm-model-link"
+          matTooltip="Open model details">{{ registrationView.text }}</a>
       </div>
       <button *ngIf="canRetryRegistration" mat-stroked-button class="dm-btn dm-btn--ghost" (click)="retryRegistration()">
         <mat-icon>replay</mat-icon>

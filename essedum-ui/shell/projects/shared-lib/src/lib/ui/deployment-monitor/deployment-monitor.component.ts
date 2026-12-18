@@ -102,14 +102,18 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
     return points.length ? points[points.length - 1].value : null;
   }
 
-  get registrationView(): { icon: string; text: string } {
+  get registrationView(): { icon: string; text: string; link: string | null } {
     const reg = this.status?.registration;
     switch (reg?.state) {
-      case 'REGISTERED': return { icon: 'verified', text: `Saved to Models as ${reg.modelName || reg.modelId || 'model'}` };
-      case 'REGISTERING': return { icon: 'sync', text: 'Saving to Models...' };
-      case 'PENDING': return { icon: 'hourglass_top', text: 'Waiting to save to Models' };
-      case 'FAILED': return { icon: 'error', text: `Failed: ${reg.failureReason || 'unknown error'}` };
-      default: return { icon: 'inbox', text: NO_RECORDS };
+      case 'REGISTERED': return {
+        icon: 'verified',
+        text: reg.modelName || 'Model',
+        link: reg.modelId ? `#/landing/data/models/preview/${encodeURIComponent(reg.modelId)}` : null,
+      };
+      case 'REGISTERING': return { icon: 'sync', text: 'Saving to Models...', link: null };
+      case 'PENDING': return { icon: 'hourglass_top', text: 'Waiting to save to Models', link: null };
+      case 'FAILED': return { icon: 'error', text: `Failed: ${reg.failureReason || 'unknown error'}`, link: null };
+      default: return { icon: 'inbox', text: NO_RECORDS, link: null };
     }
   }
 

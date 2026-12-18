@@ -433,6 +433,12 @@
 .dm-registration--pending { color: var(--dm-accent); }
 .dm-registration--failed { color: var(--dm-danger); }
 
+.dm-model-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .dm-events {
   max-height: 180px;
   overflow-y: auto;
