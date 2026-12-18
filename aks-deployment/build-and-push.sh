@@ -10,14 +10,14 @@
 #   Groups:
 #     frontend  — agent-designer + all frontend MFEs
 #     backend   — api-gateway usm-service icip-service data-service vibe-service
-#     services  — agent-designer-backend pyjob-executer proxy-services#                 vibe-code-builder adk-deployer vibe-pod-watcher goosed-base goosed
+#     services  — agent-designer-backend pyjob-executer training-executer essedum-train proxy-services#                 vibe-code-builder adk-deployer vibe-pod-watcher goosed-base goosed
 #
 #   Individual services:
 #     api-gateway | usm-service | icip-service | data-service | vibe-service |
 #     agent-designer | agent-designer-backend | frontend-shell | frontend-agent |
 #     frontend-data-ops | frontend-integration | frontend-vibe-studio |
 #     frontend-admin-console |
-#     pyjob-executer | proxy-service | vibe-code-builder | adk-deployer |
+#     pyjob-executer | training-executer | essedum-train | proxy-service | vibe-code-builder | adk-deployer |
 #     vibe-pod-watcher | goosed-base | goosed
 #
 #   goosed target builds goosed-base first, then the wrapper (required order).
@@ -358,6 +358,20 @@ build_pyjob_executer() {
     "Dockerfile"
 }
 
+build_training_executer() {
+  build_and_push \
+    "${DOCKER_REGISTRY}/${TRAINING_EXECUTOR_IMAGE:-py-job-k8s-training-executer}:${IMAGE_TAG}" \
+    "${REPO_ROOT}/py-job-k8s-training-executer" \
+    "Dockerfile"
+}
+
+build_essedum_train() {
+  build_and_push \
+    "${DOCKER_REGISTRY}/${TRAINER_IMAGE:-essedum-train}:${IMAGE_TAG}" \
+    "${REPO_ROOT}/essedum-train" \
+    "Dockerfile"
+}
+
 build_proxy_service() {
   build_and_push \
     "${DOCKER_REGISTRY}/${PROXY_IMAGE:-proxy-service}:${IMAGE_TAG}" \
@@ -437,6 +451,8 @@ case "${TARGET}" in
     build_frontend_vibe_studio
     build_frontend_admin_console
     build_pyjob_executer
+    build_training_executer
+    build_essedum_train
     build_proxy_service
     build_vibe_code_builder
     build_adk_deployer
@@ -507,6 +523,8 @@ case "${TARGET}" in
   services)
     build_agent_designer_backend
     build_pyjob_executer
+    build_training_executer
+    build_essedum_train
     build_proxy_service
     build_vibe_code_builder
     build_adk_deployer
@@ -528,6 +546,8 @@ case "${TARGET}" in
   frontend-vibe-studio)     build_frontend_vibe_studio   ;;
   frontend-admin-console)   build_frontend_admin_console ;;
   pyjob-executer)           build_pyjob_executer         ;;
+  training-executer)        build_training_executer      ;;
+  essedum-train)            build_essedum_train          ;;
   proxy-service)            build_proxy_service          ;;
   vibe-code-builder)        build_vibe_code_builder      ;;
   adk-deployer)             build_adk_deployer           ;;
@@ -539,7 +559,7 @@ case "${TARGET}" in
 api-gateway | usm-service | icip-service | data-service | vibe-service | \
 agent-designer | agent-designer-backend | frontend-shell | frontend-agent | \
 frontend-data-ops | frontend-integration | frontend-vibe-studio | frontend-admin-console | \
-pyjob-executer | proxy-service | vibe-code-builder | adk-deployer | vibe-pod-watcher | goosed-base | goosed"
+pyjob-executer | training-executer | essedum-train | proxy-service | vibe-code-builder | adk-deployer | vibe-pod-watcher | goosed-base | goosed"
     ;;
 esac
 

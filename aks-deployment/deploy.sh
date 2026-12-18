@@ -85,9 +85,19 @@ load_env() {
   # envsubst does not understand "${VAR:-default}", so defaults must be set here.
   ADK_DEPLOYER_IMAGE="${ADK_DEPLOYER_IMAGE:-adk-code-builder-deployer}"
   FRONTEND_ADMIN_CONSOLE_IMAGE="${FRONTEND_ADMIN_CONSOLE_IMAGE:-essedum-frontend-admin-console}"
+  # K8s training executer (MTaaS). TRAIN_FETCHER_IMAGE is a full image reference.
+  TRAINING_EXECUTOR_IMAGE="${TRAINING_EXECUTOR_IMAGE:-py-job-k8s-training-executer}"
+  TRAINER_IMAGE="${TRAINER_IMAGE:-essedum-train}"
+  TRAIN_FETCHER_IMAGE="${TRAIN_FETCHER_IMAGE:-essedum/train-fetcher:1.0}"
+  STORAGE_ENDPOINT_URL="${STORAGE_ENDPOINT_URL:-}"
+  STORAGE_BUCKET="${STORAGE_BUCKET:-essedum-training}"
+  STORAGE_REGION="${STORAGE_REGION:-us-east-1}"
+  CLUSTER_NAME="${CLUSTER_NAME:-}"
   export VIBE_PIPELINES_NAMESPACE VIBE_TRAINING_NAMESPACE \
     CONTAINER_PYJOB_URL CONTAINER_DEPLOYER_URL CONTAINER_REGISTRY_PREFIX \
-    ADK_DEPLOYER_IMAGE FRONTEND_ADMIN_CONSOLE_IMAGE
+    ADK_DEPLOYER_IMAGE FRONTEND_ADMIN_CONSOLE_IMAGE \
+    TRAINING_EXECUTOR_IMAGE TRAINER_IMAGE TRAIN_FETCHER_IMAGE \
+    STORAGE_ENDPOINT_URL STORAGE_BUCKET STORAGE_REGION CLUSTER_NAME
 }
 
 # ─── Validate required variables ─────────────────────────────────────────────
@@ -301,6 +311,7 @@ deploy() {
 
   info "--- [5c/9] Supporting services ---"
   apply "pyjob-executor"     "pyjob-executor.yaml"
+  apply "training-executor"  "pyjob-k8s-training-executor.yaml"
   apply "proxy"              "proxy-deployment.yml"
   apply "builder-rbac"       "builder-rbac.yml"
   apply "vibe-pipelines-ns"  "vibe-pipelines-namespace.yaml"
@@ -315,6 +326,7 @@ deploy() {
   apply "vibe-pod-watcher"       "vibe-pod-watcher-deployment.yaml"
 
   wait_for "pyjob-executor" "${KUBE_NAMESPACE}"
+  wait_for "training-executer" "${KUBE_NAMESPACE}"
   wait_for "agent-designer-backend" "${KUBE_NAMESPACE}"
   wait_for "vibe-pod-watcher"       "${KUBE_NAMESPACE}"
 
