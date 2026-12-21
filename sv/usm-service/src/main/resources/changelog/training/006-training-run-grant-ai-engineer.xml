@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MTaaS: grant training:run (POST /api/aip/training/runs) to the AI Engineer role alone.
+
+  AI Engineer is a current role (with Project Admin, Org Admin and Platform Admin). It is stored as
+  usm_role 'Developer' (rbac_role 'developer', rank 1), and the usm_role 'Viewer' / 'AI Client' rows
+  (rbac_role rank 0) are also shown as "AI Engineer" in the UI, so both count as AI Engineer here.
+  Changeset 005 granted training:run only to usm_role rows with
+  project_id IS NULL, and only to the global 'Developer' among the names it listed. Project-scoped
+  'Developer' rows therefore got 403 on submit, the same gap that rbac-34 fixed for pipeline writes.
+
+  005 is not edited: its checksum is already recorded on existing databases, and its precondition is
+  already marked as run. This changeset is idempotent and fixes both fresh and existing databases.
+-->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <changeSet id="training-006-permission-training-run" author="essedum-mtaas">
+        <sql splitStatements="true" stripComments="true">
+            INSERT INTO usm_permissions (module, permission)
+            SELECT 'cip', 'training:run' FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM usm_permissions WHERE module = 'cip' AND permission = 'training:run');
+
+            INSERT INTO usm_permission_api (api, TYPE, is_whitelisted, DESCRIPTION, permission_id)
+            SELECT '/api/aip/training/runs', 'POST', 0, 'MTaaS submit run', MAX(p.id)
+            FROM usm_permissions p
+            WHERE p.module = 'cip' AND p.permission = 'training:run'
+              AND NOT EXISTS (SELECT 1 FROM usm_permission_api pa WHERE pa.api = '/api/aip/training/runs' AND UPPER(pa.type) = 'POST')
+            HAVING MAX(p.id) IS NOT NULL;
+
+            INSERT INTO usm_role_permissions (permission, role)
+            SELECT DISTINCT p.id, r.id
+            FROM usm_permissions p
+                     JOIN usm_role r ON LOWER(r.name) IN ('developer', 'viewer', 'ai client')
+            WHERE p.module = 'cip' AND p.permission = 'training:run'
+              AND NOT EXISTS (SELECT 1 FROM usm_role_permissions rp WHERE rp.role = r.id AND rp.permission = p.id);
+        </sql>
+    </changeSet>
+</databaseChangeLog>

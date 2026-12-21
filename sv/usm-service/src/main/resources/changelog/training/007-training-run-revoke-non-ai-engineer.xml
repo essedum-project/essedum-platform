@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MTaaS: training:run is for the AI Engineer role alone. The current roles are AI Engineer, Project Admin,
+  Org Admin and Platform Admin. AI Engineer = usm_role 'Developer' and 'Viewer' / 'AI Client'.
+  Changeset 005 also granted it to IT Portfolio Manager, Admin, Portfolio Admin and Project Admin.
+  This removes every grant except those AI Engineer rows. The permission row and the API row are kept. Idempotent: a rerun deletes nothing.
+  005 and 006 are not edited, because their checksums are already recorded on existing databases.
+-->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <changeSet id="training-007-revoke-training-run-non-ai-engineer" author="essedum-mtaas">
+        <sql splitStatements="true" stripComments="true">
+            DELETE rp FROM usm_role_permissions rp
+                JOIN usm_permissions p ON p.id = rp.permission
+                JOIN usm_role r ON r.id = rp.role
+            WHERE p.module = 'cip' AND p.permission = 'training:run'
+              AND NOT (LOWER(r.name) IN ('developer', 'viewer', 'ai client'));
+        </sql>
+    </changeSet>
+</databaseChangeLog>
