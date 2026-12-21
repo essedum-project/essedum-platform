@@ -15,6 +15,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt boto3
 
 COPY essedum_train/ ./essedum_train/
+RUN chmod -R a+rX /opt/essedum-train
 ENV PYTHONPATH=/opt/essedum-train
 
 # Training code goes in /workspace (the executor mounts the workspace volume there).

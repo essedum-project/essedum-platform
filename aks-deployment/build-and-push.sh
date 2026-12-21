@@ -372,6 +372,13 @@ build_essedum_train() {
     "Dockerfile"
 }
 
+build_train_fetcher() {
+  build_and_push \
+    "${DOCKER_REGISTRY}/${TRAIN_FETCHER_NAME:-train-fetcher}:${IMAGE_TAG}" \
+    "${REPO_ROOT}/train-fetcher" \
+    "Dockerfile"
+}
+
 build_proxy_service() {
   build_and_push \
     "${DOCKER_REGISTRY}/${PROXY_IMAGE:-proxy-service}:${IMAGE_TAG}" \
@@ -453,6 +460,7 @@ case "${TARGET}" in
     build_pyjob_executer
     build_training_executer
     build_essedum_train
+    build_train_fetcher
     build_proxy_service
     build_vibe_code_builder
     build_adk_deployer
@@ -525,6 +533,7 @@ case "${TARGET}" in
     build_pyjob_executer
     build_training_executer
     build_essedum_train
+    build_train_fetcher
     build_proxy_service
     build_vibe_code_builder
     build_adk_deployer
@@ -548,6 +557,7 @@ case "${TARGET}" in
   pyjob-executer)           build_pyjob_executer         ;;
   training-executer)        build_training_executer      ;;
   essedum-train)            build_essedum_train          ;;
+  train-fetcher)            build_train_fetcher          ;;
   proxy-service)            build_proxy_service          ;;
   vibe-code-builder)        build_vibe_code_builder      ;;
   adk-deployer)             build_adk_deployer           ;;
@@ -559,7 +569,7 @@ case "${TARGET}" in
 api-gateway | usm-service | icip-service | data-service | vibe-service | \
 agent-designer | agent-designer-backend | frontend-shell | frontend-agent | \
 frontend-data-ops | frontend-integration | frontend-vibe-studio | frontend-admin-console | \
-pyjob-executer | training-executer | essedum-train | proxy-service | vibe-code-builder | adk-deployer | vibe-pod-watcher | goosed-base | goosed"
+pyjob-executer | training-executer | essedum-train | train-fetcher | proxy-service | vibe-code-builder | adk-deployer | vibe-pod-watcher | goosed-base | goosed"
     ;;
 esac
 

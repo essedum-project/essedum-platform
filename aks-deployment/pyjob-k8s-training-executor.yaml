@@ -177,14 +177,15 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: training-executer-service
+  # Name and port must match ICIP's executor URL (compute_target seed, essedum.training.default-executor-url).
+  name: py-job-k8s-training-executer
   namespace: ${KUBE_NAMESPACE}
 spec:
   selector:
     app: training-executer
   ports:
     - protocol: TCP
-      port: 80
+      port: 5010
       targetPort: 5010
   type: ClusterIP
 ---
