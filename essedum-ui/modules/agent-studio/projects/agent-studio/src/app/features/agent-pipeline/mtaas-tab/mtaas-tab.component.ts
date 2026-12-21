@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, Input, OnChanges, OnDestroy, OnInit, Simp
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
+import { Services } from '@essedum/shared-lib';
 import { finalize, takeUntil } from 'rxjs/operators';
 import { AipGridAction, AipGridColumn } from '../../sharedModule/aip-grid/aip-grid.component';
 import {
@@ -11,7 +12,10 @@ import {
   MtaasRunState,
   MtaasService,
   MtaasTemplate,
+  isStoppable,
+  mapProblemDetails,
 } from './mtaas.service';
+import { MtaasStopConfirmComponent } from './mtaas-stop-confirm/mtaas-stop-confirm.component';
 import { MtaasWizardComponent, MtaasWizardData } from './mtaas-wizard/mtaas-wizard.component';
 import { MtaasRunDetailComponent } from './mtaas-run-detail/mtaas-run-detail.component';
 import { MtaasTemplateDetailComponent } from './mtaas-template-detail/mtaas-template-detail.component';
@@ -61,6 +65,11 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
   readonly gridActions: AipGridAction[] = [
     { key: 'view', label: 'View run', icon: 'visibility', iconCssClass: 'mtaas-icon-view' },
     { key: 'clone', label: 'Clone as new run', icon: 'content_copy', iconCssClass: 'mtaas-icon-clone' },
+    // Only for runs that are not finished; the server rejects a stop on a terminal run.
+    {
+      key: 'stop', label: 'Stop run', icon: 'stop_circle', iconCssClass: 'mtaas-icon-stop',
+      visibleFn: (row: MtaasRunRow) => isStoppable(row.state),
+    },
   ];
 
   view: 'runs' | 'templates' = 'runs';
@@ -80,9 +89,12 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
   hoverStates: boolean[] = [];
 
   private destroy$ = new Subject<void>();
+  /** Runs with a stop request in flight, so a double click cannot send two. */
+  private stopping = new Set<string>();
 
   constructor(
     private service: MtaasService,
+    private services: Services,
     private dialog: MatDialog,
     private cdr: ChangeDetectorRef,
     private router: Router,
@@ -153,6 +165,8 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
       this.viewRun(event.row.run);
     } else if (event.key === 'clone') {
       this.cloneRun(event.row.run);
+    } else if (event.key === 'stop') {
+      this.stopRun(event.row.run);
     }
   }
 
@@ -263,7 +277,40 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
       .subscribe((result) => {
         if (result?.clone) {
           this.newRun({ clone: result.clone });
+        } else if (result?.stop) {
+          this.stopRun(result.stop);
         }
+      });
+  }
+
+  /** Confirm, stop the run, then reload the list (the view does not refresh by itself). */
+  stopRun(run: MtaasRun): void {
+    if (this.stopping.has(run.runId)) {
+      return;
+    }
+    const name = run.displayName || run.runId;
+    this.dialog
+      .open(MtaasStopConfirmComponent, { width: '420px', data: { runName: name, state: run.state } })
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          return;
+        }
+        this.stopping.add(run.runId);
+        this.service
+          .stopRun(run.runId)
+          .pipe(finalize(() => this.stopping.delete(run.runId)))
+          .subscribe({
+            next: () => {
+              this.services.message(`Run ${name} stopped.`, 'success');
+              this.load();
+            },
+            error: (err) => {
+              this.services.message(`Unable to stop run ${name}: ${mapProblemDetails(err).detail}`, 'error');
+              this.load(); // e.g. 409 because the run finished meanwhile: show its real state
+            },
+          });
       });
   }
 

@@ -59,6 +59,9 @@
 </div>
 
 <div class="detail-actions" mat-dialog-actions>
+  <button mat-stroked-button color="warn" type="button" class="stop-btn" *ngIf="canStop" (click)="stop()">
+    <mat-icon>stop_circle</mat-icon>&nbsp;Stop run
+  </button>
   <button mat-button type="button" (click)="close()">Close</button>
   <button mat-flat-button color="primary" type="button" [disabled]="!run" (click)="clone()">
     <mat-icon>content_copy</mat-icon>&nbsp;Clone as new run

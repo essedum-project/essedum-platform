@@ -52,4 +52,9 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 10px 20px;
+
+  // Keep the destructive action apart from Close / Clone.
+  .stop-btn {
+    margin-right: auto;
+  }
 }

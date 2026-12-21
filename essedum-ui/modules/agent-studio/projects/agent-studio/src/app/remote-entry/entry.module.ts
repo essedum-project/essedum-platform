@@ -92,6 +92,7 @@ import { MtaasClusterInfoCardComponent } from '../features/agent-pipeline/mtaas-
 import { MtaasStatusBadgeComponent } from '../features/agent-pipeline/mtaas-tab/mtaas-status-badge/mtaas-status-badge.component';
 import { MtaasResourceSummaryComponent } from '../features/agent-pipeline/mtaas-tab/mtaas-resource-summary/mtaas-resource-summary.component';
 import { MtaasProblemDetailsComponent } from '../features/agent-pipeline/mtaas-tab/mtaas-problem-details/mtaas-problem-details.component';
+import { MtaasStopConfirmComponent } from '../features/agent-pipeline/mtaas-tab/mtaas-stop-confirm/mtaas-stop-confirm.component';
 import { GitLinkStepLocalComponent } from '../features/agent-pipeline/wizard/shared/git-link-step.component';
 
 // Migrated from legacy aip-app-ui (2026-05-25): LLM ops + observability iframe wrappers
@@ -172,6 +173,7 @@ import { environment } from '../../environments/environment';
     MtaasStatusBadgeComponent,
     MtaasResourceSummaryComponent,
     MtaasProblemDetailsComponent,
+    MtaasStopConfirmComponent,
     // migrated from legacy aip-app-ui
     LitellmComponent,
     LangfuseComponent,

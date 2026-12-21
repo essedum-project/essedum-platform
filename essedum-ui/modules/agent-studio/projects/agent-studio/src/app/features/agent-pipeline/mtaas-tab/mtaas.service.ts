@@ -282,6 +282,22 @@ export const MTAAS_RUN_STATES: MtaasRunState[] = [
   'FAILED',
   'CANCELLED',
 ];
+/** States the stop endpoint accepts (backend TrainingRunService.STOPPABLE). Finished runs have nothing to stop. */
+export const MTAAS_STOPPABLE_STATES: MtaasRunState[] = ['QUEUED', 'ADMITTED', 'RUNNING', 'RETRYING'];
+
+export function isStoppable(state: string | null | undefined): boolean {
+  return (MTAAS_STOPPABLE_STATES as string[]).includes(state ?? '');
+}
+
+/** POST /runs/{id}/stop response (backend ActionResponse); only `state` is used by the UI. */
+export interface MtaasActionResponse {
+  operationId?: string;
+  deploymentId?: string;
+  state: MtaasRunState;
+  attempt?: number;
+  version?: number;
+}
+
 export const MTAAS_PRIORITY_MAX = 100;
 export const MTAAS_PRIORITY_DEFAULT = 50;
 
@@ -780,6 +796,7 @@ export class MtaasService {
   // Live backend: /api/aip/training/* (see MTaaS-UI-API.md). Set true to fall back to mock data.
   private readonly USE_MOCK = false;
   private readonly submittedRuns: MtaasRunDetail[] = [];
+  private readonly cancelledMock = new Set<string>();
 
   constructor(
     private http: HttpClient,
@@ -983,6 +1000,22 @@ export class MtaasService {
     return of(response).pipe(delay(300));
   }
 
+  /**
+   * POST /runs/{id}/stop: a QUEUED run is cancelled in place; an active run is stopped on the executor first. The
+   * server treats an already-cancelled run as success, so a retry with the same key is safe.
+   */
+  stopRun(runId: string, idempotencyKey: string = newIdempotencyKey()): Observable<MtaasActionResponse> {
+    if (!this.USE_MOCK) {
+      return this.http.post<MtaasActionResponse>(
+        `${this.baseUrl}/training/runs/${encodeURIComponent(runId)}/stop`,
+        null,
+        { headers: { 'Idempotency-Key': idempotencyKey } }
+      );
+    }
+    this.cancelledMock.add(runId);
+    return of<MtaasActionResponse>({ state: 'CANCELLED' }).pipe(delay(300));
+  }
+
   private allMockRuns(): MtaasRunDetail[] {
     const enabled = MOCK_TEMPLATES.filter((t) => t.enabled);
     const all: MtaasRunDetail[] = [...this.submittedRuns];
@@ -1027,7 +1060,9 @@ export class MtaasService {
         attempts,
       });
     }
-    return all;
+    return all.map((r) =>
+      this.cancelledMock.has(r.runId) ? { ...r, state: 'CANCELLED' as MtaasRunState, queuePosition: undefined } : r
+    );
   }
 
   private mockRuns(query: MtaasRunQuery): MtaasPage<MtaasRun> {

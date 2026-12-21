@@ -5,6 +5,7 @@ import {
   MtaasResources,
   MtaasRunDetail,
   MtaasService,
+  isStoppable,
   mapProblemDetails,
 } from '../mtaas.service';
 
@@ -57,8 +58,17 @@ export class MtaasRunDetailComponent implements OnInit {
     });
   }
 
+  get canStop(): boolean {
+    return !!this.run && isStoppable(this.run.state);
+  }
+
   clone(): void {
     this.dialogRef.close({ clone: this.run });
+  }
+
+  /** The list owns confirm + stop + reload (same hand-off as clone), so close and let it take over. */
+  stop(): void {
+    this.dialogRef.close({ stop: this.run });
   }
 
   close(): void {
