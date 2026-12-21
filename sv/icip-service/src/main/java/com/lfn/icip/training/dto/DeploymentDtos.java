@@ -17,8 +17,12 @@ public final class DeploymentDtos {
 	public record DeploymentStep(String name, String state) {
 	}
 
-	/** Registration: state PENDING | REGISTERING | REGISTERED | FAILED. modelId is a string. */
-	public record DeploymentRegistration(String state, String modelId, String failureReason) {
+	/** Registration: state PENDING | REGISTERING | REGISTERED | FAILED. modelId is a string, modelName is the model's name. */
+	public record DeploymentRegistration(String state, String modelId, String modelName, String failureReason) {
+
+		public DeploymentRegistration(String state, String modelId, String failureReason) {
+			this(state, modelId, null, failureReason);
+		}
 	}
 
 	/** GET /deployments/{id}. state is DEPLOYING | RUNNING | STOPPING | STOPPED | COMPLETED | FAILED. */
@@ -45,7 +49,15 @@ public final class DeploymentDtos {
 	public record DeploymentCheckpoint(String checkpointId, Long step, String createdAt, Boolean valid) {
 	}
 
-	public record DeploymentCheckpoints(List<DeploymentCheckpoint> checkpoints) {
+	/**
+	 * unsupportedReason is set when checkpoints cannot be tracked for this deployment (for example a container
+	 * deployment with no training run). Null when checkpoints are tracked, even if the list is empty.
+	 */
+	public record DeploymentCheckpoints(List<DeploymentCheckpoint> checkpoints, String unsupportedReason) {
+
+		public DeploymentCheckpoints(List<DeploymentCheckpoint> checkpoints) {
+			this(checkpoints, null);
+		}
 	}
 
 	/** Response of stop, resume and registration retry (202). */

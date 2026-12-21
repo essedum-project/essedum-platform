@@ -10,7 +10,9 @@ import com.lfn.icip.training.dto.DeploymentDtos.DeploymentOperation;
 import com.lfn.icip.training.dto.DeploymentDtos.DeploymentResumeRequest;
 import com.lfn.icip.training.dto.DeploymentDtos.DeploymentStatus;
 import com.lfn.icip.training.exception.TrainingException.ForbiddenException;
+import com.lfn.icip.training.exception.TrainingException.ResourceNotFoundException;
 import com.lfn.icip.training.model.TrainingRun;
+import com.lfn.icip.training.service.ContainerDeploymentMonitor;
 import com.lfn.icip.training.service.DeploymentMonitorService;
 import com.lfn.icip.training.service.TrainingRunService;
 import com.lfn.icip.training.util.CallerProject;
@@ -30,36 +32,48 @@ public class TrainingMonitoringController {
 	private final DeploymentMonitorService monitor;
 	private final TrainingRunService runs;
 	private final CallerProject caller;
+	private final ContainerDeploymentMonitor containers;
 
 	@GetMapping
-	public DeploymentStatus status(@PathVariable String id) {
-		own(id);
+	public DeploymentStatus status(@PathVariable String id,
+			@RequestParam(value = "org", required = false) String org) {
+		if (!own(id)) {
+			return containers.status(id, org);
+		}
 		return monitor.status(id);
 	}
 
 	@GetMapping("/events")
 	public DeploymentEvents events(@PathVariable String id, @RequestParam(defaultValue = "0") long afterSequence,
 			@RequestParam(defaultValue = "50") int limit) {
-		own(id);
+		if (!own(id)) {
+			return containers.events(id, afterSequence);
+		}
 		return monitor.events(id, afterSequence, limit);
 	}
 
 	@GetMapping("/metrics")
 	public DeploymentMetricSeries metrics(@PathVariable String id, @RequestParam(required = false) String name) {
-		own(id);
+		if (!own(id)) {
+			return containers.metrics(id, name);
+		}
 		return monitor.metrics(id, name);
 	}
 
 	@GetMapping("/checkpoints")
 	public DeploymentCheckpoints checkpoints(@PathVariable String id) {
-		own(id);
+		if (!own(id)) {
+			return containers.checkpoints(id);
+		}
 		return monitor.checkpoints(id);
 	}
 
 	@PostMapping("/stop")
 	public ResponseEntity<DeploymentOperation> stop(@PathVariable String id,
 			@RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
-		own(id);
+		if (!own(id)) {
+			return ResponseEntity.accepted().body(containers.stop(id));
+		}
 		return ResponseEntity.accepted().body(monitor.stop(id, idempotencyKey));
 	}
 
@@ -67,22 +81,35 @@ public class TrainingMonitoringController {
 	public ResponseEntity<DeploymentOperation> resume(@PathVariable String id,
 			@RequestBody(required = false) DeploymentResumeRequest body,
 			@RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
-		own(id);
+		if (!own(id)) {
+			return ResponseEntity.accepted().body(containers.resume(id));
+		}
 		return ResponseEntity.accepted().body(monitor.resume(id, body, idempotencyKey));
 	}
 
 	@PostMapping("/registration/retry")
 	public ResponseEntity<DeploymentOperation> retryRegistration(@PathVariable String id,
 			@RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
-		own(id);
+		if (!own(id)) {
+			throw new ResourceNotFoundException("Run not found");
+		}
 		return ResponseEntity.accepted().body(monitor.retryRegistration(id, idempotencyKey));
 	}
 
-	/** 404 if the run does not exist; 403 if it belongs to another project. */
-	private void own(String deploymentId) {
-		TrainingRun run = runs.findByUuid(deploymentId);
+	/**
+	 * False when no run has this id (the read endpoints then try a container deployment of that name);
+	 * 403 if the run belongs to another project.
+	 */
+	private boolean own(String deploymentId) {
+		TrainingRun run;
+		try {
+			run = runs.findByUuid(deploymentId);
+		} catch (ResourceNotFoundException e) {
+			return false;
+		}
 		if (!Long.valueOf(caller.require()).equals(run.getProjectId())) {
 			throw new ForbiddenException("You do not have permission to view this deployment");
 		}
+		return true;
 	}
 }
