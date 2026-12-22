@@ -54,7 +54,7 @@ code { font-size: 11px; color: var(--mtd-accent); background: var(--mtd-surface-
   padding: 18px 22px;
   border-radius: 16px;
   color: #fff;
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 55%, #db2777 120%);
+  background: linear-gradient(135deg, #2f4a8a 0%, #4f3f8f 55%, #7a3b6b 120%);
   box-shadow: var(--mtd-shadow);
   position: relative;
   overflow: hidden;
@@ -66,7 +66,7 @@ code { font-size: 11px; color: var(--mtd-accent); background: var(--mtd-surface-
     width: 240px;
     height: 240px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.22), transparent 70%);
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.10), transparent 70%);
     pointer-events: none;
   }
 }
