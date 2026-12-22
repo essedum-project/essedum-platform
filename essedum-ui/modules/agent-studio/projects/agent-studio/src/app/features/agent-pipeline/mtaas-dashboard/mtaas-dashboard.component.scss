@@ -184,6 +184,8 @@ code { font-size: 11px; color: var(--mtd-accent); background: var(--mtd-surface-
   &--mem { --kpi-a: #a78bfa; --kpi-b: #7c3aed; }
   &--gpu { --kpi-a: #34d399; --kpi-b: #059669; }
   &--nodes { --kpi-a: #fbbf24; --kpi-b: #f97316; }
+  &--vram { --kpi-a: #f472b6; --kpi-b: #db2777; }
+  &--na { opacity: 0.75; }
 
   &__head {
     display: flex; align-items: center; gap: 6px;
@@ -405,6 +407,11 @@ code { font-size: 11px; color: var(--mtd-accent); background: var(--mtd-surface-
   }
   &[open] summary::before { transform: rotate(90deg); }
   .run-list, .mtd-note { padding: 0 12px 10px; }
+}
+.run-count {
+  margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: var(--mtd-surface-2); border: 1px solid var(--mtd-border);
+  display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--mtd-text);
+  strong { color: var(--mtd-accent); font-size: 13px; }
 }
 .run-list {
   list-style: none; margin: 0; padding: 0 12px 10px; display: flex; flex-direction: column; gap: 6px;

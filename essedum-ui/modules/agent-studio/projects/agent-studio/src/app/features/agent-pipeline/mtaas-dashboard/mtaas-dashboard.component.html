@@ -46,29 +46,30 @@
 
     <!-- Cluster KPIs: shown first so capacity is the first thing visible -->
     <section class="kpi-grid" *ngIf="info; else clusterUnavailable">
-      <div class="kpi kpi--cpu" *ngIf="showCpu">
+      <!-- Always four tiles; a missing resource shows 0 / 0 -->
+      <div class="kpi kpi--cpu">
         <div class="kpi__head"><mat-icon>memory</mat-icon><span>CPU cores</span></div>
-        <div class="kpi__value">{{ info.totalCpu | number: '1.0-1' }}</div>
-        <div class="kpi__sub">{{ cpuRequested | number: '1.0-1' }} requested · {{ cpuFree | number: '1.0-1' }} free</div>
-        <div class="bar"><span [style.width.%]="pct(cpuRequested, info.totalCpu)"></span></div>
+        <div class="kpi__value">{{ cpuRequested | number: '1.0-1' }} <small>/ {{ info.totalCpu ?? 0 | number: '1.0-1' }} cores</small></div>
+        <div class="kpi__sub">{{ cpuFree | number: '1.0-1' }} free · requested / total</div>
+        <div class="bar"><span [style.width.%]="pct(cpuRequested, info.totalCpu ?? 0)"></span></div>
       </div>
-      <div class="kpi kpi--mem" *ngIf="showCpu">
-        <div class="kpi__head"><mat-icon>developer_board</mat-icon><span>Memory</span></div>
-        <div class="kpi__value">{{ info.totalMemoryGi | number: '1.0-0' }} <small>GiB</small></div>
-        <div class="kpi__sub">{{ memoryRequestedGi | number: '1.0-1' }} requested · {{ memoryFreeGi | number: '1.0-1' }} GiB free</div>
-        <div class="bar"><span [style.width.%]="pct(memoryRequestedGi, info.totalMemoryGi)"></span></div>
-      </div>
-      <div class="kpi kpi--gpu" *ngIf="showGpu">
+      <div class="kpi kpi--gpu">
         <div class="kpi__head"><mat-icon>auto_awesome_mosaic</mat-icon><span>GPU Cores</span></div>
-        <div class="kpi__value">{{ info.freeGpus }} <small>/ {{ info.totalGpus }} free</small></div>
+        <div class="kpi__value">{{ info.freeGpus ?? 0 }} <small>/ {{ info.totalGpus ?? 0 }} free</small></div>
         <div class="kpi__sub">{{ gpusUsed }} in use · {{ info.gpuTypes?.length ? info.gpuTypes.join(', ') : 'no GPU types' }}</div>
-        <div class="bar"><span [style.width.%]="pct(gpusUsed, info.totalGpus)"></span></div>
+        <div class="bar"><span [style.width.%]="pct(gpusUsed, info.totalGpus ?? 0)"></span></div>
       </div>
-      <div class="kpi kpi--nodes">
-        <div class="kpi__head"><mat-icon>dns</mat-icon><span>Nodes</span></div>
-        <div class="kpi__value">{{ info.readyNodes }} <small>/ {{ info.nodeCount }} ready</small></div>
-        <div class="kpi__sub">{{ info.pools?.length || 0 }} node pool{{ info.pools?.length === 1 ? '' : 's' }}</div>
-        <div class="bar"><span [style.width.%]="pct(info.readyNodes, info.nodeCount)"></span></div>
+      <div class="kpi kpi--mem">
+        <div class="kpi__head"><mat-icon>developer_board</mat-icon><span>Memory</span></div>
+        <div class="kpi__value">{{ memoryRequestedGi | number: '1.0-0' }} <small>/ {{ info.totalMemoryGi ?? 0 | number: '1.0-0' }} GiB</small></div>
+        <div class="kpi__sub">{{ memoryFreeGi | number: '1.0-1' }} GiB free · requested / total</div>
+        <div class="bar"><span [style.width.%]="pct(memoryRequestedGi, info.totalMemoryGi ?? 0)"></span></div>
+      </div>
+      <div class="kpi kpi--vram" [class.kpi--na]="info.usage?.gpuVramTotalGi == null">
+        <div class="kpi__head"><mat-icon>sensors</mat-icon><span>GPU VRAM</span></div>
+        <div class="kpi__value">{{ info.usage?.gpuVramUsedGi ?? 0 | number: '1.0-0' }} <small>/ {{ info.usage?.gpuVramTotalGi ?? 0 | number: '1.0-0' }} GiB</small></div>
+        <div class="kpi__sub">{{ info.usage?.gpuVramTotalGi == null ? 'Not reported · GPU discovery not running' : 'GiB used / total' }}</div>
+        <div class="bar"><span [style.width.%]="pct(info.usage?.gpuVramUsedGi ?? 0, info.usage?.gpuVramTotalGi ?? 0)"></span></div>
       </div>
     </section>
     <ng-template #clusterUnavailable>
@@ -219,18 +220,26 @@
         </div>
         <p class="mtd-muted mtd-note" *ngIf="queueError">Queue unavailable: {{ queueError }}</p>
 
-        <details class="run-expand" [open]="open.queued" (toggle)="open.queued = $any($event.target).open">
+        <details *ngIf="queuedMine.length; else queuedCountOnly" class="run-expand" [open]="open.queued" (toggle)="open.queued = $any($event.target).open">
           <summary>Queued runs ({{ queuedRuns.length }})</summary>
-          <ul class="run-list" *ngIf="queuedRuns.length; else noQueued">
-            <li *ngFor="let q of queuedRuns; let i = index">
-              <span class="run-list__pos">#{{ q.position ?? i + 1 }}</span>
+          <ul class="run-list">
+            <li *ngFor="let q of queuedMine">
+              <span class="run-list__pos">#{{ q.position ?? 0 }}</span>
               <span class="run-list__name" [title]="q.runId">{{ q.name }}</span>
               <span class="mtd-muted" *ngIf="showGpu">{{ q.gpus }} GPU core{{ q.gpus === 1 ? '' : 's' }}</span>
-              <span class="chip-mine" *ngIf="q.mine">mine</span>
+              <span class="chip-mine">mine</span>
             </li>
           </ul>
-          <ng-template #noQueued><p class="mtd-muted mtd-note">Nothing is queued on this runtime.</p></ng-template>
+          <p class="mtd-muted mtd-note" *ngIf="queuedRuns.length > queuedMine.length">
+            {{ queuedRuns.length - queuedMine.length }} more from other projects (names not shared)
+          </p>
         </details>
+        <ng-template #queuedCountOnly>
+          <div class="run-count">
+            <span>Queued runs</span>
+            <strong>{{ queuedRuns.length }}</strong>
+          </div>
+        </ng-template>
 
         <details class="run-expand" [open]="open.running" (toggle)="open.running = $any($event.target).open">
           <summary>Running runs ({{ runningRuns.length }})</summary>

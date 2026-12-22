@@ -400,6 +400,11 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
       .sort((a, b) => (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER));
   }
 
+  /** Queued runs whose names are known (the caller's own project). Other projects' runs are not named by the API. */
+  get queuedMine(): QueuedRunView[] {
+    return this.queuedRuns.filter((q) => q.mine);
+  }
+
   /** Runs holding resources now (admitted or running) in the loaded sample. */
   get runningRuns(): MtaasRun[] {
     return this.runs.filter((r) => r.state === 'RUNNING' || r.state === 'ADMITTED');
