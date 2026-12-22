@@ -190,6 +190,15 @@ export interface MtaasClusterInfo {
   pools: MtaasClusterPool[];
   nodes: MtaasClusterNode[];
   fetchedAt?: string;
+  /** Live usage and GPU VRAM. Optional: the backend omits a field until metrics or GPU discovery provide it. */
+  usage?: MtaasClusterUsage | null;
+}
+
+export interface MtaasClusterUsage {
+  cpuUsedCores?: number | null;
+  memoryUsedGi?: number | null;
+  gpuVramTotalGi?: number | null;
+  gpuVramUsedGi?: number | null;
 }
 
 export interface MtaasClusterPool {
