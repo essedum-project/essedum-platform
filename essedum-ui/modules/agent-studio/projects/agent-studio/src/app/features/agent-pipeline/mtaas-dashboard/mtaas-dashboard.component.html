@@ -134,7 +134,7 @@
               {{ rc.error ? 'Unreachable' : rc.target.available ? 'Connected' : 'Disabled' }}
             </span>
             <span class="mtd-muted conn-list__detail">
-              {{ rc.error || (rc.info?.fetchedAt ? 'checked ' + (rc.info?.fetchedAt | date: 'mediumTime') : 'not checked yet') }}
+              {{ rc.error || (rc.info && lastUpdated ? 'checked ' + (lastUpdated | date: 'mediumTime') : 'not checked yet') }}
             </span>
           </li>
         </ul>
@@ -386,7 +386,7 @@
       <header class="mtd-card__head mtd-toggle" role="button" tabindex="0" [attr.aria-expanded]="open.config"
         (click)="toggle('config')" (keydown.enter)="toggle('config')">
         <h3><mat-icon>tune</mat-icon> Cluster configuration</h3>
-        <span class="mtd-muted" *ngIf="info.fetchedAt">Read {{ info.fetchedAt | date: 'mediumTime' }}</span>
+        <span class="mtd-muted" *ngIf="lastUpdated">Read {{ lastUpdated | date: 'mediumTime' }}</span>
         <mat-icon class="chev" [class.chev--open]="open.config">expand_more</mat-icon>
       </header>
       <dl class="config-grid">

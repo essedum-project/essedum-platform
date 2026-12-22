@@ -23,6 +23,7 @@ import { catchError, map, takeUntil, timeout } from 'rxjs/operators';
 import { PipelineCreateComponent } from '../../pipeline/pipeline-create/pipeline-create.component';
 import { DataPipelineWizardLocalComponent } from '../wizard/data-pipeline-wizard/data-pipeline-wizard.component';
 import { TrainingPipelineWizardLocalComponent } from '../wizard/training-pipeline-wizard/training-pipeline-wizard.component';
+import { MtaasDashboardComponent } from '../mtaas-dashboard/mtaas-dashboard.component';
 import { MtaasTabComponent } from '../mtaas-tab/mtaas-tab.component';
 import { MtaasWizardComponent } from '../mtaas-tab/mtaas-wizard/mtaas-wizard.component';
 
@@ -64,6 +65,7 @@ export class AgentPipelineDashboardComponent implements OnInit, OnChanges, OnDes
   pipelineMode: 'agent' | 'mcp' | 'app' | 'pipeline' | 'data' | 'training' | 'mtaas' | 'mtaas-dashboard' = 'mtaas-dashboard';
 
   @ViewChild(MtaasTabComponent) mtaasTab?: MtaasTabComponent;
+  @ViewChild(MtaasDashboardComponent) mtaasDashboard?: MtaasDashboardComponent;
 
   // Component state
   hoverStates: boolean[] = [];
@@ -715,6 +717,7 @@ export class AgentPipelineDashboardComponent implements OnInit, OnChanges, OnDes
 
 
   onRefresh(): void {
+    this.mtaasDashboard?.reload();
     this.tagrefresh = true;
     this.pageNumber = 1;
     this.pageSize = 8;

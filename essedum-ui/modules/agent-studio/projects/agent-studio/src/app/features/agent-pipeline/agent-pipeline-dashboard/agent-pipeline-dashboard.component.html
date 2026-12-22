@@ -201,7 +201,7 @@
   </div>
 
   <ng-container *ngIf="!loading && pipelineMode === 'mtaas-dashboard'">
-    <app-mtaas-dashboard></app-mtaas-dashboard>
+    <app-mtaas-dashboard (refreshed)="lastRefreshedTime = $event"></app-mtaas-dashboard>
   </ng-container>
 
   <ng-container *ngIf="!loading && pipelineMode === 'mtaas'">

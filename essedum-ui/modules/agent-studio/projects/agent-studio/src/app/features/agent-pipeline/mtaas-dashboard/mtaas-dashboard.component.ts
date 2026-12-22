@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 import { forkJoin, Observable, of, Subject, timer } from 'rxjs';
 import { catchError, map, switchMap, takeUntil, tap } from 'rxjs/operators';
 import {
@@ -150,6 +150,9 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
   executedTotal = 0;
   runsError: string | null = null;
 
+  /** Emits the time each snapshot was applied, so the page header can show the same refresh time. */
+  @Output() refreshed = new EventEmitter<Date>();
+
   lastUpdated: Date | null = null;
   refreshing = false;
 
@@ -172,6 +175,7 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     config: true,
   };
 
+  private emptyPanelsHandled = false;
   private reload$ = new Subject<void>();
   private destroy$ = new Subject<void>();
 
@@ -478,8 +482,24 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
       this.runsError = snapshot.runs.error;
       this.executedTotal = snapshot.finished.value ?? 0;
       this.lastUpdated = new Date();
+      this.collapseEmptyPanels();
+      this.refreshed.emit(this.lastUpdated);
     }
     this.cdr.markForCheck();
+  }
+
+  /** On the first load only, panels with nothing to show start collapsed; later toggles are the user's. */
+  private collapseEmptyPanels(): void {
+    if (this.emptyPanelsHandled) {
+      return;
+    }
+    this.emptyPanelsHandled = true;
+    const hasUsage = !!this.info?.usage &&
+      (this.info.usage.cpuUsedCores != null || this.info.usage.memoryUsedGi != null || this.info.usage.gpuVramTotalGi != null);
+    this.open.quota = !!this.quota;
+    this.open.runs = this.runTotal > 0;
+    this.open.queue = this.runningOnTarget > 0 || this.queuedOnTarget > 0 || this.projectGpusInUse > 0;
+    this.open.notice = hasUsage;
   }
 
   private sumNodes(pick: (n: MtaasClusterNode) => number): number {
