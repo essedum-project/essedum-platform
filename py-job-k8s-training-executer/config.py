@@ -39,6 +39,12 @@ NODE_POOL_LABELS = [s.strip() for s in _get("KUBERNETES", "node_pool_labels",
                     "kubernetes.azure.com/agentpool,agentpool,eks.amazonaws.com/nodegroup,cloud.google.com/gke-nodepool",
                     "NODE_POOL_LABELS").split(",") if s.strip()]
 CLUSTER_NAME = _get("KUBERNETES", "cluster_name", "", "CLUSTER_NAME")
+# /cluster/info "usage" block. Live CPU/memory come from metrics.k8s.io (needs metrics-server; AKS ships it).
+# GPU VRAM total = per-GPU memory in MiB (label set by NVIDIA GPU feature discovery) x GPUs on the node.
+# GPU VRAM used is read from a Prometheus that scrapes the DCGM exporter; leave the URL empty to report it as unknown.
+GPU_MEMORY_LABEL = _get("KUBERNETES", "gpu_memory_label", "nvidia.com/gpu.memory", "GPU_MEMORY_LABEL")
+PROMETHEUS_URL = _get("KUBERNETES", "prometheus_url", "", "PROMETHEUS_URL").rstrip("/")
+VRAM_USED_QUERY = _get("KUBERNETES", "vram_used_query", "sum(DCGM_FI_DEV_FB_USED)", "VRAM_USED_QUERY")  # MiB
 
 STORAGE_ENDPOINT = _get("STORAGE", "endpoint_url", "", "STORAGE_ENDPOINT_URL")
 STORAGE_BUCKET = _get("STORAGE", "bucket", "essedum-training", "STORAGE_BUCKET")

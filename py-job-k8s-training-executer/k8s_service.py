@@ -1,7 +1,10 @@
 """Thin wrapper over the Kubernetes API: create / status / stop / logs / capacity / health."""
+import json
 import logging
 import threading
 import time
+import urllib.parse
+import urllib.request
 
 from kubernetes import client, config as kconfig
 from kubernetes.client.rest import ApiException
@@ -19,15 +22,17 @@ class NotFound(Exception):
 
 
 class K8sService:
-    def __init__(self, batch=None, core=None, version=None, api_host=None):
+    def __init__(self, batch=None, core=None, version=None, api_host=None, custom=None):
         if batch is None:
             try:
                 kconfig.load_incluster_config()
             except kconfig.ConfigException:
                 kconfig.load_kube_config()
             batch, core, version = client.BatchV1Api(), client.CoreV1Api(), client.VersionApi()
+            custom = client.CustomObjectsApi()  # metrics.k8s.io
             api_host = client.Configuration.get_default_copy().host
         self.batch, self.core, self.version, self.api_host = batch, core, version, api_host
+        self.custom = custom
         self._cap_lock, self._cap, self._cap_ts = threading.Lock(), None, 0.0
         self._info_lock, self._info, self._info_ts = threading.Lock(), None, 0.0
 
@@ -268,8 +273,56 @@ class K8sService:
             "gpuTypes": sorted({t for p in pool_list for t in p["gpuTypes"]}),
             "pools": pool_list,
             "nodes": sorted(out_nodes, key=lambda n: n["name"]),
+            "usage": self._usage(nodes),
             "fetchedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         }
+
+    def _usage(self, nodes) -> dict:
+        """Live usage block. A value is None when its source is unavailable, never a guess."""
+        cpu_used, mem_used = self._node_usage()
+        vram_total, vram_used = self._gpu_vram(nodes)
+        return {"cpuUsedCores": cpu_used, "memoryUsedGi": mem_used,
+                "gpuVramTotalGi": vram_total, "gpuVramUsedGi": vram_used}
+
+    def _node_usage(self):
+        """(cpu cores, memory GiB) actually in use across nodes, from metrics.k8s.io (metrics-server)."""
+        if self.custom is None:
+            return None, None
+        try:
+            items = self.custom.list_cluster_custom_object("metrics.k8s.io", "v1beta1", "nodes").get("items", [])
+        except Exception as e:  # metrics-server missing, RBAC denied, API not ready
+            log.warning("node metrics unavailable: %s", type(e).__name__)
+            return None, None
+        if not items:
+            return None, None
+        cpu = sum(_qty((i.get("usage") or {}).get("cpu")) for i in items)
+        mem = sum(_qty((i.get("usage") or {}).get("memory")) for i in items)
+        return round(cpu, 2), round(mem / 2**30, 1)
+
+    def _gpu_vram(self, nodes):
+        """(total GiB, used GiB). Total from the GPU memory node label; used from DCGM via Prometheus when configured."""
+        total_mib = 0.0
+        for n in nodes:
+            gpus = int(_qty((n.status.allocatable or {}).get("nvidia.com/gpu")))
+            per_gpu = _qty((n.metadata.labels or {}).get(C.GPU_MEMORY_LABEL))
+            if gpus and per_gpu:
+                total_mib += gpus * per_gpu
+        if total_mib <= 0:
+            return None, None
+        return round(total_mib / 1024, 1), self._vram_used()
+
+    @staticmethod
+    def _vram_used():
+        if not C.PROMETHEUS_URL:
+            return None
+        try:
+            url = C.PROMETHEUS_URL + "/api/v1/query?" + urllib.parse.urlencode({"query": C.VRAM_USED_QUERY})
+            with urllib.request.urlopen(url, timeout=3) as r:  # nosec B310 - operator-configured URL
+                result = json.load(r)["data"]["result"]
+            return round(float(result[0]["value"][1]) / 1024, 1) if result else None
+        except Exception as e:
+            log.warning("GPU VRAM usage unavailable: %s", type(e).__name__)
+            return None
 
     # ---- health -------------------------------------------------------
     def health(self) -> dict:

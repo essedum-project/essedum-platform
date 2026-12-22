@@ -180,6 +180,48 @@ def test_cluster_info_nodes_pools_and_server():
     assert out["nodes"][0]["cpuRequested"] == 0.5 and out["nodes"][0]["memoryRequestedGi"] == 2.0
 
 
+def test_cluster_info_usage_cpu_memory_and_vram():
+    import k8s_service
+
+    gpu_node = NS(metadata=NS(name="g1", labels={"nvidia.com/gpu.memory": "16384"}), spec=NS(unschedulable=None),
+                  status=NS(allocatable={"cpu": "4", "memory": "16Gi", "nvidia.com/gpu": "2"},
+                            conditions=[NS(type="Ready", status="True")], node_info=None))
+
+    class Core:
+        def list_node(self):
+            return NS(items=[gpu_node])
+
+        def list_pod_for_all_namespaces(self, field_selector):
+            return NS(items=[])
+
+    class Custom:
+        def list_cluster_custom_object(self, group, version, plural):
+            assert (group, plural) == ("metrics.k8s.io", "nodes")
+            return {"items": [{"usage": {"cpu": "1500000000n", "memory": "4Gi"}},
+                              {"usage": {"cpu": "500m", "memory": "2Gi"}}]}
+
+    out = k8s_service.K8sService(batch=object(), core=Core(), custom=Custom())._compute_cluster_info()
+    assert out["usage"] == {"cpuUsedCores": 2.0, "memoryUsedGi": 6.0, "gpuVramTotalGi": 32.0, "gpuVramUsedGi": None}
+
+
+def test_cluster_info_usage_unavailable_is_null_not_zero():
+    import k8s_service
+
+    class Core:
+        def list_node(self):
+            return NS(items=[])
+
+        def list_pod_for_all_namespaces(self, field_selector):
+            return NS(items=[])
+
+    class Custom:
+        def list_cluster_custom_object(self, *a):
+            raise RuntimeError("metrics-server not installed")
+
+    out = k8s_service.K8sService(batch=object(), core=Core(), custom=Custom())._compute_cluster_info()
+    assert out["usage"] == {"cpuUsedCores": None, "memoryUsedGi": None, "gpuVramTotalGi": None, "gpuVramUsedGi": None}
+
+
 def test_create_idempotent_and_secret_ownership():
     import k8s_service
     created = {"secrets": [], "patched": []}
