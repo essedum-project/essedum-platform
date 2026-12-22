@@ -42,12 +42,12 @@ public final class TrainingDtos {
 
 	/**
 	 * One row of the run list. {@code state} is the UI vocabulary (EVALUATING is shown as RUNNING).
-	 * {@code queuePosition} is set only for QUEUED runs.
+	 * {@code queuePosition} is set only for QUEUED runs. {@code computeTargetId} is the runtime the run is on.
 	 */
 	public record RunSummary(String runId, String displayName, Long projectId, Long templateId, String templateName,
 			Integer templateVersion, String datasetId, String datasetVersion, Map<String, Object> resources, String state,
 			Short priority, Integer currentAttempt, Integer queuePosition, LocalDateTime createdAt, LocalDateTime startedAt,
-			LocalDateTime endedAt, String failureReason) {
+			LocalDateTime endedAt, String failureReason, Long computeTargetId) {
 	}
 
 	public record StepView(String stepName, Integer attemptNo, StepState state, Boolean cacheHit, String outputUri,
@@ -128,9 +128,17 @@ public final class TrainingDtos {
 	/**
 	 * One row of GET /queue. {@code projectId} is set only for the caller's own runs; other projects' rows carry null,
 	 * so the queue shows ordering and load without revealing which project a run belongs to.
-	 * {@code queuePosition} is set only for QUEUED rows.
+	 * {@code queuePosition} is set only for QUEUED rows. {@code computeTargetId} is the runtime the run is on.
 	 */
-	public record QueueEntry(String runId, Long projectId, String state, Integer gpus, Short priority, Integer queuePosition) {
+	public record QueueEntry(String runId, Long projectId, String state, Integer gpus, Short priority, Integer queuePosition,
+			Long computeTargetId) {
+	}
+
+	/**
+	 * Live connectivity of a target, for the user-facing health check. {@code reason} is set only when {@code ok} is false.
+	 * {@code checkedAt} is when the probe ran (not stored).
+	 */
+	public record TargetHealthView(Long targetId, Boolean ok, LocalDateTime checkedAt, String reason) {
 	}
 
 	// ---- user-facing views (any user with training:run; no executor URL, no credentials) ----

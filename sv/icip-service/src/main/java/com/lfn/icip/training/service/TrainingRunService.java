@@ -175,7 +175,7 @@ public class TrainingRunService {
 		if (req.organization() == null || req.organization().isBlank()) {
 			throw ValidationException.field("organization", "organization is required to resolve the dataset");
 		}
-		com.lfn.icip.dataset.model.ICIPDataset dataset = datasetService.getDataset(datasetIdOf(req), req.organization().trim());
+		com.lfn.icip.dataset.model.ICIPDataset dataset = datasetService.getDatasetVisibleToOrg(datasetIdOf(req), req.organization().trim());
 		if (dataset == null) {
 			throw ValidationException.field("dataset.id", "dataset not found in organization " + req.organization().trim());
 		}
@@ -235,7 +235,8 @@ public class TrainingRunService {
 		run.setComputeTargetId(target.getId());
 		run.setDatasetId(datasetIdOf(req));
 		run.setDatasetVersion(datasetVersionOf(req));
-		run.setOrganization(req.organization().trim());
+		// The dataset's owning organization: a globally published dataset belongs to another org than the caller's.
+		run.setOrganization(dataset.getOrganization() != null ? dataset.getOrganization() : req.organization().trim());
 		run.setDisplayName(cleanDisplayName(req.displayName()));
 		run.setParams(json(params));
 		run.setResources(json(resources));
@@ -276,10 +277,13 @@ public class TrainingRunService {
 	// ---- reads -----------------------------------------------------------
 
 	@Transactional(readOnly = true)
-	public Page<RunSummary> list(long projectId, RunState state, Long templateId, int page, int size) {
+	public Page<RunSummary> list(long projectId, RunState state, Long templateId, Long targetId, int page, int size) {
 		Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200));
 		Page<TrainingRun> result;
-		if (templateId == null) {
+		if (targetId != null) {
+			// One query covers the project, runtime, state and template filters, so each count is exact per runtime.
+			result = runRepository.findByProjectIdAndComputeTargetIdFiltered(projectId, targetId, state, templateId, pageable);
+		} else if (templateId == null) {
 			result = state == null
 					? runRepository.findByProjectIdOrderByQueuedAtDesc(projectId, pageable)
 					: runRepository.findByProjectIdAndStateOrderByQueuedAtDesc(projectId, state, pageable);
@@ -336,7 +340,7 @@ public class TrainingRunService {
 			// Other projects' runs keep their place in the queue but do not reveal their project.
 			Long projectId = Long.valueOf(callerProject).equals(r.getProjectId()) ? r.getProjectId() : null;
 			out.add(new QueueEntry(r.getRunUuid(), projectId, RunViews.uiState(r.getState()), gpusOf(r.getResources()),
-					r.getPriority(), queuePosition(r)));
+					r.getPriority(), queuePosition(r), r.getComputeTargetId()));
 		}
 		return out;
 	}
@@ -528,7 +532,7 @@ public class TrainingRunService {
 		return new RunSummary(r.getRunUuid(), r.getDisplayName(), r.getProjectId(), r.getTemplateId(), templateName,
 				r.getTemplateVersion(), r.getDatasetId(), r.getDatasetVersion(), RunViews.object(mapper, r.getResources()),
 				RunViews.uiState(r.getState()), r.getPriority(), r.getCurrentAttempt(), queuePosition(r), r.getQueuedAt(),
-				r.getStartedAt(), r.getEndedAt(), r.getFailureReason());
+				r.getStartedAt(), r.getEndedAt(), r.getFailureReason(), r.getComputeTargetId());
 	}
 
 	ActionResponse actionResponse(TrainingRun run, String operationId) {

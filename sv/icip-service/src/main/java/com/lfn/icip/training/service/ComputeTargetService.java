@@ -1,11 +1,13 @@
 package com.lfn.icip.training.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lfn.icip.training.dto.TrainingDtos.TargetHealthView;
 import com.lfn.icip.training.dto.TrainingDtos.TargetRequest;
 import com.lfn.icip.training.dto.TrainingDtos.TargetView;
 import com.lfn.icip.training.exception.TrainingException.ResourceNotFoundException;
@@ -56,6 +58,27 @@ public class ComputeTargetService {
 		}
 		repository.save(t);
 		return ok;
+	}
+
+	/**
+	 * Live connectivity for normal users (the runtime card's Connected state): the same executor /health probe as {@link #test},
+	 * but read-only. It does not change the stored status or last_checked_at; the admin test does that.
+	 */
+	@Transactional(readOnly = true)
+	public TargetHealthView health(Long id) {
+		ComputeTarget t = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Compute target not found"));
+		LocalDateTime checkedAt = com.lfn.icip.training.util.TrainingUtil.now();
+		if (!Boolean.TRUE.equals(t.getEnabled())) {
+			return new TargetHealthView(id, false, checkedAt, "Compute target is disabled");
+		}
+		try {
+			return executor.health(t)
+					? new TargetHealthView(id, true, checkedAt, null)
+					: new TargetHealthView(id, false, checkedAt, "Executor did not respond to /health");
+		} catch (RuntimeException e) {
+			// The message can carry internal endpoints, so the user sees a generic reason.
+			return new TargetHealthView(id, false, checkedAt, "Executor is unreachable");
+		}
 	}
 
 	private void apply(ComputeTarget t, TargetRequest req, boolean creating) {

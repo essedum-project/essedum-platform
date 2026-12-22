@@ -58,11 +58,19 @@ public final class ExecutorDtos {
 	public record Capacity(Integer totalGpus, Integer freeGpus) {
 	}
 
-	/** Response of GET /cluster/info: live server, node-pool and node view of the target's cluster. */
+	/**
+	 * Response of GET /cluster/info: live server, node-pool and node view of the target's cluster. {@code usage} is live
+	 * consumption (metrics-server) and GPU VRAM; it is null until the executor reports it.
+	 */
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	public record ClusterInfo(ClusterServer server, Integer nodeCount, Integer readyNodes, Double totalCpu,
 			Double totalMemoryGi, Integer totalGpus, Integer freeGpus, List<String> gpuTypes, List<ClusterPool> pools,
-			List<ClusterNode> nodes, String fetchedAt) {
+			List<ClusterNode> nodes, String fetchedAt, ClusterUsage usage) {
+	}
+
+	/** Live usage of the cluster. Each field is null when the executor cannot measure it (e.g. no metrics-server, no GPU discovery). */
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record ClusterUsage(Double cpuUsedCores, Double memoryUsedGi, Double gpuVramTotalGi, Double gpuVramUsedGi) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

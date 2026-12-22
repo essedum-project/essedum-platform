@@ -25,6 +25,15 @@ public interface TrainingRunRepository extends JpaRepository<TrainingRun, Long> 
 	Page<TrainingRun> findByProjectIdAndTemplateIdOrderByQueuedAtDesc(Long projectId, Long templateId, Pageable pageable);
 	Page<TrainingRun> findByProjectIdAndTemplateIdAndStateOrderByQueuedAtDesc(Long projectId, Long templateId, RunState state,
 			Pageable pageable);
+
+	/** Runs of one project on one target, newest first. A null state or templateId leaves that filter off. */
+	@Query(value = "select r from TrainingRun r where r.projectId = :projectId and r.computeTargetId = :targetId"
+			+ " and (:state is null or r.state = :state) and (:templateId is null or r.templateId = :templateId)"
+			+ " order by r.queuedAt desc",
+			countQuery = "select count(r) from TrainingRun r where r.projectId = :projectId and r.computeTargetId = :targetId"
+			+ " and (:state is null or r.state = :state) and (:templateId is null or r.templateId = :templateId)")
+	Page<TrainingRun> findByProjectIdAndComputeTargetIdFiltered(@Param("projectId") Long projectId, @Param("targetId") Long targetId,
+			@Param("state") RunState state, @Param("templateId") Long templateId, Pageable pageable);
 	List<TrainingRun> findByComputeTargetIdAndStateOrderByPriorityDescQueuedAtAsc(Long computeTargetId, RunState state);
 	List<TrainingRun> findByComputeTargetIdAndStateIn(Long computeTargetId, Collection<RunState> states);
 	List<TrainingRun> findByStateIn(Collection<RunState> states);
