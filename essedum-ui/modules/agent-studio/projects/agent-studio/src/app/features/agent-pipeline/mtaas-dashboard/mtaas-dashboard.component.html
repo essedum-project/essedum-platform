@@ -46,17 +46,17 @@
 
     <!-- Cluster KPIs: shown first so capacity is the first thing visible -->
     <section class="kpi-grid" *ngIf="info; else clusterUnavailable">
-      <!-- GPU tiles only when the runtime has GPU nodes; CPU and memory always show -->
+      <!-- Always four tiles in this order; a metric with no data shows 0 / 0 -->
       <div class="kpi kpi--cpu">
-        <div class="kpi__head"><mat-icon>memory</mat-icon><span>CPU cores</span></div>
+        <div class="kpi__head"><mat-icon>memory</mat-icon><span>CPU Cores</span></div>
         <div class="kpi__value">{{ cpuRequested | number: '1.0-1' }} <small>/ {{ info.totalCpu ?? 0 | number: '1.0-1' }} cores</small></div>
         <div class="kpi__sub">{{ cpuFree | number: '1.0-1' }} free · requested / total</div>
         <div class="bar"><span [style.width.%]="pct(cpuRequested, info.totalCpu ?? 0)"></span></div>
       </div>
-      <div class="kpi kpi--gpu" *ngIf="showGpu">
+      <div class="kpi kpi--gpu" [class.kpi--na]="!showGpu">
         <div class="kpi__head"><mat-icon>auto_awesome_mosaic</mat-icon><span>GPU Cores</span></div>
-        <div class="kpi__value">{{ info.freeGpus ?? 0 }} <small>/ {{ info.totalGpus ?? 0 }} free</small></div>
-        <div class="kpi__sub">{{ gpusUsed }} in use · {{ info.gpuTypes?.length ? info.gpuTypes.join(', ') : 'no GPU types' }}</div>
+        <div class="kpi__value">{{ gpusUsed }} <small>/ {{ info.totalGpus ?? 0 }} GPUs</small></div>
+        <div class="kpi__sub">{{ info.freeGpus ?? 0 }} free · {{ info.gpuTypes?.length ? info.gpuTypes.join(', ') : 'no GPU types' }}</div>
         <div class="bar"><span [style.width.%]="pct(gpusUsed, info.totalGpus ?? 0)"></span></div>
       </div>
       <div class="kpi kpi--mem">
@@ -65,7 +65,7 @@
         <div class="kpi__sub">{{ memoryFreeGi | number: '1.0-1' }} GiB free · requested / total</div>
         <div class="bar"><span [style.width.%]="pct(memoryRequestedGi, info.totalMemoryGi ?? 0)"></span></div>
       </div>
-      <div class="kpi kpi--vram" *ngIf="showGpu" [class.kpi--na]="info.usage?.gpuVramTotalGi == null">
+      <div class="kpi kpi--vram" [class.kpi--na]="info.usage?.gpuVramTotalGi == null">
         <div class="kpi__head"><mat-icon>sensors</mat-icon><span>GPU VRAM</span></div>
         <div class="kpi__value">{{ info.usage?.gpuVramUsedGi ?? 0 | number: '1.0-0' }} <small>/ {{ info.usage?.gpuVramTotalGi ?? 0 | number: '1.0-0' }} GiB</small></div>
         <div class="kpi__sub">{{ info.usage?.gpuVramTotalGi == null ? 'Not reported · GPU discovery not running' : 'GiB used / total' }}</div>
