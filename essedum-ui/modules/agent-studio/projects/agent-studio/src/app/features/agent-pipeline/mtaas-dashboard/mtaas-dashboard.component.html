@@ -46,14 +46,14 @@
 
     <!-- Cluster KPIs: shown first so capacity is the first thing visible -->
     <section class="kpi-grid" *ngIf="info; else clusterUnavailable">
-      <!-- Always four tiles; a missing resource shows 0 / 0 -->
+      <!-- GPU tiles only when the runtime has GPU nodes; CPU and memory always show -->
       <div class="kpi kpi--cpu">
         <div class="kpi__head"><mat-icon>memory</mat-icon><span>CPU cores</span></div>
         <div class="kpi__value">{{ cpuRequested | number: '1.0-1' }} <small>/ {{ info.totalCpu ?? 0 | number: '1.0-1' }} cores</small></div>
         <div class="kpi__sub">{{ cpuFree | number: '1.0-1' }} free · requested / total</div>
         <div class="bar"><span [style.width.%]="pct(cpuRequested, info.totalCpu ?? 0)"></span></div>
       </div>
-      <div class="kpi kpi--gpu">
+      <div class="kpi kpi--gpu" *ngIf="showGpu">
         <div class="kpi__head"><mat-icon>auto_awesome_mosaic</mat-icon><span>GPU Cores</span></div>
         <div class="kpi__value">{{ info.freeGpus ?? 0 }} <small>/ {{ info.totalGpus ?? 0 }} free</small></div>
         <div class="kpi__sub">{{ gpusUsed }} in use · {{ info.gpuTypes?.length ? info.gpuTypes.join(', ') : 'no GPU types' }}</div>
@@ -65,7 +65,7 @@
         <div class="kpi__sub">{{ memoryFreeGi | number: '1.0-1' }} GiB free · requested / total</div>
         <div class="bar"><span [style.width.%]="pct(memoryRequestedGi, info.totalMemoryGi ?? 0)"></span></div>
       </div>
-      <div class="kpi kpi--vram" [class.kpi--na]="info.usage?.gpuVramTotalGi == null">
+      <div class="kpi kpi--vram" *ngIf="showGpu" [class.kpi--na]="info.usage?.gpuVramTotalGi == null">
         <div class="kpi__head"><mat-icon>sensors</mat-icon><span>GPU VRAM</span></div>
         <div class="kpi__value">{{ info.usage?.gpuVramUsedGi ?? 0 | number: '1.0-0' }} <small>/ {{ info.usage?.gpuVramTotalGi ?? 0 | number: '1.0-0' }} GiB</small></div>
         <div class="kpi__sub">{{ info.usage?.gpuVramTotalGi == null ? 'Not reported · GPU discovery not running' : 'GiB used / total' }}</div>
@@ -94,14 +94,12 @@
         <div class="runtime-grid">
           <button type="button" class="runtime-card" *ngFor="let rc of runtimeCards"
             [class.runtime-card--active]="rc.target.id === selectedTargetId"
-            [class.runtime-card--off]="!rc.target.available || !!rc.error"
+            [class.runtime-card--off]="rc.link === 'off' || rc.link === 'bad'"
             [attr.aria-pressed]="rc.target.id === selectedTargetId"
             (click)="selectTarget(rc.target.id)">
             <div class="runtime-card__top">
               <span class="runtime-card__name">{{ rc.target.name }}</span>
-              <span class="conn" [ngClass]="rc.error ? 'conn--bad' : rc.target.available ? 'conn--ok' : 'conn--off'">
-                {{ rc.error ? 'Unreachable' : rc.target.available ? 'Connected' : 'Disabled' }}
-              </span>
+              <span class="conn" [ngClass]="rc.linkClass">{{ rc.linkLabel }}</span>
             </div>
             <div class="runtime-card__meta">{{ rc.kindLabel }}<ng-container *ngIf="rc.target.gpuTypes?.length"> · {{ rc.target.gpuTypes.join(', ') }}</ng-container></div>
             <div class="runtime-card__stats" *ngIf="rc.info; else rcNoInfo">
@@ -111,7 +109,7 @@
               <div><span>Nodes</span><strong>{{ rc.info.readyNodes }} / {{ rc.info.nodeCount }}</strong><em>ready</em></div>
             </div>
             <ng-template #rcNoInfo>
-              <p class="mtd-muted mtd-note">{{ rc.error || (rc.target.available ? 'Reading capacity…' : 'Runtime is disabled') }}</p>
+              <p class="mtd-muted mtd-note">{{ rc.linkReason || rc.error || (rc.target.available ? 'Reading capacity…' : 'Runtime is disabled') }}</p>
             </ng-template>
           </button>
         </div>
@@ -130,11 +128,9 @@
         <ul class="conn-list">
           <li *ngFor="let rc of runtimeCards">
             <span class="conn-list__name">{{ rc.target.name }}</span>
-            <span class="conn" [ngClass]="rc.error ? 'conn--bad' : rc.target.available ? 'conn--ok' : 'conn--off'">
-              {{ rc.error ? 'Unreachable' : rc.target.available ? 'Connected' : 'Disabled' }}
-            </span>
+            <span class="conn" [ngClass]="rc.linkClass">{{ rc.linkLabel }}</span>
             <span class="mtd-muted conn-list__detail">
-              {{ rc.error || (rc.info && lastUpdated ? 'checked ' + (lastUpdated | date: 'mediumTime') : 'not checked yet') }}
+              {{ rc.linkReason || (rc.checkedAt ? 'checked ' + (rc.checkedAt | date: 'mediumTime') : 'not checked yet') }}
             </span>
           </li>
         </ul>
@@ -242,7 +238,7 @@
         </ng-template>
 
         <details class="run-expand" [open]="open.running" (toggle)="open.running = $any($event.target).open">
-          <summary>Running runs ({{ runningRuns.length }})</summary>
+          <summary>Running runs ({{ runningOnTarget }})</summary>
           <ul class="run-list" *ngIf="runningRuns.length; else noRunning">
             <li *ngFor="let r of runningRuns">
               <span class="run-list__name" [title]="r.runId">{{ r.displayName || r.templateName }}</span>
@@ -250,7 +246,10 @@
               <app-mtaas-status-badge [state]="r.state"></app-mtaas-status-badge>
             </li>
           </ul>
-          <ng-template #noRunning><p class="mtd-muted mtd-note">Nothing is running in the latest runs sample.</p></ng-template>
+          <ng-template #noRunning>
+            <p class="mtd-muted mtd-note" *ngIf="runningOnTarget; else nothingRunning">Names for these runs are not in the latest {{ runs.length }} runs.</p>
+            <ng-template #nothingRunning><p class="mtd-muted mtd-note">Nothing is running.</p></ng-template>
+          </ng-template>
         </details>
       </div>
 
@@ -263,12 +262,12 @@
         </header>
         <div class="runs-active">
           <span class="runs-active__num">{{ activeRuns }}</span>
-          <span class="mtd-muted">active in the latest {{ runs.length }} runs<span *ngIf="runsSampled"> (sample)</span></span>
+          <span class="mtd-muted">active of {{ runTotal }} runs on this runtime</span>
         </div>
         <ul class="state-list" *ngIf="stateBreakdown.length; else noRuns">
           <li *ngFor="let s of stateBreakdown">
             <app-mtaas-status-badge [state]="s.state"></app-mtaas-status-badge>
-            <div class="bar"><span [style.width.%]="pct(s.count, runs.length)"></span></div>
+            <div class="bar"><span [style.width.%]="pct(s.count, runTotal)"></span></div>
             <strong>{{ s.count }}</strong>
           </li>
         </ul>

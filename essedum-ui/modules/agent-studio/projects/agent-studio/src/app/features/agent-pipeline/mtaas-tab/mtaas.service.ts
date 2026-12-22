@@ -58,6 +58,7 @@ export interface MtaasRun {
   state: MtaasRunState;
   queuePosition?: number;
   createdAt: string;
+  computeTargetId?: number | null;
 }
 
 export interface MtaasRunAttempt {
@@ -92,6 +93,8 @@ export interface MtaasRunQuery {
   projectId?: number;
   state: MtaasRunState | '';
   templateId: number | null;
+  /** Only runs on this compute target (runtime). Omitted or null means all targets. */
+  targetId?: number | null;
   page: number;
   size: number;
 }
@@ -217,6 +220,14 @@ export interface MtaasClusterUsage {
   gpuVramUsedGi?: number | null;
 }
 
+/** GET /training/targets/{id}/health: live connectivity probe of a runtime. reason is set only when ok is false. */
+export interface MtaasTargetHealth {
+  targetId: number;
+  ok: boolean;
+  checkedAt: string;
+  reason?: string | null;
+}
+
 export interface MtaasClusterPool {
   pool: string;
   instanceType?: string | null;
@@ -258,6 +269,8 @@ export interface MtaasQueueEntry {
   gpus: number;
   priority: number;
   queuePosition?: number | null;
+  /** Runtime the run is on. */
+  computeTargetId?: number | null;
 }
 
 export interface MtaasSubmitRequest {
@@ -864,6 +877,9 @@ export class MtaasService {
       if (query.templateId !== null && query.templateId !== undefined) {
         params['templateId'] = query.templateId;
       }
+      if (query.targetId !== null && query.targetId !== undefined) {
+        params['targetId'] = query.targetId;
+      }
       return this.http
         .get<MtaasPage<MtaasRun>>(`${this.baseUrl}/training/runs`, { params })
         .pipe(map((page) => ({ ...page, content: page.content.map((r) => normalizeRun(r)) })));
@@ -936,14 +952,17 @@ export class MtaasService {
           .pipe(map((list) => list.map(normalizeTarget)));
   }
 
-  /** GET /training/connections?org: the organization's connections, each with the compute target it selects. */
+  /**
+   * GET /training/targets/connections?org: the organization's connections, each with the compute target it selects.
+   * Uses the /training/targets/** path because the API gateway does not route /training/connections.
+   */
   getConnections(): Observable<MtaasConnection[]> {
     if (this.USE_MOCK) {
       return of(MOCK_CONNECTIONS).pipe(delay(300));
     }
     const org = sessionStorage.getItem('organization') ?? '';
     return this.http
-      .get<MtaasConnection[]>(`${this.baseUrl}/training/connections`, { params: { org } })
+      .get<MtaasConnection[]>(`${this.baseUrl}/training/targets/connections`, { params: { org } })
       .pipe(map((list) => list ?? []));
   }
 
@@ -961,6 +980,21 @@ export class MtaasService {
       server: { clusterName: 'mock-aks', namespace: 'essedum-training', version: 'v1.30.3', platform: 'linux/amd64' },
       nodeCount: 2, readyNodes: 2, totalCpu: 47.8, totalMemoryGi: 420, totalGpus: 2, freeGpus: 1,
       gpuTypes: pool.gpuTypes, pools: [pool], nodes: [], fetchedAt: new Date().toISOString(),
+    }).pipe(delay(300));
+  }
+
+  /** GET /training/targets/{id}/health: live connectivity of the runtime, available to all training users. */
+  getTargetHealth(targetId: number): Observable<MtaasTargetHealth> {
+    if (!this.USE_MOCK) {
+      return this.http.get<MtaasTargetHealth>(`${this.baseUrl}/training/targets/${targetId}/health`);
+    }
+    const target = MOCK_COMPUTE_TARGETS.find((c) => c.id === targetId);
+    const ok = target?.available !== false;
+    return of<MtaasTargetHealth>({
+      targetId,
+      ok,
+      checkedAt: new Date().toISOString(),
+      reason: ok ? null : 'Runtime is disabled',
     }).pipe(delay(300));
   }
 
@@ -1119,6 +1153,9 @@ export class MtaasService {
     }
     if (query.templateId !== null && query.templateId !== undefined) {
       filtered = filtered.filter((r) => r.templateId === query.templateId);
+    }
+    if (query.targetId !== null && query.targetId !== undefined) {
+      filtered = filtered.filter((r) => r.computeTargetId === query.targetId);
     }
     const size = query.size > 0 ? query.size : 8;
     const page = Math.max(0, query.page);

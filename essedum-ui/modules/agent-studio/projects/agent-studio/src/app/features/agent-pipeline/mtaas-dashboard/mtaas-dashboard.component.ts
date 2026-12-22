@@ -11,14 +11,14 @@ import {
   MtaasRun,
   MtaasRunState,
   MtaasService,
-  queuedCount,
+  MtaasTargetHealth,
   sessionProjectId,
   usedGpusFor,
 } from '../mtaas-tab/mtaas.service';
 
 /** Auto-refresh period for the live status of the selected target. */
 const REFRESH_MS = 20000;
-/** Runs fetched for the state breakdown; the total comes from the API's totalElements. */
+/** Runs of the selected runtime loaded to name running and queued runs. Counts come from per-state totals, not this sample. */
 const RUN_SAMPLE_SIZE = 100;
 
 const FINISHED_STATES: MtaasRunState[] = ['SUCCEEDED', 'FAILED', 'CANCELLED'];
@@ -41,10 +41,14 @@ interface Safe<T> {
   error: string | null;
 }
 
-/** Cluster info for one K8S runtime (compute target), read in the same refresh as the selected target. */
+/** Cluster info and live connectivity for one K8S runtime (compute target), read in the same refresh. */
 interface RuntimeSnapshot extends Safe<MtaasClusterInfo> {
   targetId: number;
+  health: Safe<MtaasTargetHealth>;
 }
+
+/** Run count per state on the selected target, from state-filtered totals. */
+type StateCounts = Partial<Record<MtaasRunState, number>>;
 
 interface Snapshot {
   targetId: number;
@@ -52,15 +56,23 @@ interface Snapshot {
   quota: Safe<MtaasQuota>;
   queue: Safe<MtaasQueueEntry[]>;
   runs: Safe<{ content: MtaasRun[]; totalElements: number }>;
-  /** Total of runs in the finished states, summed from state-filtered totals. */
-  finished: Safe<number>;
+  stateCounts: Safe<StateCounts>;
 }
 
-/** One K8S runtime card, derived from its cluster info. */
+/** Connectivity of a runtime: the admin-free health probe, plus whether its cluster info could be read. */
+export type RuntimeLink = 'ok' | 'bad' | 'off' | 'unknown';
+
+/** One K8S runtime card, derived from its cluster info and health. */
 export interface RuntimeCard {
   target: MtaasComputeTarget;
   info: MtaasClusterInfo | null;
   error: string | null;
+  link: RuntimeLink;
+  linkLabel: string;
+  linkClass: string;
+  /** Why the runtime is unreachable, from the health probe or the cluster-info call. */
+  linkReason: string | null;
+  checkedAt: string | null;
   cpuRequested: number;
   memoryRequestedGi: number;
   gpusFree: number;
@@ -73,6 +85,30 @@ export interface RuntimeCard {
 /** What a runtime offers, read from its cluster info: CPU nodes, GPU nodes, or both. */
 export function capabilityOf(info: MtaasClusterInfo | null | undefined): { cpu: boolean; gpu: boolean } {
   return { cpu: (info?.totalCpu ?? 0) > 0, gpu: (info?.totalGpus ?? 0) > 0 };
+}
+
+/** Connected only when the health probe says so; a failed cluster-info call or a failed probe means unreachable. */
+export function runtimeLinkOf(available: boolean, clusterError: string | null, health: MtaasTargetHealth | null): RuntimeLink {
+  if (!available) {
+    return 'off';
+  }
+  if (clusterError || health?.ok === false) {
+    return 'bad';
+  }
+  return health?.ok === true ? 'ok' : 'unknown';
+}
+
+export function runtimeLinkLabel(link: RuntimeLink): string {
+  switch (link) {
+    case 'ok':
+      return 'Connected';
+    case 'bad':
+      return 'Unreachable';
+    case 'off':
+      return 'Disabled';
+    default:
+      return 'Checking…';
+  }
 }
 
 export function capabilityLabel(cap: { cpu: boolean; gpu: boolean }): string {
@@ -144,11 +180,14 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
   quotaError: string | null = null;
   queue: MtaasQueueEntry[] = [];
   queueError: string | null = null;
+  /** Runs of the selected runtime, for names only. */
   runs: MtaasRun[] = [];
+  /** All runs on the selected runtime, from the API's totalElements. */
   runTotal = 0;
-  /** Finished runs (succeeded, failed, cancelled) from state-filtered totals, not the sample. */
-  executedTotal = 0;
   runsError: string | null = null;
+  /** Run counts per state on the selected runtime, from state-filtered totals. */
+  stateCounts: StateCounts = {};
+  stateCountsError: string | null = null;
 
   /** Emits the time each snapshot was applied, so the page header can show the same refresh time. */
   @Output() refreshed = new EventEmitter<Date>();
@@ -291,12 +330,23 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     return Math.max(0, (this.quota?.maxConcurrentGpus ?? 0) - this.projectGpusInUse);
   }
 
-  get queuedOnTarget(): number {
-    return queuedCount(this.queue);
+  private stateCount(state: MtaasRunState): number {
+    return this.stateCounts[state] ?? 0;
   }
 
+  /** Runs queued on the selected runtime, from the state total. */
+  get queuedOnTarget(): number {
+    return this.stateCount('QUEUED');
+  }
+
+  /** Runs holding GPUs on the selected runtime (admitted or running), from the state totals. */
   get runningOnTarget(): number {
-    return this.queue.filter((e) => e.state === 'ADMITTED' || e.state === 'RUNNING').length;
+    return this.stateCount('RUNNING') + this.stateCount('ADMITTED');
+  }
+
+  /** Runs that finished on the selected runtime (succeeded, failed, cancelled), from the state totals. */
+  get executedTotal(): number {
+    return FINISHED_STATES.reduce((sum, s) => sum + this.stateCount(s), 0);
   }
 
   get myQueuedRuns(): number {
@@ -304,24 +354,16 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
   }
 
   get stateBreakdown(): { state: MtaasRunState; count: number }[] {
-    const counts = new Map<MtaasRunState, number>();
-    for (const run of this.runs) {
-      counts.set(run.state, (counts.get(run.state) ?? 0) + 1);
-    }
-    return STATE_ORDER.filter((s) => counts.has(s)).map((state) => ({ state, count: counts.get(state) ?? 0 }));
+    return STATE_ORDER.filter((s) => this.stateCount(s) > 0).map((state) => ({ state, count: this.stateCount(state) }));
   }
 
   get activeRuns(): number {
-    return this.runs.filter((r) => r.state === 'RUNNING' || r.state === 'ADMITTED' || r.state === 'RETRYING').length;
+    return this.stateCount('RUNNING') + this.stateCount('ADMITTED') + this.stateCount('RETRYING');
   }
 
-  get runsSampled(): boolean {
-    return this.runTotal > this.runs.length;
-  }
-
-  /** Runtimes that are enabled and answered the cluster-info call. */
+  /** Runtimes whose link is up (health probe ok). */
   get connectedCount(): number {
-    return this.runtimeCards.filter((rc) => rc.target.available && !rc.error).length;
+    return this.runtimeCards.filter((rc) => rc.link === 'ok').length;
   }
 
   get health(): 'ok' | 'warn' | 'bad' | 'unknown' {
@@ -365,10 +407,18 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
       const snap = this.runtimes.find((r) => r.targetId === target.id);
       const info = snap?.value ?? null;
       const cap = capabilityOf(info);
+      const error = snap?.error ?? null;
+      const health = snap?.health.value ?? null;
+      const link = runtimeLinkOf(target.available !== false, error, health);
       return {
         target,
         info,
-        error: snap?.error ?? null,
+        error,
+        link,
+        linkLabel: runtimeLinkLabel(link),
+        linkClass: link === 'ok' ? 'conn--ok' : link === 'bad' ? 'conn--bad' : 'conn--off',
+        linkReason: link === 'bad' ? health?.reason ?? error ?? snap?.health.error ?? null : null,
+        checkedAt: health?.checkedAt ?? null,
         cpuRequested: sumNodeField(info, (n) => n.cpuRequested),
         memoryRequestedGi: sumNodeField(info, (n) => n.memoryRequestedGi),
         gpusFree: info?.freeGpus ?? 0,
@@ -414,8 +464,11 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     return this.runs.filter((r) => r.state === 'RUNNING' || r.state === 'ADMITTED');
   }
 
+  /** GPU cores held on the selected runtime, from the queue (exact for every run, not only the sample). */
   get runningGpus(): number {
-    return this.runningRuns.reduce((sum, r) => sum + (r.gpus || 0), 0);
+    return this.queue
+      .filter((e) => e.state === 'ADMITTED' || e.state === 'RUNNING')
+      .reduce((sum, e) => sum + (e.gpus || 0), 0);
   }
 
   get runningCpu(): number {
@@ -425,7 +478,6 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
   get runningMemoryGi(): number {
     return this.runningRuns.reduce((sum, r) => sum + parseMemoryGi(r.memory), 0);
   }
-
 
   // ── Loading ────────────────────────────────────────────────────────────────
 
@@ -438,7 +490,12 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     const projectId = this.projectId;
     const noQuota = of<Safe<MtaasQuota>>({ value: null, error: null });
     const runtimeCalls = this.targets.map((t) =>
-      safe(this.service.getClusterInfo(t.id)).pipe(map((res) => ({ targetId: t.id, ...res })))
+      forkJoin({
+        cluster: safe(this.service.getClusterInfo(t.id)),
+        health: safe(this.service.getTargetHealth(t.id)),
+      }).pipe(
+        map(({ cluster, health }) => ({ targetId: t.id, ...cluster, health }))
+      )
     );
     return forkJoin({
       runtimes: runtimeCalls.length ? forkJoin(runtimeCalls) : of<RuntimeSnapshot[]>([]),
@@ -452,18 +509,22 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
               }))
             ),
       queue: safe(this.service.getQueue(targetId)),
-      runs: safe(this.service.getRuns({ state: '', templateId: null, page: 0, size: RUN_SAMPLE_SIZE })),
-      finished: safe(this.countFinishedRuns()),
+      runs: safe(this.service.getRuns({ state: '', templateId: null, targetId, page: 0, size: RUN_SAMPLE_SIZE })),
+      stateCounts: safe(this.countRunsByState(targetId)),
     }).pipe(map((parts) => ({ targetId, ...parts })));
   }
 
-  /** Sums the totals of each finished state. Size 1 because only totalElements is used. */
-  private countFinishedRuns(): Observable<number> {
+  /** Total runs per state on the target. Size 1 because only totalElements is used. */
+  private countRunsByState(targetId: number): Observable<StateCounts> {
     return forkJoin(
-      FINISHED_STATES.map((state) =>
-        this.service.getRuns({ state, templateId: null, page: 0, size: 1 }).pipe(map((page) => page.totalElements))
+      STATE_ORDER.map((state) =>
+        this.service
+          .getRuns({ state, templateId: null, targetId, page: 0, size: 1 })
+          .pipe(map((page) => ({ state, count: page.totalElements })))
       )
-    ).pipe(map((totals) => totals.reduce((sum, n) => sum + n, 0)));
+    ).pipe(
+      map((totals) => totals.reduce<StateCounts>((counts, t) => ({ ...counts, [t.state]: t.count }), {}))
+    );
   }
 
   private applySnapshot(snapshot: Snapshot | null): void {
@@ -480,7 +541,8 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
       this.runs = snapshot.runs.value?.content ?? [];
       this.runTotal = snapshot.runs.value?.totalElements ?? 0;
       this.runsError = snapshot.runs.error;
-      this.executedTotal = snapshot.finished.value ?? 0;
+      this.stateCounts = snapshot.stateCounts.value ?? {};
+      this.stateCountsError = snapshot.stateCounts.error;
       this.lastUpdated = new Date();
       this.collapseEmptyPanels();
       this.refreshed.emit(this.lastUpdated);
