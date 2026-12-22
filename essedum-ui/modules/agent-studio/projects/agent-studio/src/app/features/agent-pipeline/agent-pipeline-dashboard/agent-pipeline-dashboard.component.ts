@@ -61,7 +61,7 @@ export class AgentPipelineDashboardComponent implements OnInit, OnChanges, OnDes
   readonly SERVICE_V1 = 'pipelineagent';
 
   // Pipeline Mode Support
-  pipelineMode: 'agent' | 'mcp' | 'app' | 'pipeline' | 'data' | 'training' | 'mtaas' | 'mtaas-dashboard' = 'agent';
+  pipelineMode: 'agent' | 'mcp' | 'app' | 'pipeline' | 'data' | 'training' | 'mtaas' | 'mtaas-dashboard' = 'mtaas-dashboard';
 
   @ViewChild(MtaasTabComponent) mtaasTab?: MtaasTabComponent;
 

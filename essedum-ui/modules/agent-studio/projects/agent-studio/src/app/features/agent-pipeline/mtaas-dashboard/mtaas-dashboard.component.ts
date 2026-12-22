@@ -21,6 +21,8 @@ const REFRESH_MS = 20000;
 /** Runs fetched for the state breakdown; the total comes from the API's totalElements. */
 const RUN_SAMPLE_SIZE = 100;
 
+const FINISHED_STATES: MtaasRunState[] = ['SUCCEEDED', 'FAILED', 'CANCELLED'];
+
 const STATE_ORDER: MtaasRunState[] = [
   'RUNNING',
   'ADMITTED',
@@ -50,6 +52,8 @@ interface Snapshot {
   quota: Safe<MtaasQuota>;
   queue: Safe<MtaasQueueEntry[]>;
   runs: Safe<{ content: MtaasRun[]; totalElements: number }>;
+  /** Total of runs in the finished states, summed from state-filtered totals. */
+  finished: Safe<number>;
 }
 
 /** One K8S runtime card, derived from its cluster info. */
@@ -61,6 +65,24 @@ export interface RuntimeCard {
   memoryRequestedGi: number;
   gpusFree: number;
   gpusTotal: number;
+  hasCpu: boolean;
+  hasGpu: boolean;
+  kindLabel: string;
+}
+
+/** What a runtime offers, read from its cluster info: CPU nodes, GPU nodes, or both. */
+export function capabilityOf(info: MtaasClusterInfo | null | undefined): { cpu: boolean; gpu: boolean } {
+  return { cpu: (info?.totalCpu ?? 0) > 0, gpu: (info?.totalGpus ?? 0) > 0 };
+}
+
+export function capabilityLabel(cap: { cpu: boolean; gpu: boolean }): string {
+  if (cap.cpu && cap.gpu) {
+    return 'CPU + GPU';
+  }
+  if (cap.gpu) {
+    return 'GPU';
+  }
+  return cap.cpu ? 'CPU' : 'No compute reported';
 }
 
 /** A queued run, named when the run is in the loaded sample. */
@@ -124,6 +146,8 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
   queueError: string | null = null;
   runs: MtaasRun[] = [];
   runTotal = 0;
+  /** Finished runs (succeeded, failed, cancelled) from state-filtered totals, not the sample. */
+  executedTotal = 0;
   runsError: string | null = null;
 
   lastUpdated: Date | null = null;
@@ -138,14 +162,14 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     connectivity: true,
     resources: true,
     queue: true,
-    queued: false,
-    running: false,
+    queued: true,
+    running: true,
     quota: true,
     runs: true,
-    notice: false,
-    pools: false,
-    nodes: false,
-    config: false,
+    notice: true,
+    pools: true,
+    nodes: true,
+    config: true,
   };
 
   private reload$ = new Subject<void>();
@@ -220,6 +244,27 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
 
   get memoryRequestedGi(): number {
     return this.sumNodes((n) => n.memoryRequestedGi);
+  }
+
+  /** Whether the selected runtime has CPU and/or GPU nodes. Before info loads, both are shown. */
+  get showCpu(): boolean {
+    return this.info == null || capabilityOf(this.info).cpu;
+  }
+
+  get showGpu(): boolean {
+    return this.info == null || capabilityOf(this.info).gpu;
+  }
+
+  /** Running load in the units this runtime actually has, e.g. "2.0 CPU · 1 GPU core". */
+  get runningSummary(): string {
+    const parts: string[] = [];
+    if (this.showCpu) {
+      parts.push(`${this.runningCpu.toFixed(1)} CPU`);
+    }
+    if (this.showGpu) {
+      parts.push(`${this.runningGpus} GPU core${this.runningGpus === 1 ? '' : 's'}`);
+    }
+    return parts.join(' · ');
   }
 
   get cpuFree(): number {
@@ -315,6 +360,7 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     return this.targets.map((target) => {
       const snap = this.runtimes.find((r) => r.targetId === target.id);
       const info = snap?.value ?? null;
+      const cap = capabilityOf(info);
       return {
         target,
         info,
@@ -323,8 +369,16 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
         memoryRequestedGi: sumNodeField(info, (n) => n.memoryRequestedGi),
         gpusFree: info?.freeGpus ?? 0,
         gpusTotal: info?.totalGpus ?? 0,
+        hasCpu: cap.cpu,
+        hasGpu: cap.gpu,
+        kindLabel: capabilityLabel(cap),
       };
     });
+  }
+
+  /** Capability label for a runtime chip, read from its cluster info once loaded. */
+  kindOf(targetId: number): string {
+    return this.runtimeCards.find((rc) => rc.target.id === targetId)?.kindLabel ?? 'Checking…';
   }
 
   /** Queued entries on the selected target, named from the runs sample, earliest position first. */
@@ -363,10 +417,6 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     return this.runningRuns.reduce((sum, r) => sum + parseMemoryGi(r.memory), 0);
   }
 
-  /** Runs that have finished (succeeded, failed or cancelled) in the loaded sample. */
-  get executedCount(): number {
-    return this.runs.filter((r) => r.state === 'SUCCEEDED' || r.state === 'FAILED' || r.state === 'CANCELLED').length;
-  }
 
   // ── Loading ────────────────────────────────────────────────────────────────
 
@@ -394,7 +444,17 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
             ),
       queue: safe(this.service.getQueue(targetId)),
       runs: safe(this.service.getRuns({ state: '', templateId: null, page: 0, size: RUN_SAMPLE_SIZE })),
+      finished: safe(this.countFinishedRuns()),
     }).pipe(map((parts) => ({ targetId, ...parts })));
+  }
+
+  /** Sums the totals of each finished state. Size 1 because only totalElements is used. */
+  private countFinishedRuns(): Observable<number> {
+    return forkJoin(
+      FINISHED_STATES.map((state) =>
+        this.service.getRuns({ state, templateId: null, page: 0, size: 1 }).pipe(map((page) => page.totalElements))
+      )
+    ).pipe(map((totals) => totals.reduce((sum, n) => sum + n, 0)));
   }
 
   private applySnapshot(snapshot: Snapshot | null): void {
@@ -411,6 +471,7 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
       this.runs = snapshot.runs.value?.content ?? [];
       this.runTotal = snapshot.runs.value?.totalElements ?? 0;
       this.runsError = snapshot.runs.error;
+      this.executedTotal = snapshot.finished.value ?? 0;
       this.lastUpdated = new Date();
     }
     this.cdr.markForCheck();
