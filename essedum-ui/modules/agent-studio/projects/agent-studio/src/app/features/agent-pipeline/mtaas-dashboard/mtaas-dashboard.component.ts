@@ -39,12 +39,37 @@ interface Safe<T> {
   error: string | null;
 }
 
+/** Cluster info for one K8S runtime (compute target), read in the same refresh as the selected target. */
+interface RuntimeSnapshot extends Safe<MtaasClusterInfo> {
+  targetId: number;
+}
+
 interface Snapshot {
   targetId: number;
-  info: Safe<MtaasClusterInfo>;
+  runtimes: RuntimeSnapshot[];
   quota: Safe<MtaasQuota>;
   queue: Safe<MtaasQueueEntry[]>;
   runs: Safe<{ content: MtaasRun[]; totalElements: number }>;
+}
+
+/** One K8S runtime card, derived from its cluster info. */
+export interface RuntimeCard {
+  target: MtaasComputeTarget;
+  info: MtaasClusterInfo | null;
+  error: string | null;
+  cpuRequested: number;
+  memoryRequestedGi: number;
+  gpusFree: number;
+  gpusTotal: number;
+}
+
+/** A queued run, named when the run is in the loaded sample. */
+export interface QueuedRunView {
+  runId: string;
+  name: string;
+  gpus: number;
+  position: number | null;
+  mine: boolean;
 }
 
 function safe<T>(source$: Observable<T>): Observable<Safe<T>> {
@@ -52,6 +77,30 @@ function safe<T>(source$: Observable<T>): Observable<Safe<T>> {
     map((value) => ({ value, error: null as string | null })),
     catchError((err: unknown) => of({ value: null as T | null, error: mapProblemDetails(err).detail }))
   );
+}
+
+function sumNodeField(info: MtaasClusterInfo | null, pick: (n: MtaasClusterNode) => number): number {
+  return (info?.nodes ?? []).reduce((sum, n) => sum + (pick(n) || 0), 0);
+}
+
+/** Converts a Kubernetes CPU quantity ("500m", "2") to cores. */
+function parseCpu(value: string | undefined): number {
+  const n = parseFloat(value ?? '');
+  if (isNaN(n)) {
+    return 0;
+  }
+  return (value ?? '').trim().endsWith('m') ? n / 1000 : n;
+}
+
+/** Converts a memory quantity ("512Mi", "16Gi", "2G") to GiB. */
+function parseMemoryGi(value: string | undefined): number {
+  const match = /^([\d.]+)\s*([KMGT]i?)?$/i.exec((value ?? '').trim());
+  if (!match) {
+    return 0;
+  }
+  const unit = (match[2] ?? '').toUpperCase().replace('I', '');
+  const toGi: Record<string, number> = { '': 1 / 1024 ** 3, K: 1 / 1024 ** 2, M: 1 / 1024, G: 1, T: 1024 };
+  return parseFloat(match[1]) * (toGi[unit] ?? 0);
 }
 
 @Component({
@@ -79,6 +128,25 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
 
   lastUpdated: Date | null = null;
   refreshing = false;
+
+  /** Cluster info for every runtime (compute target), used by the runtime and connectivity panels. */
+  runtimes: RuntimeSnapshot[] = [];
+
+  /** Expand/collapse state per panel. */
+  open: Record<string, boolean> = {
+    runtimes: true,
+    connectivity: true,
+    resources: true,
+    queue: true,
+    queued: false,
+    running: false,
+    quota: true,
+    runs: true,
+    notice: false,
+    pools: false,
+    nodes: false,
+    config: false,
+  };
 
   private reload$ = new Subject<void>();
   private destroy$ = new Subject<void>();
@@ -125,6 +193,10 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
 
   reload(): void {
     this.reload$.next();
+  }
+
+  toggle(key: string): void {
+    this.open[key] = !this.open[key];
   }
 
   selectTarget(id: number): void {
@@ -198,6 +270,11 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     return this.runTotal > this.runs.length;
   }
 
+  /** Runtimes that are enabled and answered the cluster-info call. */
+  get connectedCount(): number {
+    return this.runtimeCards.filter((rc) => rc.target.available && !rc.error).length;
+  }
+
   get health(): 'ok' | 'warn' | 'bad' | 'unknown' {
     if (this.infoError) {
       return 'bad';
@@ -233,6 +310,64 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     return total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0;
   }
 
+  /** One card per K8S runtime (compute target), so AKS1, AKS2 and AKS3 are all visible at once. */
+  get runtimeCards(): RuntimeCard[] {
+    return this.targets.map((target) => {
+      const snap = this.runtimes.find((r) => r.targetId === target.id);
+      const info = snap?.value ?? null;
+      return {
+        target,
+        info,
+        error: snap?.error ?? null,
+        cpuRequested: sumNodeField(info, (n) => n.cpuRequested),
+        memoryRequestedGi: sumNodeField(info, (n) => n.memoryRequestedGi),
+        gpusFree: info?.freeGpus ?? 0,
+        gpusTotal: info?.totalGpus ?? 0,
+      };
+    });
+  }
+
+  /** Queued entries on the selected target, named from the runs sample, earliest position first. */
+  get queuedRuns(): QueuedRunView[] {
+    const runsById = new Map(this.runs.map((r) => [r.runId, r] as const));
+    return this.queue
+      .filter((e) => e.state === 'QUEUED')
+      .map((e) => {
+        const run = runsById.get(e.runId);
+        const mine = e.projectId != null && e.projectId === this.projectId;
+        return {
+          runId: e.runId,
+          name: run?.displayName || run?.templateName || (mine ? `Run ${e.runId.slice(0, 8)}` : 'Other project run'),
+          gpus: e.gpus,
+          position: e.queuePosition ?? null,
+          mine,
+        };
+      })
+      .sort((a, b) => (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER));
+  }
+
+  /** Runs holding resources now (admitted or running) in the loaded sample. */
+  get runningRuns(): MtaasRun[] {
+    return this.runs.filter((r) => r.state === 'RUNNING' || r.state === 'ADMITTED');
+  }
+
+  get runningGpus(): number {
+    return this.runningRuns.reduce((sum, r) => sum + (r.gpus || 0), 0);
+  }
+
+  get runningCpu(): number {
+    return this.runningRuns.reduce((sum, r) => sum + parseCpu(r.cpu), 0);
+  }
+
+  get runningMemoryGi(): number {
+    return this.runningRuns.reduce((sum, r) => sum + parseMemoryGi(r.memory), 0);
+  }
+
+  /** Runs that have finished (succeeded, failed or cancelled) in the loaded sample. */
+  get executedCount(): number {
+    return this.runs.filter((r) => r.state === 'SUCCEEDED' || r.state === 'FAILED' || r.state === 'CANCELLED').length;
+  }
+
   // ── Loading ────────────────────────────────────────────────────────────────
 
   private loadSnapshot(): Observable<Snapshot | null> {
@@ -243,8 +378,11 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     this.projectId = sessionProjectId();
     const projectId = this.projectId;
     const noQuota = of<Safe<MtaasQuota>>({ value: null, error: null });
+    const runtimeCalls = this.targets.map((t) =>
+      safe(this.service.getClusterInfo(t.id)).pipe(map((res) => ({ targetId: t.id, ...res })))
+    );
     return forkJoin({
-      info: safe(this.service.getClusterInfo(targetId)),
+      runtimes: runtimeCalls.length ? forkJoin(runtimeCalls) : of<RuntimeSnapshot[]>([]),
       quota:
         projectId == null
           ? noQuota
@@ -262,8 +400,10 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
   private applySnapshot(snapshot: Snapshot | null): void {
     this.refreshing = false;
     if (snapshot && snapshot.targetId === this.selectedTargetId) {
-      this.info = snapshot.info.value;
-      this.infoError = snapshot.info.error;
+      this.runtimes = snapshot.runtimes;
+      const selected = snapshot.runtimes.find((r) => r.targetId === snapshot.targetId);
+      this.info = selected?.value ?? null;
+      this.infoError = selected?.error ?? null;
       this.quota = snapshot.quota.value;
       this.quotaError = snapshot.quota.error;
       this.queue = snapshot.queue.value ?? [];
@@ -277,6 +417,6 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
   }
 
   private sumNodes(pick: (n: MtaasClusterNode) => number): number {
-    return (this.info?.nodes ?? []).reduce((sum, n) => sum + (pick(n) || 0), 0);
+    return sumNodeField(this.info, pick);
   }
 }

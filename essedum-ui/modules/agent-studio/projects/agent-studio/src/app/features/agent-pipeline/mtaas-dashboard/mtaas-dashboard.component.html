@@ -44,6 +44,87 @@
 
   <ng-container *ngIf="selectedTargetId != null">
 
+    <!-- K8S runtimes: AKS1, AKS2, AKS3 each as a card -->
+    <section class="mtd-card">
+      <header class="mtd-card__head mtd-toggle" role="button" tabindex="0" [attr.aria-expanded]="open.runtimes"
+        (click)="toggle('runtimes')" (keydown.enter)="toggle('runtimes')">
+        <h3><mat-icon>cloud</mat-icon> K8S runtimes</h3>
+        <span class="mtd-muted">{{ runtimeCards.length }} runtime{{ runtimeCards.length === 1 ? '' : 's' }}</span>
+        <mat-icon class="chev" [class.chev--open]="open.runtimes">expand_more</mat-icon>
+      </header>
+      <div class="mtd-body" *ngIf="open.runtimes">
+        <div class="runtime-grid">
+          <button type="button" class="runtime-card" *ngFor="let rc of runtimeCards"
+            [class.runtime-card--active]="rc.target.id === selectedTargetId"
+            [class.runtime-card--off]="!rc.target.available || !!rc.error"
+            [attr.aria-pressed]="rc.target.id === selectedTargetId"
+            (click)="selectTarget(rc.target.id)">
+            <div class="runtime-card__top">
+              <span class="runtime-card__name">{{ rc.target.name }}</span>
+              <span class="conn" [ngClass]="rc.error ? 'conn--bad' : rc.target.available ? 'conn--ok' : 'conn--off'">
+                {{ rc.error ? 'Unreachable' : rc.target.available ? 'Connected' : 'Disabled' }}
+              </span>
+            </div>
+            <div class="runtime-card__meta">{{ rc.target.gpuTypes?.length ? rc.target.gpuTypes.join(', ') : 'CPU only' }}</div>
+            <div class="runtime-card__stats" *ngIf="rc.info; else rcNoInfo">
+              <div><span>CPU</span><strong>{{ rc.info.totalCpu | number: '1.0-1' }}</strong><em>{{ rc.cpuRequested | number: '1.0-1' }} req</em></div>
+              <div><span>Memory</span><strong>{{ rc.info.totalMemoryGi | number: '1.0-0' }} GiB</strong><em>{{ rc.memoryRequestedGi | number: '1.0-1' }} req</em></div>
+              <div><span>GPUs</span><strong>{{ rc.gpusFree }} / {{ rc.gpusTotal }}</strong><em>free</em></div>
+              <div><span>Nodes</span><strong>{{ rc.info.readyNodes }} / {{ rc.info.nodeCount }}</strong><em>ready</em></div>
+            </div>
+            <ng-template #rcNoInfo>
+              <p class="mtd-muted mtd-note">{{ rc.error || (rc.target.available ? 'Reading capacity…' : 'Runtime is disabled') }}</p>
+            </ng-template>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Connectivity check -->
+    <section class="mtd-card">
+      <header class="mtd-card__head mtd-toggle" role="button" tabindex="0" [attr.aria-expanded]="open.connectivity"
+        (click)="toggle('connectivity')" (keydown.enter)="toggle('connectivity')">
+        <h3><mat-icon>wifi_tethering</mat-icon> GPU / CPU cluster connectivity</h3>
+        <span class="mtd-muted">{{ connectedCount }} of {{ runtimeCards.length }} connected</span>
+        <mat-icon class="chev" [class.chev--open]="open.connectivity">expand_more</mat-icon>
+      </header>
+      <div class="mtd-body" *ngIf="open.connectivity">
+        <ul class="conn-list">
+          <li *ngFor="let rc of runtimeCards">
+            <span class="conn-list__name">{{ rc.target.name }}</span>
+            <span class="conn" [ngClass]="rc.error ? 'conn--bad' : rc.target.available ? 'conn--ok' : 'conn--off'">
+              {{ rc.error ? 'Unreachable' : rc.target.available ? 'Connected' : 'Disabled' }}
+            </span>
+            <span class="mtd-muted conn-list__detail">
+              {{ rc.error || (rc.info?.fetchedAt ? 'checked ' + (rc.info?.fetchedAt | date: 'mediumTime') : 'not checked yet') }}
+            </span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Resource status: capacity, queued and executed -->
+    <section class="mtd-card">
+      <header class="mtd-card__head mtd-toggle" role="button" tabindex="0" [attr.aria-expanded]="open.resources"
+        (click)="toggle('resources')" (keydown.enter)="toggle('resources')">
+        <h3><mat-icon>insights</mat-icon> Resource status</h3>
+        <span class="mtd-muted">{{ selectedTarget?.name }}</span>
+        <mat-icon class="chev" [class.chev--open]="open.resources">expand_more</mat-icon>
+      </header>
+      <div class="mtd-body" *ngIf="open.resources">
+        <div class="status-grid">
+          <div class="status-tile"><mat-icon>memory</mat-icon><span>CPU cores</span><strong>{{ info?.totalCpu ?? 0 | number: '1.0-1' }}</strong><em>{{ cpuFree | number: '1.0-1' }} free</em></div>
+          <div class="status-tile"><mat-icon>auto_awesome_mosaic</mat-icon><span>GPU cores (GPUs)</span><strong>{{ info?.totalGpus ?? 0 }}</strong><em>{{ info?.freeGpus ?? 0 }} free</em></div>
+          <div class="status-tile"><mat-icon>developer_board</mat-icon><span>Memory</span><strong>{{ info?.totalMemoryGi ?? 0 | number: '1.0-0' }} GiB</strong><em>{{ memoryFreeGi | number: '1.0-1' }} GiB free</em></div>
+          <div class="status-tile status-tile--na"><mat-icon>sensors</mat-icon><span>GPU VRAM</span><strong>n/a</strong><em>not reported</em></div>
+          <div class="status-tile status-tile--run"><mat-icon>play_circle</mat-icon><span>Running</span><strong>{{ runningOnTarget }}</strong><em>{{ runningGpus }} GPU · {{ runningCpu | number: '1.0-1' }} CPU</em></div>
+          <div class="status-tile status-tile--queued"><mat-icon>hourglass_top</mat-icon><span>Queued</span><strong>{{ queuedOnTarget }}</strong><em>in queue</em></div>
+          <div class="status-tile status-tile--done"><mat-icon>task_alt</mat-icon><span>Executed</span><strong>{{ executedCount }}</strong><em>of latest {{ runs.length }} runs</em></div>
+          <div class="status-tile"><mat-icon>list_alt</mat-icon><span>Total runs</span><strong>{{ runTotal }}</strong><em>all states</em></div>
+        </div>
+      </div>
+    </section>
+
     <!-- Cluster KPIs -->
     <section class="kpi-grid" *ngIf="info; else clusterUnavailable">
       <div class="kpi kpi--cpu">
@@ -85,10 +166,13 @@
     <section class="mtd-grid">
 
       <div class="mtd-card">
-        <header class="mtd-card__head">
+        <header class="mtd-card__head mtd-toggle" role="button" tabindex="0" [attr.aria-expanded]="open.quota"
+          (click)="toggle('quota')" (keydown.enter)="toggle('quota')">
           <h3><mat-icon>data_usage</mat-icon> Project GPU quota</h3>
           <span class="mtd-muted">this target</span>
+          <mat-icon class="chev" [class.chev--open]="open.quota">expand_more</mat-icon>
         </header>
+        <ng-container *ngIf="open.quota">
         <ng-container *ngIf="quota; else noQuota">
           <div class="quota-big">
             <span class="quota-big__num">{{ quotaRemaining }}</span>
@@ -109,12 +193,15 @@
             <ng-container *ngIf="projectId != null && !quotaError">No GPU quota is configured for this project on the selected target.</ng-container>
           </p>
         </ng-template>
+        </ng-container>
       </div>
 
-      <div class="mtd-card">
-        <header class="mtd-card__head">
+      <div class="mtd-card" [class.mtd-card--collapsed]="!open.queue">
+        <header class="mtd-card__head mtd-toggle" role="button" tabindex="0" [attr.aria-expanded]="open.queue"
+          (click)="toggle('queue')" (keydown.enter)="toggle('queue')">
           <h3><mat-icon>queue</mat-icon> Live queue</h3>
           <span class="live-dot" aria-hidden="true"></span>
+          <mat-icon class="chev" [class.chev--open]="open.queue">expand_more</mat-icon>
         </header>
         <div class="queue-stats">
           <div class="queue-stat queue-stat--run">
@@ -131,12 +218,39 @@
           </div>
         </div>
         <p class="mtd-muted mtd-note" *ngIf="queueError">Queue unavailable: {{ queueError }}</p>
+
+        <details class="run-expand" [open]="open.queued" (toggle)="open.queued = $any($event.target).open">
+          <summary>Queued runs ({{ queuedRuns.length }})</summary>
+          <ul class="run-list" *ngIf="queuedRuns.length; else noQueued">
+            <li *ngFor="let q of queuedRuns; let i = index">
+              <span class="run-list__pos">#{{ q.position ?? i + 1 }}</span>
+              <span class="run-list__name" [title]="q.runId">{{ q.name }}</span>
+              <span class="mtd-muted">{{ q.gpus }} GPU</span>
+              <span class="chip-mine" *ngIf="q.mine">mine</span>
+            </li>
+          </ul>
+          <ng-template #noQueued><p class="mtd-muted mtd-note">Nothing is queued on this runtime.</p></ng-template>
+        </details>
+
+        <details class="run-expand" [open]="open.running" (toggle)="open.running = $any($event.target).open">
+          <summary>Running runs ({{ runningRuns.length }})</summary>
+          <ul class="run-list" *ngIf="runningRuns.length; else noRunning">
+            <li *ngFor="let r of runningRuns">
+              <span class="run-list__name" [title]="r.runId">{{ r.displayName || r.templateName }}</span>
+              <span class="mtd-muted">{{ r.gpus }} GPU · {{ r.cpu }} CPU · {{ r.memory }}</span>
+              <app-mtaas-status-badge [state]="r.state"></app-mtaas-status-badge>
+            </li>
+          </ul>
+          <ng-template #noRunning><p class="mtd-muted mtd-note">Nothing is running in the latest runs sample.</p></ng-template>
+        </details>
       </div>
 
-      <div class="mtd-card">
-        <header class="mtd-card__head">
+      <div class="mtd-card" [class.mtd-card--collapsed]="!open.runs">
+        <header class="mtd-card__head mtd-toggle" role="button" tabindex="0" [attr.aria-expanded]="open.runs"
+          (click)="toggle('runs')" (keydown.enter)="toggle('runs')">
           <h3><mat-icon>list_alt</mat-icon> Runs</h3>
           <span class="mtd-muted">{{ runTotal }} total</span>
+          <mat-icon class="chev" [class.chev--open]="open.runs">expand_more</mat-icon>
         </header>
         <div class="runs-active">
           <span class="runs-active__num">{{ activeRuns }}</span>
@@ -156,10 +270,12 @@
     </section>
 
     <!-- Live usage: not exposed by current APIs -->
-    <section class="mtd-card mtd-card--notice">
-      <header class="mtd-card__head">
+    <section class="mtd-card mtd-card--notice" [class.mtd-card--collapsed]="!open.notice">
+      <header class="mtd-card__head mtd-toggle" role="button" tabindex="0" [attr.aria-expanded]="open.notice"
+        (click)="toggle('notice')" (keydown.enter)="toggle('notice')">
         <h3><mat-icon>sensors</mat-icon> Live usage &amp; GPU VRAM</h3>
         <span class="chip-soon">Not available yet</span>
+        <mat-icon class="chev" [class.chev--open]="open.notice">expand_more</mat-icon>
       </header>
       <div class="unavail-grid">
         <div class="unavail">
@@ -180,10 +296,12 @@
     </section>
 
     <!-- Node pools -->
-    <section class="mtd-card" *ngIf="info?.pools?.length">
-      <header class="mtd-card__head">
+    <section class="mtd-card" *ngIf="info?.pools?.length" [class.mtd-card--collapsed]="!open.pools">
+      <header class="mtd-card__head mtd-toggle" role="button" tabindex="0" [attr.aria-expanded]="open.pools"
+        (click)="toggle('pools')" (keydown.enter)="toggle('pools')">
         <h3><mat-icon>hub</mat-icon> Node pools</h3>
         <span class="mtd-muted">{{ info?.pools?.length }} pool{{ info?.pools?.length === 1 ? '' : 's' }}</span>
+        <mat-icon class="chev" [class.chev--open]="open.pools">expand_more</mat-icon>
       </header>
       <div class="table-wrap">
         <table class="mtd-table">
@@ -212,10 +330,12 @@
     </section>
 
     <!-- Node details -->
-    <section class="mtd-card" *ngIf="info?.nodes?.length">
-      <header class="mtd-card__head">
+    <section class="mtd-card" *ngIf="info?.nodes?.length" [class.mtd-card--collapsed]="!open.nodes">
+      <header class="mtd-card__head mtd-toggle" role="button" tabindex="0" [attr.aria-expanded]="open.nodes"
+        (click)="toggle('nodes')" (keydown.enter)="toggle('nodes')">
         <h3><mat-icon>storage</mat-icon> Nodes</h3>
         <span class="mtd-muted">{{ info?.nodes?.length }} node{{ info?.nodes?.length === 1 ? '' : 's' }}</span>
+        <mat-icon class="chev" [class.chev--open]="open.nodes">expand_more</mat-icon>
       </header>
       <div class="table-wrap">
         <table class="mtd-table">
@@ -246,10 +366,12 @@
     </section>
 
     <!-- Cluster configuration -->
-    <section class="mtd-card" *ngIf="info">
-      <header class="mtd-card__head">
+    <section class="mtd-card" *ngIf="info" [class.mtd-card--collapsed]="!open.config">
+      <header class="mtd-card__head mtd-toggle" role="button" tabindex="0" [attr.aria-expanded]="open.config"
+        (click)="toggle('config')" (keydown.enter)="toggle('config')">
         <h3><mat-icon>tune</mat-icon> Cluster configuration</h3>
         <span class="mtd-muted" *ngIf="info.fetchedAt">Read {{ info.fetchedAt | date: 'mediumTime' }}</span>
+        <mat-icon class="chev" [class.chev--open]="open.config">expand_more</mat-icon>
       </header>
       <dl class="config-grid">
         <div><dt>Cluster</dt><dd>{{ info.server?.clusterName || 'n/a' }}</dd></div>
