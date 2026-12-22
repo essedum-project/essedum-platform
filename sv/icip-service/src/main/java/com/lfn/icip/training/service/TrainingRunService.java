@@ -563,15 +563,18 @@ public class TrainingRunService {
 	}
 
 	/**
-	 * The compute target a connection selects. The connection must belong to the caller's organization and be linked
-	 * to a target; a computeTargetId sent alongside it must be that same target.
+	 * The compute target for a run submitted with a connection. The connection must belong to the caller's organization.
+	 * A connection linked to a target selects it (a computeTargetId sent alongside must match); an unlinked connection
+	 * uses the computeTargetId the user picked, or the default target.
 	 */
 	ComputeTarget targetForConnection(Integer connectionId, Long computeTargetId, String org) {
 		if (datasourceRepository.findByIdAndOrganization(connectionId, org) == null) {
 			throw ValidationException.field("connectionId", "connection not found in organization " + org);
 		}
-		ComputeTarget target = targetRepository.findByConnectionId(connectionId)
-				.orElseThrow(() -> ValidationException.field("connectionId", "connection is not linked to a compute target"));
+		ComputeTarget target = targetRepository.findByConnectionId(connectionId).orElse(null);
+		if (target == null) {
+			return resolveTarget(computeTargetId);
+		}
 		if (computeTargetId != null && !computeTargetId.equals(target.getId())) {
 			throw ValidationException.field("computeTargetId", "does not match the compute target of the selected connection");
 		}

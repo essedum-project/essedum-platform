@@ -89,7 +89,6 @@
         <h3 class="step-title"><mat-icon>memory</mat-icon> Compute resources</h3>
         <p class="queue-hint warn" *ngIf="targetsError">{{ targetsError }}</p>
         <p class="queue-hint warn" *ngIf="connectionsError">{{ connectionsError }}</p>
-        <p class="queue-hint warn" *ngIf="noLinkedConnections">No connection is linked to a compute target yet. Ask a training admin to link one.</p>
         <p class="queue-hint warn" *ngIf="quotaError">{{ quotaError }}</p>
         <p class="queue-hint warn" *ngIf="queueError">{{ queueError }}</p>
         <p class="queue-hint warn" *ngIf="quotaMissing">Your project has no GPU quota on this compute target, so runs cannot be submitted here.</p>
@@ -107,19 +106,23 @@
           (refresh)="loadClusterInfo(resourcesForm.value.computeTargetId)"></app-mtaas-cluster-info-card>
         <div class="row two-col">
           <mat-form-field appearance="fill">
-            <mat-label>Connection</mat-label>
+            <mat-label>Compute target</mat-label>
+            <mat-select formControlName="computeTargetId">
+              <mat-option *ngFor="let c of computeTargets" [value]="c.id" [disabled]="!c.available">
+                {{ c.name }}<span *ngIf="!c.available"> (unavailable)</span>
+              </mat-option>
+            </mat-select>
+            <mat-hint *ngIf="targetFromConnection">Linked to the selected connection.</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="fill">
+            <mat-label>Connection (optional)</mat-label>
             <mat-select formControlName="connectionId">
+              <mat-option [value]="null">(none)</mat-option>
               <mat-option *ngFor="let c of connections" [value]="c.id" [disabled]="!isConnectionUsable(c)">
                 {{ c.alias || c.name }} <span class="option-hint">({{ connectionHint(c) }})</span>
               </mat-option>
             </mat-select>
-            <mat-hint>The run trains on the compute target linked to this connection.</mat-hint>
-            <mat-error *ngIf="resourcesForm.get('connectionId')?.hasError('required')">Pick a connection.</mat-error>
             <mat-error *ngIf="resourcesForm.get('connectionId')?.hasError('server')">{{ resourcesForm.get('connectionId')?.getError('server') }}</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="fill">
-            <mat-label>Compute target</mat-label>
-            <input matInput readonly [value]="selectedTargetName" placeholder="Selected by the connection">
           </mat-form-field>
         </div>
 
@@ -188,7 +191,7 @@
         <dt>Template</dt><dd>{{ selectedTemplate?.name }} · v{{ selectedTemplate?.version }}</dd>
         <dt>Run name</dt><dd>{{ dataParamsForm.value.displayName }}</dd>
         <dt>Dataset</dt><dd>{{ selectedDatasetName }} @ {{ dataParamsForm.value.datasetVersion }}</dd>
-        <dt>Connection</dt><dd>{{ selectedConnectionName }}</dd>
+        <dt>Connection</dt><dd>{{ selectedConnectionName || '-' }}</dd>
         <dt>Compute target</dt><dd>{{ selectedTargetName }}</dd>
         <dt>Resources</dt>
         <dd>
