@@ -1,0 +1,265 @@
+<div class="mtd" [class.mtd--busy]="refreshing" aria-live="polite">
+
+  <!-- Hero: title, live health and refresh -->
+  <section class="mtd-hero">
+    <div class="mtd-hero__main">
+      <div class="mtd-hero__icon"><mat-icon>monitoring</mat-icon></div>
+      <div>
+        <h2 class="mtd-hero__title">MTaaS Dashboard</h2>
+        <p class="mtd-hero__sub">
+          Capacity, quota and run activity<span *ngIf="selectedTarget"> for <strong>{{ selectedTarget.name }}</strong></span>
+        </p>
+      </div>
+    </div>
+    <div class="mtd-hero__side">
+      <span class="health-pill" [ngClass]="'health-' + health">
+        <span class="health-pill__dot"></span>{{ healthLabel }}
+      </span>
+      <span class="mtd-muted" *ngIf="lastUpdated">Live · updated {{ lastUpdated | date: 'mediumTime' }}</span>
+      <button mat-stroked-button type="button" class="mtd-refresh" (click)="reload()" [disabled]="refreshing"
+        matTooltip="Refresh now (auto-refreshes every 20 seconds)">
+        <mat-icon [class.spin]="refreshing">refresh</mat-icon> Refresh
+      </button>
+    </div>
+  </section>
+
+  <!-- Target picker -->
+  <section class="mtd-targets" *ngIf="targets.length; else noTargets" aria-label="Compute targets">
+    <button type="button" class="target-chip" *ngFor="let t of targets"
+      [class.target-chip--active]="t.id === selectedTargetId"
+      [class.target-chip--offline]="!t.available"
+      [attr.aria-pressed]="t.id === selectedTargetId"
+      (click)="selectTarget(t.id)">
+      <span class="target-chip__dot"></span>
+      <span class="target-chip__name">{{ t.name }}</span>
+      <span class="target-chip__meta">{{ t.gpuTypes?.length ? t.gpuTypes.join(', ') : 'CPU only' }}</span>
+    </button>
+  </section>
+  <ng-template #noTargets>
+    <div class="mtd-card mtd-empty">
+      <mat-icon>{{ targetsError ? 'error_outline' : 'hourglass_empty' }}</mat-icon>
+      <span>{{ targetsError || 'Loading compute targets…' }}</span>
+    </div>
+  </ng-template>
+
+  <ng-container *ngIf="selectedTargetId != null">
+
+    <!-- Cluster KPIs -->
+    <section class="kpi-grid" *ngIf="info; else clusterUnavailable">
+      <div class="kpi kpi--cpu">
+        <div class="kpi__head"><mat-icon>memory</mat-icon><span>CPU cores</span></div>
+        <div class="kpi__value">{{ info.totalCpu | number: '1.0-1' }}</div>
+        <div class="kpi__sub">{{ cpuRequested | number: '1.0-1' }} requested · {{ cpuFree | number: '1.0-1' }} free</div>
+        <div class="bar"><span [style.width.%]="pct(cpuRequested, info.totalCpu)"></span></div>
+      </div>
+      <div class="kpi kpi--mem">
+        <div class="kpi__head"><mat-icon>developer_board</mat-icon><span>Memory</span></div>
+        <div class="kpi__value">{{ info.totalMemoryGi | number: '1.0-0' }} <small>GiB</small></div>
+        <div class="kpi__sub">{{ memoryRequestedGi | number: '1.0-1' }} requested · {{ memoryFreeGi | number: '1.0-1' }} GiB free</div>
+        <div class="bar"><span [style.width.%]="pct(memoryRequestedGi, info.totalMemoryGi)"></span></div>
+      </div>
+      <div class="kpi kpi--gpu">
+        <div class="kpi__head"><mat-icon>auto_awesome_mosaic</mat-icon><span>GPUs</span></div>
+        <div class="kpi__value">{{ info.freeGpus }} <small>/ {{ info.totalGpus }} free</small></div>
+        <div class="kpi__sub">{{ gpusUsed }} in use · {{ info.gpuTypes?.length ? info.gpuTypes.join(', ') : 'no GPU types' }}</div>
+        <div class="bar"><span [style.width.%]="pct(gpusUsed, info.totalGpus)"></span></div>
+      </div>
+      <div class="kpi kpi--nodes">
+        <div class="kpi__head"><mat-icon>dns</mat-icon><span>Nodes</span></div>
+        <div class="kpi__value">{{ info.readyNodes }} <small>/ {{ info.nodeCount }} ready</small></div>
+        <div class="kpi__sub">{{ info.pools?.length || 0 }} node pool{{ info.pools?.length === 1 ? '' : 's' }}</div>
+        <div class="bar"><span [style.width.%]="pct(info.readyNodes, info.nodeCount)"></span></div>
+      </div>
+    </section>
+    <ng-template #clusterUnavailable>
+      <div class="mtd-card mtd-empty mtd-empty--error" *ngIf="infoError; else clusterLoading">
+        <mat-icon>cloud_off</mat-icon>
+        <span>Cluster info unavailable: {{ infoError }}</span>
+      </div>
+      <ng-template #clusterLoading>
+        <div class="mtd-card mtd-empty"><mat-icon>hourglass_empty</mat-icon><span>Reading cluster capacity…</span></div>
+      </ng-template>
+    </ng-template>
+
+    <!-- Quota, queue and runs -->
+    <section class="mtd-grid">
+
+      <div class="mtd-card">
+        <header class="mtd-card__head">
+          <h3><mat-icon>data_usage</mat-icon> Project GPU quota</h3>
+          <span class="mtd-muted">this target</span>
+        </header>
+        <ng-container *ngIf="quota; else noQuota">
+          <div class="quota-big">
+            <span class="quota-big__num">{{ quotaRemaining }}</span>
+            <span class="quota-big__label">GPUs remaining of {{ quota.maxConcurrentGpus }}</span>
+          </div>
+          <div class="bar bar--lg"><span [style.width.%]="pct(projectGpusInUse, quota.maxConcurrentGpus)"></span></div>
+          <dl class="facts">
+            <div><dt>In use</dt><dd>{{ projectGpusInUse }} GPU</dd></div>
+            <div><dt>Priority ceiling</dt><dd>{{ quota.priorityCeiling }}</dd></div>
+            <div><dt>GPU-hours / month</dt><dd>{{ quota.gpuHoursMonth ?? 'No cap' }}</dd></div>
+            <div><dt>My queued runs</dt><dd>{{ myQueuedRuns }}</dd></div>
+          </dl>
+        </ng-container>
+        <ng-template #noQuota>
+          <p class="mtd-muted mtd-note">
+            <ng-container *ngIf="projectId == null">Select a project to see its GPU quota.</ng-container>
+            <ng-container *ngIf="projectId != null && quotaError">{{ quotaError }}</ng-container>
+            <ng-container *ngIf="projectId != null && !quotaError">No GPU quota is configured for this project on the selected target.</ng-container>
+          </p>
+        </ng-template>
+      </div>
+
+      <div class="mtd-card">
+        <header class="mtd-card__head">
+          <h3><mat-icon>queue</mat-icon> Live queue</h3>
+          <span class="live-dot" aria-hidden="true"></span>
+        </header>
+        <div class="queue-stats">
+          <div class="queue-stat queue-stat--run">
+            <span class="queue-stat__num">{{ runningOnTarget }}</span>
+            <span class="queue-stat__label">Running / admitted</span>
+          </div>
+          <div class="queue-stat queue-stat--queued">
+            <span class="queue-stat__num">{{ queuedOnTarget }}</span>
+            <span class="queue-stat__label">Queued</span>
+          </div>
+          <div class="queue-stat">
+            <span class="queue-stat__num">{{ projectGpusInUse }}</span>
+            <span class="queue-stat__label">My GPUs held</span>
+          </div>
+        </div>
+        <p class="mtd-muted mtd-note" *ngIf="queueError">Queue unavailable: {{ queueError }}</p>
+      </div>
+
+      <div class="mtd-card">
+        <header class="mtd-card__head">
+          <h3><mat-icon>list_alt</mat-icon> Runs</h3>
+          <span class="mtd-muted">{{ runTotal }} total</span>
+        </header>
+        <div class="runs-active">
+          <span class="runs-active__num">{{ activeRuns }}</span>
+          <span class="mtd-muted">active in the latest {{ runs.length }} runs<span *ngIf="runsSampled"> (sample)</span></span>
+        </div>
+        <ul class="state-list" *ngIf="stateBreakdown.length; else noRuns">
+          <li *ngFor="let s of stateBreakdown">
+            <app-mtaas-status-badge [state]="s.state"></app-mtaas-status-badge>
+            <div class="bar"><span [style.width.%]="pct(s.count, runs.length)"></span></div>
+            <strong>{{ s.count }}</strong>
+          </li>
+        </ul>
+        <ng-template #noRuns>
+          <p class="mtd-muted mtd-note">{{ runsError ? 'Runs unavailable: ' + runsError : 'No runs yet for this project.' }}</p>
+        </ng-template>
+      </div>
+    </section>
+
+    <!-- Live usage: not exposed by current APIs -->
+    <section class="mtd-card mtd-card--notice">
+      <header class="mtd-card__head">
+        <h3><mat-icon>sensors</mat-icon> Live usage &amp; GPU VRAM</h3>
+        <span class="chip-soon">Not available yet</span>
+      </header>
+      <div class="unavail-grid">
+        <div class="unavail">
+          <mat-icon>speed</mat-icon>
+          <div>
+            <strong>CPU and memory in use right now</strong>
+            <p class="mtd-muted">Shown above as requested (scheduled) capacity. Real-time usage needs metrics from the cluster.</p>
+          </div>
+        </div>
+        <div class="unavail">
+          <mat-icon>developer_board</mat-icon>
+          <div>
+            <strong>GPU VRAM per device</strong>
+            <p class="mtd-muted">The training executor does not report VRAM yet, so no value is shown rather than an estimate.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Node pools -->
+    <section class="mtd-card" *ngIf="info?.pools?.length">
+      <header class="mtd-card__head">
+        <h3><mat-icon>hub</mat-icon> Node pools</h3>
+        <span class="mtd-muted">{{ info?.pools?.length }} pool{{ info?.pools?.length === 1 ? '' : 's' }}</span>
+      </header>
+      <div class="table-wrap">
+        <table class="mtd-table">
+          <thead>
+            <tr>
+              <th>Pool</th><th>Instance</th><th>GPU type</th><th>Ready</th>
+              <th class="num">CPU</th><th class="num">Memory</th><th class="num">GPUs used / total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of info?.pools">
+              <td class="strong">{{ p.pool }}</td>
+              <td><code>{{ p.instanceType || 'n/a' }}</code></td>
+              <td>{{ p.gpuTypes?.length ? p.gpuTypes.join(', ') : 'CPU only' }}</td>
+              <td>{{ p.readyNodes }} / {{ p.nodes }}</td>
+              <td class="num">{{ p.cpu | number: '1.0-1' }}</td>
+              <td class="num">{{ p.memoryGi | number: '1.0-0' }} GiB</td>
+              <td class="num">
+                <span class="gpu-cell">{{ p.gpusUsed }} / {{ p.gpus }}</span>
+                <div class="bar bar--sm"><span [style.width.%]="pct(p.gpusUsed, p.gpus)"></span></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Node details -->
+    <section class="mtd-card" *ngIf="info?.nodes?.length">
+      <header class="mtd-card__head">
+        <h3><mat-icon>storage</mat-icon> Nodes</h3>
+        <span class="mtd-muted">{{ info?.nodes?.length }} node{{ info?.nodes?.length === 1 ? '' : 's' }}</span>
+      </header>
+      <div class="table-wrap">
+        <table class="mtd-table">
+          <thead>
+            <tr>
+              <th>Node</th><th>Pool</th><th>Status</th><th>Instance</th><th>GPU</th>
+              <th class="num">CPU req / alloc</th><th class="num">Memory req / alloc</th><th class="num">GPUs used / total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let n of info?.nodes">
+              <td class="strong mono">{{ n.name }}</td>
+              <td>{{ n.pool }}</td>
+              <td>
+                <span class="node-status" [class.node-status--off]="!n.ready">
+                  {{ !n.ready ? 'Not ready' : n.schedulable ? 'Ready' : 'Cordoned' }}
+                </span>
+              </td>
+              <td><code>{{ n.instanceType || 'n/a' }}</code></td>
+              <td>{{ n.gpuType || '—' }}</td>
+              <td class="num">{{ n.cpuRequested | number: '1.0-1' }} / {{ n.cpu | number: '1.0-1' }}</td>
+              <td class="num">{{ n.memoryRequestedGi | number: '1.0-1' }} / {{ n.memoryGi | number: '1.0-0' }} GiB</td>
+              <td class="num">{{ n.gpusUsed }} / {{ n.gpus }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Cluster configuration -->
+    <section class="mtd-card" *ngIf="info">
+      <header class="mtd-card__head">
+        <h3><mat-icon>tune</mat-icon> Cluster configuration</h3>
+        <span class="mtd-muted" *ngIf="info.fetchedAt">Read {{ info.fetchedAt | date: 'mediumTime' }}</span>
+      </header>
+      <dl class="config-grid">
+        <div><dt>Cluster</dt><dd>{{ info.server?.clusterName || 'n/a' }}</dd></div>
+        <div><dt>Kubernetes</dt><dd>{{ info.server?.version || 'n/a' }}</dd></div>
+        <div><dt>Namespace</dt><dd>{{ info.server?.namespace || 'n/a' }}</dd></div>
+        <div><dt>Platform</dt><dd>{{ info.server?.platform || 'n/a' }}</dd></div>
+        <div><dt>GPU types</dt><dd>{{ info.gpuTypes?.length ? info.gpuTypes.join(', ') : 'none' }}</dd></div>
+        <div><dt>Instance types</dt><dd>{{ instanceTypes.length ? instanceTypes.join(', ') : 'n/a' }}</dd></div>
+      </dl>
+    </section>
+
+  </ng-container>
+</div>

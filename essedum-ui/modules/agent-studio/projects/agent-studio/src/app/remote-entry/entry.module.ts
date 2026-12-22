@@ -90,6 +90,7 @@ import { MtaasSchemaFormComponent } from '../features/agent-pipeline/mtaas-tab/m
 import { MtaasQuotaCapacityCardComponent } from '../features/agent-pipeline/mtaas-tab/mtaas-quota-capacity-card/mtaas-quota-capacity-card.component';
 import { MtaasClusterInfoCardComponent } from '../features/agent-pipeline/mtaas-tab/mtaas-cluster-info-card/mtaas-cluster-info-card.component';
 import { MtaasStatusBadgeComponent } from '../features/agent-pipeline/mtaas-tab/mtaas-status-badge/mtaas-status-badge.component';
+import { MtaasDashboardComponent } from '../features/agent-pipeline/mtaas-dashboard/mtaas-dashboard.component';
 import { MtaasResourceSummaryComponent } from '../features/agent-pipeline/mtaas-tab/mtaas-resource-summary/mtaas-resource-summary.component';
 import { MtaasProblemDetailsComponent } from '../features/agent-pipeline/mtaas-tab/mtaas-problem-details/mtaas-problem-details.component';
 import { MtaasStopConfirmComponent } from '../features/agent-pipeline/mtaas-tab/mtaas-stop-confirm/mtaas-stop-confirm.component';
@@ -171,6 +172,7 @@ import { environment } from '../../environments/environment';
     MtaasQuotaCapacityCardComponent,
     MtaasClusterInfoCardComponent,
     MtaasStatusBadgeComponent,
+    MtaasDashboardComponent,
     MtaasResourceSummaryComponent,
     MtaasProblemDetailsComponent,
     MtaasStopConfirmComponent,

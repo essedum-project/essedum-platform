@@ -124,6 +124,13 @@
     <div class="pipeline-mode-toggle">
       <button
         class="toggle-button"
+        [class.active]="pipelineMode === 'mtaas-dashboard'"
+        (click)="switchToPipelineMode('mtaas-dashboard')"
+        type="button">
+        MTaaS Dashboard
+      </button>
+      <button
+        class="toggle-button"
         [class.active]="pipelineMode === 'agent'"
         (click)="switchToPipelineMode('agent')"
         type="button">
@@ -193,12 +200,16 @@
     <app-aip-loading></app-aip-loading>
   </div>
 
+  <ng-container *ngIf="!loading && pipelineMode === 'mtaas-dashboard'">
+    <app-mtaas-dashboard></app-mtaas-dashboard>
+  </ng-container>
+
   <ng-container *ngIf="!loading && pipelineMode === 'mtaas'">
     <app-mtaas-tab [search]="filt"></app-mtaas-tab>
   </ng-container>
 
   <!-- Content Area (only shown when not loading) -->
-  <ng-container *ngIf="!loading && pipelineMode !== 'mtaas'">
+  <ng-container *ngIf="!loading && pipelineMode !== 'mtaas' && pipelineMode !== 'mtaas-dashboard'">
 
     <!-- Cards container -->
     <div *ngIf="paginatedCards.length > 0" class="aip-card-container lfx-u-pad-b-40" id="containerDivForScroll"

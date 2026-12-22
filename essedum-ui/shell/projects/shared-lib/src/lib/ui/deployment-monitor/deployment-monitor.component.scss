@@ -480,9 +480,21 @@
   color: #fff !important;
 }
 
+.dm-btn--primary:disabled {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: rgba(255, 255, 255, 0.35) !important;
+  cursor: not-allowed;
+}
+
 .dm-btn--danger {
   color: var(--dm-danger) !important;
   border-color: var(--dm-danger) !important;
+}
+
+.dm-btn--danger:disabled {
+  color: rgba(255, 255, 255, 0.35) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  cursor: not-allowed;
 }
 
 .dm-btn--ghost {
