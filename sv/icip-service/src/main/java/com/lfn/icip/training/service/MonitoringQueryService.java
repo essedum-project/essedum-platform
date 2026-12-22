@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lfn.icip.dataset.repository.ICIPDatasourceRepository;
 import com.lfn.icip.training.dto.TrainingDtos.ActionResponse;
 import com.lfn.icip.training.dto.TrainingDtos.AttemptView;
 import com.lfn.icip.training.dto.TrainingDtos.CheckpointsResponse;
@@ -52,6 +53,7 @@ public class MonitoringQueryService {
 	private final RunAttemptRepository attemptRepository;
 	private final TrainingTemplateRepository templateRepository;
 	private final ComputeTargetRepository targetRepository;
+	private final ICIPDatasourceRepository datasourceRepository;
 	private final ObjectMapper mapper;
 
 	@Transactional(readOnly = true)
@@ -77,7 +79,17 @@ public class MonitoringQueryService {
 				run.getQueuedAt(), run.getComputeTargetId(), targetName, run.getPriority(),
 				RunViews.object(mapper, run.getParams()), attempts, run.getFailureReason(), run.getCurrentAttempt(),
 				run.getStartedAt(), run.getEndedAt(), run.getFailureReason(), steps, evaluation, registration,
-				allowedActions(run), run.getRowVersion());
+				allowedActions(run), run.getRowVersion(), run.getConnectionId(), connectionName(run.getConnectionId()));
+	}
+
+	/** Alias (or name) of the run's connection; never its connection details. */
+	private String connectionName(Integer connectionId) {
+		if (connectionId == null) {
+			return null;
+		}
+		return datasourceRepository.findById(connectionId)
+				.map(d -> d.getAlias() != null && !d.getAlias().isBlank() ? d.getAlias() : d.getName())
+				.orElse(null);
 	}
 
 	@Transactional(readOnly = true)

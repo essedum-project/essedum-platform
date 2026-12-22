@@ -15,4 +15,5 @@ import com.lfn.icip.training.model.enums.*;
 public interface ComputeTargetRepository extends JpaRepository<ComputeTarget, Long> {
 	List<ComputeTarget> findByEnabledTrueOrderByIdAsc();
 	Optional<ComputeTarget> findByName(String name);
+	Optional<ComputeTarget> findByConnectionId(Integer connectionId);
 }

@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.web.bind.annotation.*;
 
 import com.lfn.icip.training.dto.TrainingDtos.ComputeTargetOption;
+import com.lfn.icip.training.dto.TrainingDtos.ConnectionOption;
 import com.lfn.icip.training.dto.TrainingDtos.DatasetOption;
 import com.lfn.icip.training.dto.TrainingDtos.QuotaCapacityView;
 import com.lfn.icip.training.executor.ExecutorDtos.ClusterInfo;
@@ -41,6 +42,12 @@ public class TrainingUserController {
 	@GetMapping("/datasets")
 	public List<DatasetOption> datasets(@RequestParam String org) {
 		return views.datasets(org);
+	}
+
+	/** Connections of an organization for the wizard, each with the compute target it selects. No connection details. */
+	@GetMapping("/connections")
+	public List<ConnectionOption> connections(@RequestParam String org) {
+		return views.connections(org);
 	}
 
 	@GetMapping("/quota-capacity")

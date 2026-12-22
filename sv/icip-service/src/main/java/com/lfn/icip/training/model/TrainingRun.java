@@ -22,6 +22,8 @@ public class TrainingRun {
 	@Column(name = "template_id", nullable = false) private Long templateId;
 	@Column(name = "template_version", nullable = false) private Integer templateVersion;
 	@Column(name = "compute_target_id", nullable = false) private Long computeTargetId;
+	/** Connection the run was submitted with; it selected computeTargetId. Null for runs submitted by target only. */
+	@Column(name = "connection_id") private Integer connectionId;
 	@Column(name = "dataset_id", nullable = false, length = 128) private String datasetId;
 	@Column(name = "dataset_version", nullable = false, length = 64) private String datasetVersion;
 	/** Organization the dataset belongs to (ICIP datasets are keyed by name + organization). */

@@ -29,7 +29,7 @@ public final class TrainingDtos {
 	// ---- runs ------------------------------------------------------------
 	public record SubmitRunRequest(Long projectId, Long templateId, Long computeTargetId, String datasetId,
 			String datasetVersion, Map<String, Object> params, Map<String, Object> resources, Integer priority,
-			String displayName, DatasetRef dataset, Integer templateVersion, String organization) {
+			String displayName, DatasetRef dataset, Integer templateVersion, String organization, Integer connectionId) {
 	}
 
 	/** Nested form sent by the MTaaS front end: {"dataset": {"id": ..., "version": ...}}. Flat datasetId/datasetVersion win when both are sent. */
@@ -61,13 +61,17 @@ public final class TrainingDtos {
 	public record AttemptView(Integer attempt, String state, LocalDateTime startedAt, LocalDateTime finishedAt, String message) {
 	}
 
-	/** Run detail. Carries every RunSummary field, plus the target, params, attempts and monitoring projection. */
+	/**
+	 * Run detail. Carries every RunSummary field, plus the target, params, attempts and monitoring projection.
+	 * connectionId / connectionName are the connection the run was submitted with (null for older runs).
+	 */
 	public record RunDetail(String runId, String displayName, Long projectId, Long templateId, String templateName,
 			Integer templateVersion, String datasetId, String datasetVersion, Map<String, Object> resources, String state,
 			Integer queuePosition, LocalDateTime createdAt, Long computeTargetId, String computeTargetName, Short priority,
 			Map<String, Object> params, List<AttemptView> attempts, String message, Integer currentAttempt,
 			LocalDateTime startedAt, LocalDateTime finishedAt, String failureReason, List<StepView> steps, Object evaluation,
-			RegistrationView registration, List<String> allowedActions, Long version) {
+			RegistrationView registration, List<String> allowedActions, Long version, Integer connectionId,
+			String connectionName) {
 	}
 
 	public record ResumeRequest(Long checkpointId) {
@@ -116,13 +120,14 @@ public final class TrainingDtos {
 			Integer gpuHoursMonth) {
 	}
 
+	/** {@code connectionId}: link a connection (mldatasource.id) to the target; 0 removes the link, null leaves it unchanged. */
 	public record TargetRequest(String name, TargetType type, String executorUrl, Map<String, Object> config,
-			String credentialRef, Boolean enabled) {
+			String credentialRef, Boolean enabled, Integer connectionId) {
 	}
 
 	/** Admin view of a target. Includes the executor URL, so it is served only on the admin path. */
 	public record TargetView(Long id, String name, TargetType type, String executorUrl, TargetStatus status,
-			LocalDateTime lastCheckedAt, Boolean enabled, Long rowVersion) {
+			LocalDateTime lastCheckedAt, Boolean enabled, Long rowVersion, Integer connectionId) {
 	}
 
 	/**
@@ -144,7 +149,15 @@ public final class TrainingDtos {
 	// ---- user-facing views (any user with training:run; no executor URL, no credentials) ----
 	/** A compute target as the UI reads it: {@code config.gpuTypes} only. executorUrl and credentialRef are never included. */
 	public record ComputeTargetOption(Long id, String name, TargetType type, TargetStatus status, Boolean enabled,
-			Map<String, List<String>> config) {
+			Map<String, List<String>> config, Integer connectionId) {
+	}
+
+	/**
+	 * A connection the wizard can pick. Picking it selects {@code computeTargetId}; null means it is not linked to a
+	 * target yet. Connection details (URLs, tokens) are never included.
+	 */
+	public record ConnectionOption(Integer id, String name, String alias, String type, Long computeTargetId,
+			String computeTargetName) {
 	}
 
 	/** A dataset the wizard can pick: id (the name a run stores), display name, and the version the run pins. */

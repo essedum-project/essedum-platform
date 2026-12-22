@@ -154,7 +154,8 @@ public class TrainingRunController {
 	private static SubmitRunRequest withProject(SubmitRunRequest r, long projectId) {
 		DatasetRef dataset = r.dataset();
 		return new SubmitRunRequest(projectId, r.templateId(), r.computeTargetId(), r.datasetId(), r.datasetVersion(),
-				r.params(), r.resources(), r.priority(), r.displayName(), dataset, r.templateVersion(), r.organization());
+				r.params(), r.resources(), r.priority(), r.displayName(), dataset, r.templateVersion(), r.organization(),
+				r.connectionId());
 	}
 
 	private String user() {

@@ -22,6 +22,8 @@ public class ComputeTarget {
 	@Column(name = "executor_url", nullable = false, length = 512) private String executorUrl;
 	@JdbcTypeCode(SqlTypes.JSON) private String config;
 	@Column(name = "credential_ref", length = 255) private String credentialRef;
+	/** Connection (mldatasource.id) that selects this target in the run wizard. */
+	@Column(name = "connection_id", unique = true) private Integer connectionId;
 	@Enumerated(EnumType.STRING) @Column(nullable = false, length = 16) private TargetStatus status = TargetStatus.UNREACHABLE;
 	@Column(name = "last_checked_at") private LocalDateTime lastCheckedAt;
 	@Column(nullable = false) private Boolean enabled = true;

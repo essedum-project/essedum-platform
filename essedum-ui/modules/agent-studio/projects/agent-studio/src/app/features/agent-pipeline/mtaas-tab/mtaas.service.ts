@@ -72,6 +72,9 @@ export interface MtaasRunDetail extends MtaasRun {
   projectId: number;
   computeTargetId?: number;
   computeTargetName: string;
+  /** Connection the run was submitted with; null for runs submitted before connections were added. */
+  connectionId?: number | null;
+  connectionName?: string | null;
   priority: number;
   params: Record<string, unknown>;
   attempts: MtaasRunAttempt[];
@@ -148,6 +151,19 @@ export interface MtaasComputeTarget {
   name: string;
   available: boolean;
   gpuTypes: string[];
+}
+
+/**
+ * GET /training/connections: an organization connection and the compute target it selects. computeTargetId is null
+ * when an admin has not linked the connection to a target. Connection details (URLs, tokens) are never returned.
+ */
+export interface MtaasConnection {
+  id: number;
+  name: string;
+  alias: string;
+  type: string;
+  computeTargetId: number | null;
+  computeTargetName: string | null;
 }
 
 /** Raw compute_target row from the ICIP API. */
@@ -249,6 +265,8 @@ export interface MtaasSubmitRequest {
   templateId: number;
   templateVersion: number;
   computeTargetId: number;
+  /** Connection that selected computeTargetId; ICIP checks it is linked to that target. */
+  connectionId?: number;
   /** UI-only label; not part of the ICIP contract yet, backend may ignore it. */
   displayName?: string;
   dataset: { id: string; version: string };
@@ -500,7 +518,7 @@ export function stepForFieldErrors(fieldErrors: MtaasFieldErrorMap): MtaasWizard
   if (key.startsWith('dataset') || key === 'displayName') {
     return 'dataset';
   }
-  if (key.startsWith('resources') || key === 'computeTargetId' || key === 'priority') {
+  if (key.startsWith('resources') || key === 'computeTargetId' || key === 'connectionId' || key === 'priority') {
     return 'resources';
   }
   if (key === 'templateId' || key === 'templateVersion') {
@@ -779,6 +797,11 @@ const MOCK_COMPUTE_TARGETS: MtaasComputeTarget[] = [
   { id: 2, name: 'k8s-gpu-pool-b', available: true, gpuTypes: ['NVIDIA_A100', 'NVIDIA_H100'] },
   { id: 3, name: 'k8s-cpu-pool', available: false, gpuTypes: [] },
 ];
+const MOCK_CONNECTIONS: MtaasConnection[] = [
+  { id: 6393, name: 'ORGAKS-R54232', alias: 'AKS-REQ0762935-API', type: 'REST', computeTargetId: 1, computeTargetName: 'k8s-gpu-pool-a' },
+  { id: 6394, name: 'ORGAKS-B', alias: 'AKS-GPU-B', type: 'REST', computeTargetId: 2, computeTargetName: 'k8s-gpu-pool-b' },
+  { id: 6395, name: 'ORGS3-DATA', alias: 'Training bucket', type: 'S3', computeTargetId: null, computeTargetName: null },
+];
 const MOCK_RUN_COUNT = 26;
 const MOCK_QUOTAS: Omit<MtaasQuota, 'projectId'>[] = [
   { computeTargetId: 1, maxConcurrentGpus: 4, priorityCeiling: 80 },
@@ -913,6 +936,17 @@ export class MtaasService {
           .pipe(map((list) => list.map(normalizeTarget)));
   }
 
+  /** GET /training/connections?org: the organization's connections, each with the compute target it selects. */
+  getConnections(): Observable<MtaasConnection[]> {
+    if (this.USE_MOCK) {
+      return of(MOCK_CONNECTIONS).pipe(delay(300));
+    }
+    const org = sessionStorage.getItem('organization') ?? '';
+    return this.http
+      .get<MtaasConnection[]>(`${this.baseUrl}/training/connections`, { params: { org } })
+      .pipe(map((list) => list ?? []));
+  }
+
   /** GET /targets/{id}/cluster-info: live AKS server, node-pool and node data, read by the Python training executor. */
   getClusterInfo(targetId: number): Observable<MtaasClusterInfo> {
     if (!this.USE_MOCK) {
@@ -1002,6 +1036,8 @@ export class MtaasService {
       createdAt: new Date().toISOString(),
       computeTargetId: request.computeTargetId,
       computeTargetName: compute?.name ?? 'k8s-gpu-pool-a',
+      connectionId: request.connectionId ?? null,
+      connectionName: MOCK_CONNECTIONS.find((c) => c.id === request.connectionId)?.alias ?? null,
       priority: request.priority,
       params: request.params,
       attempts: [],
@@ -1064,6 +1100,8 @@ export class MtaasService {
         createdAt: new Date(createdMs).toISOString(),
         computeTargetId: MOCK_COMPUTE_TARGETS[i % 2].id,
         computeTargetName: MOCK_COMPUTE_TARGETS[i % 2].name,
+        connectionId: MOCK_CONNECTIONS[i % 2].id,
+        connectionName: MOCK_CONNECTIONS[i % 2].alias,
         priority: ((i % 5) + 1) * 10,
         params: paramDefaults(t.paramSchema),
         attempts,

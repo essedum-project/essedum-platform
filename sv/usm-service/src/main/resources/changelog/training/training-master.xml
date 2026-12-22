@@ -19,4 +19,5 @@
     <include file="changelog/training/003-training-run-display-name.xml"/>
     <include file="changelog/training/004-training-template-description-tags.xml"/>
     <include file="changelog/training/005-training-run-submit.xml"/>
+    <include file="changelog/training/011-training-connection-link.xml"/>
 </databaseChangeLog>

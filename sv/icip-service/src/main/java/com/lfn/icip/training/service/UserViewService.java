@@ -14,9 +14,12 @@ import org.springframework.transaction.annotation.Transactional;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lfn.icip.dataset.model.ICIPDataset;
+import com.lfn.icip.dataset.model.ICIPDatasource;
+import com.lfn.icip.dataset.repository.ICIPDatasourceRepository;
 import com.lfn.icip.dataset.service.impl.ICIPDatasetService;
 import com.lfn.icip.training.admission.CapacityCache;
 import com.lfn.icip.training.dto.TrainingDtos.ComputeTargetOption;
+import com.lfn.icip.training.dto.TrainingDtos.ConnectionOption;
 import com.lfn.icip.training.dto.TrainingDtos.DatasetOption;
 import com.lfn.icip.training.dto.TrainingDtos.QuotaCapacityView;
 import com.lfn.icip.training.dto.TrainingDtos.QuotaView;
@@ -45,6 +48,38 @@ public class UserViewService {
 	private final CapacityCache capacityCache;
 	private final ICIPDatasetService datasetService;
 	private final ObjectMapper mapper;
+	private final ICIPDatasourceRepository datasourceRepository;
+
+	// ---- connections --------------------------------------------------------
+
+	/**
+	 * Connections of an organization for the wizard, each with the compute target it selects (null when not linked).
+	 * Only id, name, alias and type are returned; connection details hold URLs and tokens.
+	 */
+	@Transactional(readOnly = true)
+	public List<ConnectionOption> connections(String org) {
+		if (org == null || org.isBlank()) {
+			throw new IllegalArgumentException("org is required");
+		}
+		Map<Integer, ComputeTarget> byConnection = new HashMap<>();
+		for (ComputeTarget t : targetRepository.findAll()) {
+			if (t.getConnectionId() != null) {
+				byConnection.put(t.getConnectionId(), t);
+			}
+		}
+		return datasourceRepository.findAllByOrganization(org.trim()).stream()
+				.sorted(java.util.Comparator.comparing(UserViewService::label, String.CASE_INSENSITIVE_ORDER))
+				.map(d -> connectionOption(d, byConnection.get(d.getId()))).toList();
+	}
+
+	static ConnectionOption connectionOption(ICIPDatasource d, ComputeTarget target) {
+		return new ConnectionOption(d.getId(), d.getName(), label(d), d.getType(), target == null ? null : target.getId(),
+				target == null ? null : target.getName());
+	}
+
+	private static String label(ICIPDatasource d) {
+		return d.getAlias() != null && !d.getAlias().isBlank() ? d.getAlias() : d.getName();
+	}
 
 	// ---- datasets -----------------------------------------------------------
 
@@ -98,7 +133,7 @@ public class UserViewService {
 
 	private ComputeTargetOption option(ComputeTarget t) {
 		return new ComputeTargetOption(t.getId(), t.getName(), t.getType(), t.getStatus(), t.getEnabled(),
-				Map.of("gpuTypes", gpuTypesOf(t)));
+				Map.of("gpuTypes", gpuTypesOf(t)), t.getConnectionId());
 	}
 
 	/** GPU types pinned in the target config win; otherwise the ones the cluster reports live (empty if unreachable). */

@@ -88,6 +88,7 @@ public class TrainingRunService {
 	private final TransactionTemplate tx;
 	private final ObjectMapper mapper;
 	private final com.lfn.icip.dataset.service.impl.ICIPDatasetService datasetService;
+	private final com.lfn.icip.dataset.repository.ICIPDatasourceRepository datasourceRepository;
 
 	/**
 	 * Dataset identity from either shape: flat datasetId / datasetVersion (the executor and other callers), or the
@@ -190,7 +191,9 @@ public class TrainingRunService {
 		if (!Boolean.TRUE.equals(template.getActive())) {
 			throw ValidationException.field("templateId", "template is inactive");
 		}
-		ComputeTarget target = resolveTarget(req.computeTargetId());
+		ComputeTarget target = req.connectionId() != null
+				? targetForConnection(req.connectionId(), req.computeTargetId(), req.organization().trim())
+				: resolveTarget(req.computeTargetId());
 		if (!Boolean.TRUE.equals(target.getEnabled()) || target.getStatus() == TargetStatus.UNREACHABLE) {
 			throw ValidationException.field("computeTargetId", "target unavailable");
 		}
@@ -233,6 +236,7 @@ public class TrainingRunService {
 		run.setTemplateId(template.getId());
 		run.setTemplateVersion(template.getVersion());
 		run.setComputeTargetId(target.getId());
+		run.setConnectionId(req.connectionId());
 		run.setDatasetId(datasetIdOf(req));
 		run.setDatasetVersion(datasetVersionOf(req));
 		// The dataset's owning organization: a globally published dataset belongs to another org than the caller's.
@@ -554,6 +558,25 @@ public class TrainingRunService {
 						.orElseThrow(() -> new ResourceNotFoundException("No enabled compute target"));
 		if (!Boolean.TRUE.equals(target.getEnabled())) {
 			throw new ValidationException("Compute target is disabled");
+		}
+		return target;
+	}
+
+	/**
+	 * The compute target a connection selects. The connection must belong to the caller's organization and be linked
+	 * to a target; a computeTargetId sent alongside it must be that same target.
+	 */
+	ComputeTarget targetForConnection(Integer connectionId, Long computeTargetId, String org) {
+		if (datasourceRepository.findByIdAndOrganization(connectionId, org) == null) {
+			throw ValidationException.field("connectionId", "connection not found in organization " + org);
+		}
+		ComputeTarget target = targetRepository.findByConnectionId(connectionId)
+				.orElseThrow(() -> ValidationException.field("connectionId", "connection is not linked to a compute target"));
+		if (computeTargetId != null && !computeTargetId.equals(target.getId())) {
+			throw ValidationException.field("computeTargetId", "does not match the compute target of the selected connection");
+		}
+		if (!Boolean.TRUE.equals(target.getEnabled())) {
+			throw ValidationException.field("connectionId", "the connection's compute target is disabled");
 		}
 		return target;
 	}

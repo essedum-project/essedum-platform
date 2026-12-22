@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lfn.icip.dataset.repository.ICIPDatasourceRepository;
 import com.lfn.icip.training.dto.TrainingDtos.TargetHealthView;
 import com.lfn.icip.training.dto.TrainingDtos.TargetRequest;
 import com.lfn.icip.training.dto.TrainingDtos.TargetView;
@@ -27,6 +28,7 @@ public class ComputeTargetService {
 	private final ComputeTargetRepository repository;
 	private final ExecutorClient executor;
 	private final ObjectMapper mapper;
+	private final ICIPDatasourceRepository datasourceRepository;
 
 	@Transactional(readOnly = true)
 	public List<TargetView> list() {
@@ -113,10 +115,28 @@ public class ComputeTargetService {
 		if (req.enabled() != null) {
 			t.setEnabled(req.enabled());
 		}
+		if (req.connectionId() != null) {
+			linkConnection(t, req.connectionId());
+		}
+	}
+
+	/** 0 removes the link. A connection selects exactly one target, so it cannot be linked to two. */
+	private void linkConnection(ComputeTarget t, Integer connectionId) {
+		if (connectionId == 0) {
+			t.setConnectionId(null);
+			return;
+		}
+		if (connectionId < 0 || !datasourceRepository.existsById(connectionId)) {
+			throw ValidationException.field("connectionId", "connection not found");
+		}
+		repository.findByConnectionId(connectionId).filter(other -> !other.getId().equals(t.getId())).ifPresent(other -> {
+			throw ValidationException.field("connectionId", "connection is already linked to compute target " + other.getName());
+		});
+		t.setConnectionId(connectionId);
 	}
 
 	static TargetView view(ComputeTarget t) {
 		return new TargetView(t.getId(), t.getName(), t.getType(), t.getExecutorUrl(), t.getStatus(), t.getLastCheckedAt(),
-				t.getEnabled(), t.getRowVersion());
+				t.getEnabled(), t.getRowVersion(), t.getConnectionId());
 	}
 }

@@ -7,6 +7,7 @@ import { Services } from '@essedum/shared-lib';
 import {
   MtaasClusterInfo,
   MtaasComputeTarget,
+  MtaasConnection,
   MtaasDataset,
   MtaasProblemDetails,
   MtaasQueueEntry,
@@ -76,6 +77,8 @@ export class MtaasWizardComponent implements OnInit {
   templates: MtaasTemplate[] = [];
   datasets: MtaasDataset[] = [];
   computeTargets: MtaasComputeTarget[] = [];
+  connections: MtaasConnection[] = [];
+  connectionsError: string | null = null;
   quotas: MtaasQuota[] = [];
   queue: MtaasQueueEntry[] = [];
   clusterInfo: MtaasClusterInfo | null = null;
@@ -128,6 +131,7 @@ export class MtaasWizardComponent implements OnInit {
     });
 
     this.resourcesForm = this.fb.group({
+      connectionId: [null, Validators.required],
       computeTargetId: [null, Validators.required],
       gpus: [0, [Validators.required, Validators.min(0), Validators.max(MAX_GPUS), Validators.pattern(/^\d+$/)]],
       gpuType: [''],
@@ -176,16 +180,14 @@ export class MtaasWizardComponent implements OnInit {
         },
       });
     }
+    this.resourcesForm.get('connectionId').valueChanges.subscribe((id) => this.onConnectionChange(id));
     this.resourcesForm.get('computeTargetId').valueChanges.subscribe((id) => this.onTargetChange(id));
     this.resourcesForm.get('priority').valueChanges.subscribe(() => this.cdr.markForCheck());
     this.mtaas.getComputeTargets().subscribe({
       next: (c) => {
         this.computeTargets = c;
         this.targetsError = null;
-        const usable = c.filter((t) => t.available);
-        if (usable.length === 1 && this.resourcesForm.value.computeTargetId == null) {
-          this.resourcesForm.patchValue({ computeTargetId: usable[0].id });
-        }
+        this.selectDefaultConnection();
         this.cdr.markForCheck();
       },
       error: (err: unknown) => {
@@ -194,7 +196,66 @@ export class MtaasWizardComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
+    this.mtaas.getConnections().subscribe({
+      next: (list) => {
+        this.connections = list;
+        this.connectionsError = null;
+        this.selectDefaultConnection();
+        this.cdr.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.connections = [];
+        this.connectionsError = `Connections could not be loaded: ${mapProblemDetails(err).detail}`;
+        this.cdr.markForCheck();
+      },
+    });
     this.loadTemplates();
+  }
+
+  /** A connection can be picked only when it is linked to a compute target that is available. */
+  isConnectionUsable(c: MtaasConnection): boolean {
+    return c.computeTargetId != null && !!this.computeTargets.find((t) => t.id === c.computeTargetId)?.available;
+  }
+
+  connectionHint(c: MtaasConnection): string {
+    if (c.computeTargetId == null) {
+      return 'not linked to a compute target';
+    }
+    return this.isConnectionUsable(c) ? c.computeTargetName ?? '' : `${c.computeTargetName ?? 'target'} unavailable`;
+  }
+
+  get selectedConnection(): MtaasConnection | undefined {
+    return this.connections.find((c) => c.id === this.resourcesForm?.value.connectionId);
+  }
+
+  get selectedConnectionName(): string {
+    const c = this.selectedConnection;
+    return c ? c.alias || c.name : '';
+  }
+
+  get noLinkedConnections(): boolean {
+    return !this.connectionsError && this.connections.length > 0 && !this.connections.some((c) => c.computeTargetId != null);
+  }
+
+  /** The connection decides where the run trains: its linked compute target. */
+  private onConnectionChange(connectionId: number | null): void {
+    const target = this.connections.find((c) => c.id === connectionId)?.computeTargetId ?? null;
+    if (this.resourcesForm.value.computeTargetId !== target) {
+      this.resourcesForm.patchValue({ computeTargetId: target });
+    }
+  }
+
+  /** Picks the connection when it is the only usable one, or the one linked to a cloned run's target. */
+  private selectDefaultConnection(): void {
+    if (this.resourcesForm.value.connectionId != null || !this.connections.length || !this.computeTargets.length) {
+      return;
+    }
+    const usable = this.connections.filter((c) => this.isConnectionUsable(c));
+    const clonedTarget = this.resourcesForm.value.computeTargetId;
+    const pick = clonedTarget != null ? usable.find((c) => c.computeTargetId === clonedTarget) : usable.length === 1 ? usable[0] : undefined;
+    if (pick) {
+      this.resourcesForm.patchValue({ connectionId: pick.id });
+    }
   }
 
   /** (Re)loads the catalog; used on open and after a 404 / version-conflict on submit. */
@@ -327,6 +388,9 @@ export class MtaasWizardComponent implements OnInit {
     if (this.quotaError) {
       out.push(this.quotaError);
     }
+    if (this.selectedConnection && !this.isConnectionUsable(this.selectedConnection)) {
+      out.push(`Connection ${this.selectedConnectionName} is ${this.connectionHint(this.selectedConnection)}. Pick another connection.`);
+    }
     if (this.quotaMissing) {
       out.push('Your project has no GPU quota on this compute target. Ask a capacity admin to add one.');
     }
@@ -368,6 +432,7 @@ export class MtaasWizardComponent implements OnInit {
       templateId: template.id,
       templateVersion: template.version,
       computeTargetId: r.computeTargetId,
+      connectionId: r.connectionId ?? undefined,
       displayName: d.displayName,
       dataset: { id: d.datasetId, version: d.datasetVersion },
       params: d.params,
@@ -614,8 +679,10 @@ export class MtaasWizardComponent implements OnInit {
     // Keep the cloned version even if it is no longer current; datasetVersionStale then asks for a re-pick.
     this.dataParamsForm.patchValue({ datasetVersion: run.datasetVersion });
     this.paramsForm.patchValue(run.params ?? {});
+    const original = this.connections.find((c) => c.id === run.connectionId && this.isConnectionUsable(c));
+    this.resourcesForm.patchValue({ connectionId: original?.id ?? null, computeTargetId: run.computeTargetId ?? null });
+    this.selectDefaultConnection();
     this.resourcesForm.patchValue({
-      computeTargetId: run.computeTargetId ?? null,
       gpus: run.gpus,
       gpuType: run.gpuType ?? '',
       cpu: run.cpu,
