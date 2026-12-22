@@ -29,7 +29,7 @@ import org.apache.http.HttpHost;
 import org.apache.http.auth.AuthScope;
 import org.apache.http.auth.UsernamePasswordCredentials;
 import org.apache.http.client.CredentialsProvider;
-import org.apache.http.conn.ssl.NoopHostnameVerifier;
+import org.apache.http.conn.ssl.DefaultHostnameVerifier;
 import org.apache.http.conn.ssl.TrustAllStrategy;
 import org.apache.http.conn.ssl.TrustStrategy;
 import org.apache.http.impl.client.BasicCredentialsProvider;
@@ -178,8 +178,7 @@ public class HttpClientUtil {
 //				}
 //			}).build());
 			builder.setSSLContext(new SSLContextBuilder().loadTrustMaterial(null, new TrustAllStrategy()).build())
-			.setSSLHostnameVerifier(javax.net.ssl.HttpsURLConnection.getDefaultHostnameVerifier())
-			.build();
+			.setSSLHostnameVerifier(new DefaultHostnameVerifier());
 		logger.info("Client Builder Created");
 		
 

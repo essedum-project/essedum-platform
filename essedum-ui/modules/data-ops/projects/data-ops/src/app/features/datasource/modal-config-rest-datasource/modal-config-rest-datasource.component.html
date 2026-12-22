@@ -218,7 +218,7 @@
           <div class="col-lg-4 col-md-4 lfx-u-mar-b-16">
             <mat-form-field appearance="fill" style="width:60%" floatLabel="always">
               <mat-label>Token</mat-label>
-              <input matInput placeholder="Enter Token..." type="password" [(ngModel)]="AuthDetails['authPrefix']" />
+              <input matInput placeholder="Enter Token..." type="password" [(ngModel)]="AuthDetails['authToken']" />
             </mat-form-field>
             <mat-checkbox *ngIf="isVaultEnabled" [checked]="AuthDetails['authToken_vault']"
               [(ngModel)]="AuthDetails['authToken_vault']" id="authDetails-authToken-vault" class="selector-690-35"

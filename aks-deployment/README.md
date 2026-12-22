@@ -328,6 +328,25 @@ kubectl scale deployment essedum-backend-api-gateway \
 
 ## Troubleshooting
 
+### REST datasource test returns HTTP 400
+
+The test endpoint returns HTTP 400 when the outbound connection fails, including
+before authentication. Check the `essedum-backend-data` logs for the underlying
+exception rather than assuming the Bearer token is invalid.
+
+- If the host is not allowed, add only the intended hostname to
+  `SSRF_ALLOWED_HOSTS` in `docker/.env`, preserving existing entries, and
+  redeploy `data-service.yaml` and `icip-service.yaml`. Both manifests read
+  this variable.
+- If `SSLPeerUnverifiedException` lists the requested hostname among the
+  certificate's subject alternative names, ensure `HttpClientUtil` uses Apache
+  HttpClient's `DefaultHostnameVerifier`, not the JDK `HttpsURLConnection`
+  verifier. Keep hostname verification enabled. A successful `curl -k` request
+  does not verify this Java client path.
+- For Bearer authentication, put the raw token in `AuthDetails.authToken`.
+  The backend defaults `AuthDetails.HeaderPrefix` to `Bearer`; the
+  `AuthDetails.authPrefix` field is used for HMAC, not Bearer authentication.
+
 See [`deployment-skill.md`](./deployment-skill.md) for the complete troubleshooting playbook including:
 - Image pull failures
 - Keycloak misconfiguration
