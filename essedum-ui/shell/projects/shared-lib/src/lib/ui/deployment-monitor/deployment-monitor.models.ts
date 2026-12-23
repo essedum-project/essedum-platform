@@ -81,3 +81,16 @@ export interface ApiErrorDto {
   detail: string;
   retryable: boolean;
 }
+
+/** Query options for GET /training/deployments/{id}/logs/stream. */
+export interface LogStreamOptions {
+  /** Attempt number; null means the latest attempt. */
+  attempt: number | null;
+  /** Number of history lines sent before the live lines. */
+  tail: number;
+  /** Keep the response open and send new lines as they are written. */
+  follow: boolean;
+}
+
+/** State of the Logs panel. */
+export type LogStreamStatus = 'idle' | 'waiting' | 'live' | 'paused' | 'ended' | 'error';

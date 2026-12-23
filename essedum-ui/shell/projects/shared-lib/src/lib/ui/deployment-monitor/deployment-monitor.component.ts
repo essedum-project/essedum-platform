@@ -1,12 +1,14 @@
-import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Component, ElementRef, Input, NgZone, OnChanges, OnDestroy, SimpleChanges, ViewChild } from '@angular/core';
+import { Observable, reduce, Subscription } from 'rxjs';
 import { Services } from '../../legacy/services/service';
+import { appendCapped, classifyLine, LineSplitter, LogEntry } from './deployment-log.utils';
 import { DeploymentMonitorService } from './deployment-monitor.service';
 import {
   ApiErrorDto,
   CheckpointDto,
   DeploymentEventDto,
   DeploymentStatusDto,
+  LogStreamStatus,
   MetricSeriesDto,
   OperationAcceptedDto,
 } from './deployment-monitor.models';
@@ -15,6 +17,17 @@ const RECENT_EVENT_LIMIT = 6;
 const POLL_INTERVAL_MS = 10000;
 const LIVE_STATES = ['DEPLOYING', 'RUNNING', 'STOPPING'];
 export const NO_RECORDS = 'No records available';
+
+const LOG_TAIL_OPTIONS = [200, 500, 2000];
+const LOG_DOWNLOAD_TAIL = 100000;
+/** Lines that arrive within this window are rendered together, so a fast stream does not run change detection per chunk. */
+const LOG_FLUSH_MS = 200;
+/** Backoff while the run has no pod yet (404). */
+const LOG_RETRY_DELAYS_MS = [2000, 5000, 10000];
+const LOG_MAX_NO_POD_RETRIES = 60;
+/** Pause before reconnecting a live run whose stream was closed by the server. */
+const LOG_RECONNECT_MS = 1500;
+const LOG_AT_BOTTOM_PX = 24;
 
 @Component({
   selector: 'app-deployment-monitor',
@@ -26,8 +39,10 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
   @Input() deploymentId = '';
   /** True when the host pipeline reports a successful container deployment. */
   @Input() deployed = false;
+  @ViewChild('logView') private logView?: ElementRef<HTMLElement>;
 
   readonly noRecords = NO_RECORDS;
+  readonly logTailOptions = LOG_TAIL_OPTIONS;
   status: DeploymentStatusDto | null = null;
   metrics: MetricSeriesDto | null = null;
   checkpoints: CheckpointDto[] = [];
@@ -39,12 +54,37 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
   busy = false;
   refreshing = false;
 
+  logEntries: LogEntry[] = [];
+  logStatus: LogStreamStatus = 'idle';
+  logError: ApiErrorDto | null = null;
+  /** null = latest attempt. */
+  logAttempt: number | null = null;
+  logTail = 500;
+  /** Auto-scroll. Turned off when the user scrolls up, on again from "Jump to latest". */
+  logFollow = true;
+  logAtBottom = true;
+
   private lastVersion = -1;
   private lastSequence = 0;
   private fetching = false;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
 
-  constructor(private monitor: DeploymentMonitorService, private services: Services) {}
+  private logSub: Subscription | null = null;
+  /** Retry (no pod yet), reconnect (stream closed while live) or restart timer. */
+  private logTimer: ReturnType<typeof setTimeout> | null = null;
+  private logFlushTimer: ReturnType<typeof setTimeout> | null = null;
+  private logPending: string[] = [];
+  private logSplitter = new LineSplitter();
+  private logSeq = 0;
+  private logNoPodRetries = 0;
+  /** Incremented on every stream start or stop so callbacks from an old stream are ignored. */
+  private logGen = 0;
+
+  constructor(
+    private monitor: DeploymentMonitorService,
+    private services: Services,
+    private zone: NgZone,
+  ) {}
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['deploymentId']) this.start();
@@ -52,6 +92,7 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopPolling();
+    this.stopLogStream();
   }
 
   /** Keeps a live deployment fresh without the user pressing refresh. */
@@ -167,6 +208,11 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
     this.lastVersion = -1;
     this.lastSequence = 0;
     this.stopPolling();
+    this.stopLogStream();
+    this.logEntries = [];
+    this.logError = null;
+    this.logStatus = 'idle';
+    this.logAttempt = null;
     if (!this.hasId) return;
     this.startPolling();
 
@@ -201,6 +247,7 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
       this.loadSeriesAndCheckpoints();
     }
     this.fetchEvents();
+    this.syncLogStream();
   }
 
   private onLoadError(e: ApiErrorDto): void {
@@ -251,6 +298,227 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
         this.recentEvents = [...res.events.reverse(), ...this.recentEvents].slice(0, RECENT_EVENT_LIMIT);
       },
       error: () => { /* activity list is best-effort; status errors are shown by fetchStatus */ },
+    });
+  }
+
+  get isLive(): boolean {
+    return !!this.status && LIVE_STATES.includes(this.status.state);
+  }
+
+  get logText(): string {
+    return this.logEntries.map(e => e.text).join('\n');
+  }
+
+  trackLogLine(_index: number, line: LogEntry): number {
+    return line.n;
+  }
+
+  /** Name of the pipeline step that is running now; shown as the log's source in the panel header. */
+  get logStepLabel(): string {
+    return this.status?.steps.find(s => s.state === 'RUNNING')?.name ?? '';
+  }
+
+  get logChipLabel(): string {
+    switch (this.logStatus) {
+      case 'live': return 'Live';
+      case 'waiting': return 'Waiting';
+      case 'paused': return 'Paused';
+      case 'ended': return 'Ended';
+      case 'error': return 'Error';
+      default: return 'Idle';
+    }
+  }
+
+  toggleLogPause(): void {
+    if (!this.hasId) return;
+    if (this.logStatus === 'paused') {
+      this.startLogStream();
+      return;
+    }
+    this.stopLogStream();
+    this.logStatus = 'paused';
+  }
+
+  setLogTail(tail: number): void {
+    if (tail === this.logTail) return;
+    this.logTail = tail;
+    this.restartLogStream();
+  }
+
+  /** Accepts the raw input value; blank means the latest attempt. */
+  setLogAttempt(raw: string): void {
+    const trimmed = raw.trim();
+    const attempt = trimmed === '' ? null : Number(trimmed);
+    if (attempt !== null && (!Number.isInteger(attempt) || attempt < 1)) {
+      this.services.message('Attempt must be a whole number, 1 or higher', 'error');
+      return;
+    }
+    if (attempt === this.logAttempt) return;
+    this.logAttempt = attempt;
+    this.restartLogStream();
+  }
+
+  retryLogs(): void {
+    this.logNoPodRetries = 0;
+    this.startLogStream();
+  }
+
+  clearLogs(): void {
+    this.logEntries = [];
+    this.logPending = [];
+  }
+
+  toggleLogFollow(): void {
+    this.logFollow = !this.logFollow;
+    if (this.logFollow) this.scrollLogsIfFollowing();
+  }
+
+  /** Turns auto-scroll off when the user scrolls away from the bottom. */
+  onLogScroll(el: HTMLElement): void {
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < LOG_AT_BOTTOM_PX;
+    if (!atBottom && this.logFollow) this.logFollow = false;
+  }
+
+  copyLogs(): void {
+    navigator.clipboard.writeText(this.logText).then(
+      () => this.services.message('Logs copied', 'success'),
+      () => this.services.message('Could not copy logs', 'error'),
+    );
+  }
+
+  /** Downloads the full log (up to the backend limit) instead of only the lines in the viewer. */
+  downloadLogs(): void {
+    const id = this.deploymentId;
+    this.monitor
+      .streamLogs(id, { attempt: this.logAttempt, tail: LOG_DOWNLOAD_TAIL, follow: false })
+      .pipe(reduce((text, chunk) => text + chunk, ''))
+      .subscribe({
+        next: text => this.saveTextFile(text, `${id}-logs.txt`),
+        error: (e: ApiErrorDto) => this.services.message(e.detail, 'error'),
+      });
+  }
+
+  private saveTextFile(text: string, name: string): void {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url));
+  }
+
+  /**
+   * Streams the run's log while the deployment is live. A finished run gets one request without follow, so the
+   * panel shows its last lines. A closed stream on a live run is reconnected with a fresh tail, which replaces the buffer.
+   */
+  private syncLogStream(): void {
+    if (!this.hasId || this.logStatus === 'paused' || this.logSub || this.logTimer) return;
+    if (this.isLive) {
+      if (this.logStatus === 'idle') this.startLogStream();
+      else if (this.logStatus === 'ended') this.scheduleLogStart(LOG_RECONNECT_MS);
+    } else if (this.logStatus === 'idle') {
+      this.startLogStream();
+    }
+  }
+
+  private restartLogStream(): void {
+    if (!this.hasId || this.logStatus === 'paused') return;
+    this.logNoPodRetries = 0;
+    this.startLogStream();
+  }
+
+  private startLogStream(): void {
+    const id = this.deploymentId;
+    this.stopLogStream();
+    if (!id) return;
+    const gen = this.logGen;
+    const follow = this.isLive;
+    this.logEntries = [];
+    this.logError = null;
+    this.logStatus = 'waiting';
+
+    // Chunks arrive outside Angular; only the batched flush and the terminal callbacks re-enter the zone.
+    this.zone.runOutsideAngular(() => {
+      this.logSub = this.monitor
+        .streamLogs(id, { attempt: this.logAttempt, tail: this.logTail, follow })
+        .subscribe({
+          next: chunk => { if (gen === this.logGen) this.onLogChunk(chunk); },
+          error: (e: ApiErrorDto) => this.zone.run(() => { if (gen === this.logGen) this.onLogError(e); }),
+          complete: () => this.zone.run(() => { if (gen === this.logGen) this.onLogComplete(); }),
+        });
+    });
+  }
+
+  private stopLogStream(): void {
+    this.logGen++;
+    this.logSub?.unsubscribe();
+    this.logSub = null;
+    if (this.logTimer) clearTimeout(this.logTimer);
+    this.logTimer = null;
+    if (this.logFlushTimer) clearTimeout(this.logFlushTimer);
+    this.logFlushTimer = null;
+    this.logPending = [];
+    this.logSplitter = new LineSplitter();
+  }
+
+  private scheduleLogStart(delayMs: number): void {
+    if (this.logTimer) clearTimeout(this.logTimer);
+    this.logTimer = setTimeout(() => {
+      this.logTimer = null;
+      this.startLogStream();
+    }, delayMs);
+  }
+
+  private onLogChunk(chunk: string): void {
+    this.logPending.push(...this.logSplitter.push(chunk));
+    this.logNoPodRetries = 0;
+    if (!this.logFlushTimer) {
+      this.logFlushTimer = setTimeout(() => {
+        this.logFlushTimer = null;
+        this.zone.run(() => this.flushLogs());
+      }, LOG_FLUSH_MS);
+    }
+  }
+
+  private flushLogs(): void {
+    if (this.logPending.length === 0) return;
+    const entries = this.logPending.map(text => ({ n: ++this.logSeq, text, level: classifyLine(text) }));
+    this.logPending = [];
+    this.logEntries = appendCapped(this.logEntries, entries);
+    if (this.logStatus === 'waiting') this.logStatus = 'live';
+    this.scrollLogsIfFollowing();
+  }
+
+  private onLogError(e: ApiErrorDto): void {
+    this.logSub = null;
+    // 404 without LOGS_UNAVAILABLE means the pod does not exist yet. Keep polling while the run is live.
+    const noPodYet = e.status === 404 && e.code !== 'LOGS_UNAVAILABLE';
+    if (noPodYet && this.isLive && this.logNoPodRetries < LOG_MAX_NO_POD_RETRIES) {
+      const delay = LOG_RETRY_DELAYS_MS[Math.min(this.logNoPodRetries, LOG_RETRY_DELAYS_MS.length - 1)];
+      this.logNoPodRetries++;
+      this.logStatus = 'waiting';
+      this.scheduleLogStart(delay);
+      return;
+    }
+    this.logStatus = 'error';
+    this.logError = e;
+  }
+
+  private onLogComplete(): void {
+    this.logSub = null;
+    this.logPending.push(...this.logSplitter.end());
+    this.flushLogs();
+    this.logStatus = 'ended';
+    // Re-read the status: if the run is still live, applyStatus reconnects.
+    this.fetchStatus();
+  }
+
+  private scrollLogsIfFollowing(): void {
+    if (!this.logFollow) return;
+    // Runs after change detection has rendered the new lines.
+    setTimeout(() => {
+      const el = this.logView?.nativeElement;
+      if (el) el.scrollTop = el.scrollHeight;
     });
   }
 

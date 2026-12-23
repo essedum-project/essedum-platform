@@ -1,12 +1,21 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpDownloadProgressEvent,
+  HttpErrorResponse,
+  HttpEventType,
+  HttpHeaders,
+  HttpParams,
+  HttpResponse,
+} from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { defer, Observable, throwError } from 'rxjs';
+import { catchError, filter, map } from 'rxjs/operators';
 import {
   ApiErrorDto,
   CheckpointsResponseDto,
   DeploymentEventsDto,
   DeploymentStatusDto,
+  LogStreamOptions,
   MetricSeriesDto,
   OperationAcceptedDto,
 } from './deployment-monitor.models';
@@ -17,6 +26,7 @@ import {
  *   getEvents         GET  /api/aip/training/deployments/{id}/events
  *   getMetrics        GET  /api/aip/training/deployments/{id}/metrics
  *   getCheckpoints    GET  /api/aip/training/deployments/{id}/checkpoints
+ *   streamLogs        GET  /api/aip/training/deployments/{id}/logs/stream
  *   stop              POST /api/aip/training/deployments/{id}/stop
  *   resume            POST /api/aip/training/deployments/{id}/resume
  *   retryRegistration POST /api/aip/training/deployments/{id}/registration/retry
@@ -49,6 +59,35 @@ export class DeploymentMonitorService {
 
   getCheckpoints(id: string): Observable<CheckpointsResponseDto> {
     return this.get<CheckpointsResponseDto>(this.url(id, 'checkpoints'));
+  }
+
+  /**
+   * Live log of the deployment's training run as text. Emits only the text received since the previous emission
+   * and completes when the server closes the stream. The request goes through HttpClient so the auth and project
+   * headers are sent; `partialText` gives the cumulative body while the response is still open.
+   * Errors are ApiErrorDto: 404 with code LOGS_UNAVAILABLE for container deployments, plain 404 while the pod does
+   * not exist yet, 429 when too many streams are open.
+   */
+  streamLogs(id: string, opts: LogStreamOptions): Observable<string> {
+    return defer(() => {
+      let params = new HttpParams().set('tail', String(opts.tail)).set('follow', String(opts.follow));
+      if (opts.attempt) params = params.set('attempt', String(opts.attempt));
+      let seen = 0;
+      return this.http
+        .get(this.url(id, 'logs', 'stream'), { params, responseType: 'text', observe: 'events', reportProgress: true })
+        .pipe(
+          filter((ev): ev is HttpDownloadProgressEvent | HttpResponse<string> =>
+            ev.type === HttpEventType.DownloadProgress || ev.type === HttpEventType.Response),
+          map(ev => {
+            const text = ev.type === HttpEventType.Response ? (ev.body ?? '') : (ev.partialText ?? '');
+            const delta = text.length > seen ? text.slice(seen) : '';
+            seen = Math.max(seen, text.length);
+            return delta;
+          }),
+          filter(delta => delta.length > 0),
+          catchError(e => this.toApiError(e)),
+        );
+    });
   }
 
   stop(id: string): Observable<OperationAcceptedDto> {
@@ -92,13 +131,23 @@ export class DeploymentMonitorService {
 
   private toApiError(e: HttpErrorResponse): Observable<never> {
     const status = e?.status ?? 0;
+    // Text responses (the log stream) carry the problem+json body as a string.
+    const body = typeof e?.error === 'string' ? this.parseJson(e.error) : e?.error;
     const err: ApiErrorDto = {
       status,
-      code: e?.error?.code ?? (status === 403 ? 'FORBIDDEN' : 'UNAVAILABLE'),
-      detail: status === 403 ? FORBIDDEN_DETAIL : e?.error?.detail || UNAVAILABLE_DETAIL,
+      code: body?.code ?? (status === 403 ? 'FORBIDDEN' : 'UNAVAILABLE'),
+      detail: status === 403 ? FORBIDDEN_DETAIL : body?.detail || UNAVAILABLE_DETAIL,
       retryable: status === 0 || status >= 500,
     };
     return throwError(() => err);
+  }
+
+  private parseJson(text: string): any {
+    try {
+      return JSON.parse(text);
+    } catch {
+      return null;
+    }
   }
 
   private newKey(): string {

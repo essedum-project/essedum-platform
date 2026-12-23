@@ -128,4 +128,106 @@
       </li>
     </ul>
   </div>
+
+  <!-- Training logs -->
+  <div *ngIf="hasId" class="dm-logs" [class.dm-logs--live]="logStatus === 'live'" [class.dm-logs--error]="logStatus === 'error'">
+    <div class="dm-log-toolbar">
+      <div class="dm-log-heading">
+        <span class="dm-log-glyph" aria-hidden="true">
+          <mat-icon>terminal</mat-icon>
+        </span>
+        <div class="dm-log-titles">
+          <div class="dm-log-title">Logs</div>
+          <div class="dm-log-subtitle">
+            <span *ngIf="logStepLabel; else noStep" class="dm-log-step">{{ logStepLabel }}</span>
+            <ng-template #noStep><span class="dm-log-step dm-log-step--muted">Training output</span></ng-template>
+          </div>
+        </div>
+        <span class="dm-log-chip" [ngClass]="'dm-log-chip--' + logStatus" role="status">
+          <span class="dm-log-chip-dot"></span>
+          {{ logChipLabel }}
+        </span>
+      </div>
+
+      <div class="dm-log-controls">
+        <label class="dm-log-attempt" matTooltip="Attempt number; leave empty for the latest">
+          <span>Attempt</span>
+          <input type="number" min="1" placeholder="Latest" [value]="logAttempt ?? ''"
+            (change)="setLogAttempt($any($event.target).value)" aria-label="Attempt number" />
+        </label>
+
+        <div class="dm-log-seg" role="group" aria-label="Tail size">
+          <button *ngFor="let t of logTailOptions" type="button" class="dm-log-seg-btn"
+            [class.dm-log-seg-btn--active]="logTail === t" [attr.aria-pressed]="logTail === t"
+            (click)="setLogTail(t)">{{ t }}</button>
+        </div>
+
+        <button type="button" class="dm-log-tool" [class.dm-log-tool--on]="logFollow" [attr.aria-pressed]="logFollow"
+          (click)="toggleLogFollow()" matTooltip="Keep the view scrolled to the newest line">
+          <mat-icon>vertical_align_bottom</mat-icon>
+          <span>Follow</span>
+        </button>
+        <button type="button" class="dm-log-tool" [disabled]="logStatus === 'ended' || logStatus === 'error' || logStatus === 'idle'"
+          (click)="toggleLogPause()" [matTooltip]="logStatus === 'paused' ? 'Resume streaming' : 'Pause streaming'">
+          <mat-icon>{{ logStatus === 'paused' ? 'play_arrow' : 'pause' }}</mat-icon>
+          <span>{{ logStatus === 'paused' ? 'Resume' : 'Pause' }}</span>
+        </button>
+        <button type="button" class="dm-log-tool" [disabled]="logEntries.length === 0" (click)="clearLogs()">
+          <mat-icon>delete_sweep</mat-icon>
+          <span>Clear</span>
+        </button>
+        <button type="button" class="dm-log-tool" [disabled]="logEntries.length === 0" (click)="copyLogs()">
+          <mat-icon>content_copy</mat-icon>
+          <span>Copy</span>
+        </button>
+        <button type="button" class="dm-log-tool dm-log-tool--accent" [disabled]="!status" (click)="downloadLogs()">
+          <mat-icon>download</mat-icon>
+          <span>Download</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="dm-log-frame">
+      <pre #logView class="dm-log-view" (scroll)="onLogScroll($any($event.target))"
+        [attr.aria-busy]="logStatus === 'waiting' || logStatus === 'live'"><ng-container *ngFor="let line of logEntries; trackBy: trackLogLine"><span class="dm-log-line dm-log-line--{{ line.level }}"><span class="dm-log-no">{{ line.n }}</span><span class="dm-log-text">{{ line.text }}</span>
+</span></ng-container></pre>
+
+      <div *ngIf="logEntries.length === 0" class="dm-log-empty" [ngSwitch]="logStatus">
+        <ng-container *ngSwitchCase="'error'">
+          <mat-icon>error_outline</mat-icon>
+          <span class="dm-log-empty-text">{{ logError?.detail || 'Could not load logs.' }}</span>
+        </ng-container>
+        <ng-container *ngSwitchCase="'waiting'">
+          <span class="dm-log-pulse" aria-hidden="true"></span>
+          <span class="dm-log-empty-text">Waiting for the run to start</span>
+        </ng-container>
+        <ng-container *ngSwitchCase="'ended'">
+          <mat-icon>inventory_2</mat-icon>
+          <span class="dm-log-empty-text">The run produced no log output</span>
+        </ng-container>
+        <ng-container *ngSwitchCase="'paused'">
+          <mat-icon>pause_circle</mat-icon>
+          <span class="dm-log-empty-text">Streaming paused</span>
+        </ng-container>
+        <ng-container *ngSwitchDefault>
+          <mat-icon>subject</mat-icon>
+          <span class="dm-log-empty-text">No logs yet</span>
+        </ng-container>
+      </div>
+
+      <button *ngIf="!logFollow && logEntries.length > 0" type="button" class="dm-log-jump" (click)="toggleLogFollow()">
+        <mat-icon>arrow_downward</mat-icon>
+        Jump to latest
+      </button>
+    </div>
+
+    <div class="dm-log-footer">
+      <span class="dm-log-count">{{ logEntries.length }} {{ logEntries.length === 1 ? 'line' : 'lines' }}</span>
+      <button *ngIf="logStatus === 'error' || logStatus === 'ended'" mat-stroked-button class="dm-btn dm-btn--ghost dm-log-retry"
+        (click)="retryLogs()">
+        <mat-icon>replay</mat-icon>
+        {{ logStatus === 'error' ? 'Retry' : 'Reload' }}
+      </button>
+    </div>
+  </div>
 </section>

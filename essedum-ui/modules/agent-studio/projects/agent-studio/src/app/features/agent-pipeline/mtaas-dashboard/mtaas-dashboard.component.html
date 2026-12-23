@@ -217,7 +217,7 @@
         <p class="mtd-muted mtd-note" *ngIf="queueError">Queue unavailable: {{ queueError }}</p>
 
         <details *ngIf="queuedMine.length; else queuedCountOnly" class="run-expand" [open]="open.queued" (toggle)="open.queued = $any($event.target).open">
-          <summary>Queued runs ({{ queuedRuns.length }})</summary>
+          <summary>Queued runs ({{ queuedOnTarget }})</summary>
           <ul class="run-list">
             <li *ngFor="let q of queuedMine">
               <span class="run-list__pos">#{{ q.position ?? 0 }}</span>
@@ -226,14 +226,14 @@
               <span class="chip-mine">mine</span>
             </li>
           </ul>
-          <p class="mtd-muted mtd-note" *ngIf="queuedRuns.length > queuedMine.length">
-            {{ queuedRuns.length - queuedMine.length }} more from other projects (names not shared)
+          <p class="mtd-muted mtd-note" *ngIf="queuedOtherCount > 0">
+            {{ queuedOtherCount }} more from other projects (names not shared)
           </p>
         </details>
         <ng-template #queuedCountOnly>
           <div class="run-count">
             <span>Queued runs</span>
-            <strong>{{ queuedRuns.length }}</strong>
+            <strong>{{ queuedOnTarget }}</strong>
           </div>
         </ng-template>
 

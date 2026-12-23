@@ -459,6 +459,11 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     return this.queuedRuns.filter((q) => q.mine);
   }
 
+  /** Queued runs not named in the queue list (other projects). Same total as the Queued count. */
+  get queuedOtherCount(): number {
+    return Math.max(0, this.queuedOnTarget - this.queuedMine.length);
+  }
+
   /** Runs holding resources now (admitted or running) in the loaded sample. */
   get runningRuns(): MtaasRun[] {
     return this.runs.filter((r) => r.state === 'RUNNING' || r.state === 'ADMITTED');
