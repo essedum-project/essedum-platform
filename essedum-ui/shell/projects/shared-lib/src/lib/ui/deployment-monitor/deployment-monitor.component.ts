@@ -37,6 +37,8 @@ const LOG_AT_BOTTOM_PX = 24;
 })
 export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
   @Input() deploymentId = '';
+  /** Training run UUID for the live log. Used only by the Logs panel; falls back to deploymentId when empty. */
+  @Input() logRunId = '';
   /** True when the host pipeline reports a successful container deployment. */
   @Input() deployed = false;
   @ViewChild('logView') private logView?: ElementRef<HTMLElement>;
@@ -88,6 +90,7 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['deploymentId']) this.start();
+    else if (changes['logRunId'] && this.hasId) this.restartLogStream();
   }
 
   ngOnDestroy(): void {
@@ -428,7 +431,7 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
   }
 
   private startLogStream(): void {
-    const id = this.deploymentId;
+    const id = this.logRunId || this.deploymentId;
     this.stopLogStream();
     if (!id) return;
     const gen = this.logGen;

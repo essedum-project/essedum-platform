@@ -454,6 +454,8 @@ export class AgentPipelineComponent implements OnInit, AfterViewInit, OnDestroy 
 
   /** Deployment id for the Monitor tab, taken from the live pipeline_status event. */
   containerDeploymentId = '';
+  /** Training run UUID for the Monitor tab's log stream, taken from the pipeline_status event when present. */
+  containerRunId = '';
   appPort = ''; // Store app port from deployment
 
   // GitHub Push functionality
@@ -3061,6 +3063,7 @@ export class AgentPipelineComponent implements OnInit, AfterViewInit, OnDestroy 
             this.deploymentStatusMessage = 'Deployment completed successfully! Playground is now enabled.';
             this.isPlaygroundEnabled = true; // Enable playground only on successful deployment
             this.containerDeploymentId = data.deployment_id || data.deploymentId || '';
+            this.containerRunId = data.run_id || data.runId || '';
             
             // Call streaming services API after successful deployment
             this.updateStreamingServicesWithPlaygroundUrl();
