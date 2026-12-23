@@ -23,7 +23,6 @@ import { catchError, map, takeUntil, timeout } from 'rxjs/operators';
 import { PipelineCreateComponent } from '../../pipeline/pipeline-create/pipeline-create.component';
 import { DataPipelineWizardLocalComponent } from '../wizard/data-pipeline-wizard/data-pipeline-wizard.component';
 import { TrainingPipelineWizardLocalComponent } from '../wizard/training-pipeline-wizard/training-pipeline-wizard.component';
-import { MtaasDashboardComponent } from '../mtaas-dashboard/mtaas-dashboard.component';
 import { MtaasTabComponent } from '../mtaas-tab/mtaas-tab.component';
 import { MtaasWizardComponent } from '../mtaas-tab/mtaas-wizard/mtaas-wizard.component';
 
@@ -53,8 +52,6 @@ export class AgentPipelineDashboardComponent implements OnInit, OnChanges, OnDes
       return 'Training Pipelines';
     } else if (this.pipelineMode === 'mtaas') {
       return 'MTaaS';
-    } else if (this.pipelineMode === 'mtaas-dashboard') {
-      return 'MTaaS Dashboard';
     } else {
       return 'Agent Pipelines';
     }
@@ -62,10 +59,9 @@ export class AgentPipelineDashboardComponent implements OnInit, OnChanges, OnDes
   readonly SERVICE_V1 = 'pipelineagent';
 
   // Pipeline Mode Support
-  pipelineMode: 'agent' | 'mcp' | 'app' | 'pipeline' | 'data' | 'training' | 'mtaas' | 'mtaas-dashboard' = 'mtaas-dashboard';
+  pipelineMode: 'agent' | 'mcp' | 'app' | 'pipeline' | 'data' | 'training' | 'mtaas' = 'agent';
 
   @ViewChild(MtaasTabComponent) mtaasTab?: MtaasTabComponent;
-  @ViewChild(MtaasDashboardComponent) mtaasDashboard?: MtaasDashboardComponent;
 
   // Component state
   hoverStates: boolean[] = [];
@@ -340,8 +336,7 @@ export class AgentPipelineDashboardComponent implements OnInit, OnChanges, OnDes
 
   private getCards(): void {
     // MTaaS runs are loaded by MtaasTabComponent, not from the streaming-services API.
-    // The MTaaS Dashboard polls its own data, so neither tab uses the card list.
-    if (this.pipelineMode === 'mtaas' || this.pipelineMode === 'mtaas-dashboard') {
+    if (this.pipelineMode === 'mtaas') {
       this.loading = false;
       this.mtaasTab?.reload();
       return;
@@ -580,7 +575,7 @@ export class AgentPipelineDashboardComponent implements OnInit, OnChanges, OnDes
   }
 
   private getCountPipelines(): void {
-    if (this.pipelineMode === 'mtaas' || this.pipelineMode === 'mtaas-dashboard') {
+    if (this.pipelineMode === 'mtaas') {
       return;
     }
     try {
@@ -717,7 +712,6 @@ export class AgentPipelineDashboardComponent implements OnInit, OnChanges, OnDes
 
 
   onRefresh(): void {
-    this.mtaasDashboard?.reload();
     this.tagrefresh = true;
     this.pageNumber = 1;
     this.pageSize = 8;
@@ -731,10 +725,6 @@ export class AgentPipelineDashboardComponent implements OnInit, OnChanges, OnDes
   }
 
   onAdd(): void {
-    // The MTaaS Dashboard is read-only, so the header Add action does nothing there.
-    if (this.pipelineMode === 'mtaas-dashboard') {
-      return;
-    }
     if (this.pipelineMode === 'mtaas') {
       // Open MTaaS run wizard dialog
       const dialogRef = this.dialog.open(MtaasWizardComponent, {
@@ -1014,7 +1004,7 @@ export class AgentPipelineDashboardComponent implements OnInit, OnChanges, OnDes
   /**
    * Switch to specific pipeline mode - simplified method
    */
-  switchToPipelineMode(mode: 'agent' | 'mcp' | 'app' | 'pipeline' | 'data' | 'training' | 'mtaas' | 'mtaas-dashboard'): void {
+  switchToPipelineMode(mode: 'agent' | 'mcp' | 'app' | 'pipeline' | 'data' | 'training' | 'mtaas'): void {
     
     if (this.pipelineMode !== mode) {
       this.pipelineMode = mode;
