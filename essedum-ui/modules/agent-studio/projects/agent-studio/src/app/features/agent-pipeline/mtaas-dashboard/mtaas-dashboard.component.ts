@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, HostListener, OnDestroy, OnInit, Output } from '@angular/core';
 import { forkJoin, Observable, of, Subject, timer } from 'rxjs';
 import { catchError, map, switchMap, takeUntil, tap } from 'rxjs/operators';
 import {
@@ -60,7 +60,8 @@ interface Snapshot {
 }
 
 /** Filter for the cluster picker: connection status or what the cluster offers. */
-export type TargetFilter = 'all' | 'connected' | 'cpu' | 'gpu';
+export type TargetFilter = 'all' | 'connected' | 'cpu' | 'gpu' | 'vram';
+
 
 /** Connectivity of a runtime: the admin-free health probe, plus whether its cluster info could be read. */
 export type RuntimeLink = 'ok' | 'bad' | 'off' | 'unknown';
@@ -82,6 +83,7 @@ export interface RuntimeCard {
   gpusTotal: number;
   hasCpu: boolean;
   hasGpu: boolean;
+  hasVram: boolean;
   kindLabel: string;
 }
 
@@ -138,6 +140,12 @@ function safe<T>(source$: Observable<T>): Observable<Safe<T>> {
     map((value) => ({ value, error: null as string | null })),
     catchError((err: unknown) => of({ value: null as T | null, error: mapProblemDetails(err).detail }))
   );
+}
+
+/** True when the cluster reports GPU VRAM for at least one pool or node. */
+function hasVramData(info: MtaasClusterInfo | null): boolean {
+  return (info?.pools ?? []).some((p) => p.gpuVramGi != null)
+    || (info?.nodes ?? []).some((n) => n.gpuVramGi != null);
 }
 
 function sumNodeField(info: MtaasClusterInfo | null, pick: (n: MtaasClusterNode) => number): number {
@@ -292,7 +300,8 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
         this.targetFilter === 'all' ||
         (this.targetFilter === 'connected' && card?.link === 'ok') ||
         (this.targetFilter === 'cpu' && !!card?.hasCpu) ||
-        (this.targetFilter === 'gpu' && !!card?.hasGpu)
+        (this.targetFilter === 'gpu' && !!card?.hasGpu) ||
+        (this.targetFilter === 'vram' && !!card?.hasVram)
       );
     });
   }
@@ -311,7 +320,44 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     { value: 'connected', label: 'Connected' },
     { value: 'cpu', label: 'CPU' },
     { value: 'gpu', label: 'GPU' },
+    { value: 'vram', label: 'GPU VRAM' },
   ];
+
+  /** Which custom dropdown is open ('type' | 'cluster'), or null when both are closed. */
+  openMenu: 'type' | 'cluster' | null = null;
+
+  toggleMenu(menu: 'type' | 'cluster'): void {
+    this.openMenu = this.openMenu === menu ? null : menu;
+  }
+
+  pickType(value: TargetFilter): void {
+    this.openMenu = null;
+    this.setTargetFilter(value);
+  }
+
+  pickCluster(id: number): void {
+    this.openMenu = null;
+    this.selectTarget(id);
+  }
+
+  get selectedTypeLabel(): string {
+    return this.targetFilters.find((f) => f.value === this.targetFilter)?.label ?? 'All';
+  }
+
+  get selectedClusterLabel(): string {
+    const t = this.targets.find((x) => x.id === this.selectedTargetId);
+    return t ? `${t.name} · ${this.kindOf(t.id)}${t.available ? '' : ' (offline)'}` : 'No cluster';
+  }
+
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    this.openMenu = null;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.openMenu = null;
+  }
 
   // ── Derived capacity figures ───────────────────────────────────────────────
 
@@ -460,6 +506,7 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
         gpusTotal: info?.totalGpus ?? 0,
         hasCpu: cap.cpu,
         hasGpu: cap.gpu,
+        hasVram: hasVramData(info),
         kindLabel: capabilityLabel(cap),
       };
     });
