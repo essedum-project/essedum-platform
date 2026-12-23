@@ -43,6 +43,7 @@ public class TrainingProperties {
 	private final Health health = new Health();
 	private final Checkpoint checkpoint = new Checkpoint();
 	private final Retention retention = new Retention();
+	private final LogStream logStream = new LogStream();
 
 	@Getter
 	@Setter
@@ -86,5 +87,28 @@ public class TrainingProperties {
 	public static class Retention {
 		/** Spring cron, default 02:15 nightly. */
 		private String cron = "0 15 2 * * *";
+	}
+
+	/**
+	 * Live training-log streaming ({@code essedum.training.log-stream.*}). These bound how long and how many
+	 * streams one ICIP instance holds open, since each stream occupies a request thread and an executor connection.
+	 */
+	@Getter
+	@Setter
+	public static class LogStream {
+		/**
+		 * A followed stream that receives nothing from the executor for this long ends cleanly (the client is expected to reconnect).
+		 * Keep it below the idle timeouts of the gateway (300s) and the ingress in front of ICIP.
+		 */
+		private Duration idleTimeout = Duration.ofSeconds(120);
+
+		/** Hard cap on one followed stream; it ends cleanly at this age and the client reconnects. */
+		private Duration maxDuration = Duration.ofMinutes(30);
+
+		/** Concurrent streams one user may hold on this instance; the next request gets 429. */
+		private int maxPerUser = 3;
+
+		/** Concurrent streams across all users on this instance; the next request gets 429. */
+		private int maxTotal = 50;
 	}
 }

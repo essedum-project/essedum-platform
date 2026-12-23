@@ -1,5 +1,11 @@
 package com.lfn.icip.training.executor;
 
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
+import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -42,6 +48,8 @@ public class K8sGpuExecutorClient implements ExecutorClient {
 
 	private static final Logger log = LoggerFactory.getLogger(K8sGpuExecutorClient.class);
 	private static final String HEALTH_PATH = "/health";
+	/** Marks "connected, request sent, no response bytes yet" while opening a followed log stream. */
+	private static final int SILENT_POD = -2;
 
 	private final WebClient webClient;
 	private final TrainingProperties props;
@@ -81,6 +89,147 @@ public class K8sGpuExecutorClient implements ExecutorClient {
 	public String logs(ComputeTarget target, String taskId, int tail, boolean follow) {
 		String path = "/training/runs/" + taskId + "/logs?tail=" + tail + "&follow=" + follow;
 		return call(target, HttpMethod.GET, path, null, String.class, true).orElse("");
+	}
+
+	/**
+	 * Streams the executor's {@code GET /training/runs/<taskId>/logs} to the caller without buffering.
+	 * <p>
+	 * This deliberately does not use the WebClient above: its response timeout (10s) would cut a followed stream that is
+	 * quiet between epochs, and a servlet thread that pipes the stream wants a plain blocking InputStream. The call
+	 * still goes through the same circuit breaker and sends the same bearer token. It is not retried here; the UI
+	 * reconnects with a backoff, and a half-read stream cannot be replayed anyway.
+	 * <p>
+	 * Outcomes: 2xx returns the stream; 404 returns empty (no pod yet); 5xx and transport errors throw
+	 * {@link ExecutorUnavailableException} and count against the breaker; another 4xx is a request bug and throws
+	 * {@link IllegalStateException} without tripping it, like {@link #call}. A followed stream whose pod has written
+	 * nothing within the idle timeout is not an outage: it yields an empty stream and the client reconnects.
+	 */
+	@Override
+	public Optional<InputStream> openLogStream(ComputeTarget target, String taskId, int tail, boolean follow) {
+		breaker.assertClosed(target.getId());
+		String path = "/training/runs/" + taskId + "/logs?tail=" + tail + "&follow=" + follow;
+		TrainingProperties.LogStream cfg = props.getLogStream();
+		HttpURLConnection conn = null;
+		int status;
+		try {
+			conn = (HttpURLConnection) URI.create(baseUrl(target) + path).toURL().openConnection();
+			conn.setRequestMethod("GET");
+			conn.setInstanceFollowRedirects(false);
+			conn.setConnectTimeout(millis(props.getExecutorConnectTimeout()));
+			// Per-read timeout: the longest the executor may stay silent before the stream is ended.
+			conn.setReadTimeout(millis(cfg.getIdleTimeout()));
+			conn.setRequestProperty(HttpHeaders.ACCEPT, "text/plain");
+			String token = props.getExecutorServiceToken();
+			if (token != null && !token.isBlank()) {
+				conn.setRequestProperty(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+			}
+			conn.connect();
+			try {
+				status = conn.getResponseCode();
+			} catch (SocketTimeoutException silent) {
+				if (!follow) {
+					throw silent;
+				}
+				status = SILENT_POD;
+			}
+		} catch (IOException | RuntimeException e) {
+			closeQuietly(conn);
+			breaker.recordFailure(target.getId(), e);
+			log.warn("Executor call GET {} failed: {}", path, e.getClass().getSimpleName());
+			throw new ExecutorUnavailableException("Executor unreachable for compute target " + target.getId());
+		}
+
+		if (status == SILENT_POD) {
+			breaker.recordSuccess(target.getId());
+			closeQuietly(conn);
+			return Optional.of(InputStream.nullInputStream());
+		}
+		if (status >= 200 && status < 300) {
+			InputStream body;
+			try {
+				body = conn.getInputStream();
+			} catch (IOException e) {
+				closeQuietly(conn);
+				breaker.recordFailure(target.getId(), e);
+				log.warn("Executor call GET {} failed: {}", path, e.getClass().getSimpleName());
+				throw new ExecutorUnavailableException("Executor unreachable for compute target " + target.getId());
+			}
+			breaker.recordSuccess(target.getId());
+			long deadline = follow ? System.nanoTime() + cfg.getMaxDuration().toNanos() : 0L;
+			return Optional.of(new LogInputStream(conn, body, follow, deadline));
+		}
+		closeQuietly(conn);
+		if (status == 404) {
+			breaker.recordSuccess(target.getId());
+			return Optional.empty();
+		}
+		if (status >= 500) {
+			breaker.recordFailure(target.getId(), new IOException("Executor error " + status));
+			throw new ExecutorUnavailableException("Executor error " + status + " on " + path);
+		}
+		breaker.recordSuccess(target.getId());
+		throw new IllegalStateException("Executor rejected GET " + path + ": " + status);
+	}
+
+	private static int millis(Duration d) {
+		return (int) Math.min(Integer.MAX_VALUE, Math.max(1L, d.toMillis()));
+	}
+
+	private static void closeQuietly(HttpURLConnection conn) {
+		if (conn != null) {
+			conn.disconnect();
+		}
+	}
+
+	/**
+	 * The executor's response body. Closing it disconnects the socket (a followed stream never ends on its own, so a
+	 * normal close would otherwise wait for it). When following, an idle timeout or the maximum age ends the stream
+	 * with a normal end-of-file instead of an error, because the client is expected to reconnect.
+	 */
+	private static final class LogInputStream extends FilterInputStream {
+
+		private final HttpURLConnection conn;
+		private final boolean follow;
+		private final long deadlineNanos;
+
+		LogInputStream(HttpURLConnection conn, InputStream in, boolean follow, long deadlineNanos) {
+			super(in);
+			this.conn = conn;
+			this.follow = follow;
+			this.deadlineNanos = deadlineNanos;
+		}
+
+		@Override
+		public int read() throws IOException {
+			byte[] one = new byte[1];
+			int n = read(one, 0, 1);
+			return n < 0 ? -1 : one[0] & 0xff;
+		}
+
+		@Override
+		public int read(byte[] b, int off, int len) throws IOException {
+			if (follow && System.nanoTime() - deadlineNanos >= 0) {
+				return -1;
+			}
+			try {
+				return in.read(b, off, len);
+			} catch (SocketTimeoutException idle) {
+				if (follow) {
+					return -1;
+				}
+				throw idle;
+			}
+		}
+
+		@Override
+		public void close() throws IOException {
+			conn.disconnect();
+			try {
+				in.close();
+			} catch (IOException ignored) {
+				// the socket is already gone; nothing useful to report
+			}
+		}
 	}
 
 	@Override

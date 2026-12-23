@@ -1,5 +1,8 @@
 package com.lfn.icip.training.service;
 
+import java.io.Closeable;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -68,6 +71,9 @@ public class TrainingRunService {
 
 	private static final int DEFAULT_PRIORITY = 50;
 	private static final int MAX_METRIC_POINTS_PER_SERIES = 100_000;
+	/** Log lines returned when the caller gives no tail; the executor accepts at most MAX_LOG_TAIL. */
+	static final int DEFAULT_LOG_TAIL = 500;
+	static final int MAX_LOG_TAIL = 100_000;
 	private static final java.util.Set<RunState> STOPPABLE = java.util.Set.of(RunState.QUEUED, RunState.ADMITTED,
 			RunState.RUNNING, RunState.EVALUATING, RunState.RETRYING);
 	private static final java.util.Set<RunState> RESUMABLE = java.util.Set.of(RunState.FAILED, RunState.CANCELLED,
@@ -477,14 +483,51 @@ public class TrainingRunService {
 
 	public LogsResponse logs(String runUuid, Integer attemptNo) {
 		TrainingRun run = findByUuid(runUuid);
+		RunAttempt attempt = executorAttempt(run, attemptNo);
+		String text = executor.logs(targetOf(run), attempt.getExecutorTaskId(), DEFAULT_LOG_TAIL, false);
+		return new LogsResponse(runUuid, attempt.getAttemptNo(), text);
+	}
+
+	/** The requested attempt (default: the latest) of a run, which must already have an executor task. */
+	private RunAttempt executorAttempt(TrainingRun run, Integer attemptNo) {
 		RunAttempt attempt = attemptNo == null
 				? attemptRepository.findTopByRunIdOrderByAttemptNoDesc(run.getId()).orElse(null)
 				: attemptRepository.findByRunIdAndAttemptNo(run.getId(), attemptNo).orElse(null);
 		if (attempt == null || attempt.getExecutorTaskId() == null) {
 			throw new ResourceNotFoundException("No executor task for this attempt");
 		}
-		String text = executor.logs(targetOf(run), attempt.getExecutorTaskId(), 500, false);
-		return new LogsResponse(runUuid, attempt.getAttemptNo(), text);
+		return attempt;
+	}
+
+	/** An open executor log stream for one attempt. Closing it closes the connection to the executor. */
+	public record LogStream(String runId, int attemptNo, InputStream body) implements Closeable {
+		@Override
+		public void close() throws IOException {
+			body.close();
+		}
+	}
+
+	/** {@code tail} limited to 1..{@link #MAX_LOG_TAIL}; {@link #DEFAULT_LOG_TAIL} when not given. */
+	static int clampLogTail(Integer tail) {
+		if (tail == null) {
+			return DEFAULT_LOG_TAIL;
+		}
+		return Math.max(1, Math.min(tail, MAX_LOG_TAIL));
+	}
+
+	/**
+	 * Opens the live log of a run attempt for streaming (default: the latest attempt). Everything that can fail with
+	 * a proper HTTP status (unknown attempt, no pod yet, executor down) happens here, before the caller writes the
+	 * first byte of the response. Runs no transaction, so no database connection is held while the stream is open.
+	 * The caller owns the returned stream and must close it. The run's project is checked by the caller.
+	 */
+	public LogStream openLogStream(String runUuid, Integer attemptNo, Integer tail, boolean follow) {
+		TrainingRun run = findByUuid(runUuid);
+		RunAttempt attempt = executorAttempt(run, attemptNo);
+		InputStream body = executor
+				.openLogStream(targetOf(run), attempt.getExecutorTaskId(), clampLogTail(tail), follow)
+				.orElseThrow(() -> new ResourceNotFoundException("No pod yet for this attempt"));
+		return new LogStream(runUuid, attempt.getAttemptNo(), body);
 	}
 
 	@Transactional(readOnly = true)

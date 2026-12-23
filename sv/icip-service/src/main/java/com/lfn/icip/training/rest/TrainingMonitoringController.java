@@ -10,13 +10,16 @@ import com.lfn.icip.training.dto.DeploymentDtos.DeploymentOperation;
 import com.lfn.icip.training.dto.DeploymentDtos.DeploymentResumeRequest;
 import com.lfn.icip.training.dto.DeploymentDtos.DeploymentStatus;
 import com.lfn.icip.training.exception.TrainingException.ForbiddenException;
+import com.lfn.icip.training.exception.TrainingException.LogsUnavailableException;
 import com.lfn.icip.training.exception.TrainingException.ResourceNotFoundException;
 import com.lfn.icip.training.model.TrainingRun;
 import com.lfn.icip.training.service.ContainerDeploymentMonitor;
 import com.lfn.icip.training.service.DeploymentMonitorService;
 import com.lfn.icip.training.service.TrainingRunService;
 import com.lfn.icip.training.util.CallerProject;
+import com.lfn.icip.training.util.LogStreamLimiter;
 
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -33,6 +36,8 @@ public class TrainingMonitoringController {
 	private final TrainingRunService runs;
 	private final CallerProject caller;
 	private final ContainerDeploymentMonitor containers;
+	private final LogStreamLimiter logStreamLimiter;
+	private final LogStreamResponder logStreamResponder;
 
 	@GetMapping
 	public DeploymentStatus status(@PathVariable String id,
@@ -66,6 +71,24 @@ public class TrainingMonitoringController {
 			return containers.checkpoints(id);
 		}
 		return monitor.checkpoints(id);
+	}
+
+	/**
+	 * Live log of the deployment's training run, keyed by deployment id: chunked text/plain, same parameters and
+	 * errors as {@code GET /training/runs/{id}/logs/stream}. A container deployment has no executor log, so it gets a
+	 * 404 with code LOGS_UNAVAILABLE (a client should not retry it); an unknown or other-project id is 404 / 403 like
+	 * the other monitor reads.
+	 */
+	@GetMapping("/logs/stream")
+	public void streamLogs(@PathVariable String id, @RequestParam(required = false) Integer attempt,
+			@RequestParam(required = false) Integer tail, @RequestParam(defaultValue = "false") boolean follow,
+			HttpServletResponse response) {
+		if (!own(id)) {
+			throw new LogsUnavailableException("Live logs are available for training runs only");
+		}
+		try (LogStreamLimiter.Permit permit = logStreamLimiter.acquire()) {
+			logStreamResponder.write(runs.openLogStream(id, attempt, tail, follow), response);
+		}
 	}
 
 	@PostMapping("/stop")

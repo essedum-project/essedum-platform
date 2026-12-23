@@ -29,9 +29,11 @@ import com.lfn.icip.training.service.MonitoringQueryService;
 import com.lfn.icip.training.service.PromotionService;
 import com.lfn.icip.training.service.TrainingRunService;
 import com.lfn.icip.training.util.CallerProject;
+import com.lfn.icip.training.util.LogStreamLimiter;
 import com.lfn.icip.training.util.TrainingPermissions;
 import com.lfn.ai.comm.lib.util.ICIPUtils;
 
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -50,6 +52,8 @@ public class TrainingRunController {
 	private final LineageService lineage;
 	private final CallerProject caller;
 	private final TrainingPermissions permissions;
+	private final LogStreamLimiter logStreamLimiter;
+	private final LogStreamResponder logStreamResponder;
 
 	@Value("${security.claim:#{null}}")
 	private String claim;
@@ -64,12 +68,15 @@ public class TrainingRunController {
 		return ResponseEntity.status(HttpStatus.ACCEPTED).body(runs.submitIdempotent(scoped, user(), idempotencyKey));
 	}
 
-	/** Runs of the caller's project, newest first. Optional state and templateId filters. */
+	/**
+	 * Runs of the caller's project, newest first. Optional state, templateId and targetId filters. With targetId, the
+	 * totalElements of a state filter is the exact count for that runtime.
+	 */
 	@GetMapping("/runs")
 	public Page<RunSummary> list(@RequestParam(required = false) Long projectId, @RequestParam(required = false) RunState state,
-			@RequestParam(required = false) Long templateId, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "20") int size) {
-		return runs.list(caller.require(projectId), state, templateId, page, size);
+			@RequestParam(required = false) Long templateId, @RequestParam(required = false) Long targetId,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+		return runs.list(caller.require(projectId), state, templateId, targetId, page, size);
 	}
 
 	@GetMapping("/runs/{runId}")
@@ -106,6 +113,24 @@ public class TrainingRunController {
 			@RequestParam(required = false) String step, @RequestParam(defaultValue = "false") boolean follow) {
 		own(runId);
 		return runs.logs(runId, attempt);
+	}
+
+	/**
+	 * Live log of a run attempt as chunked {@code text/plain} (UTF-8), streamed from the executor and never stored.
+	 * {@code attempt} defaults to the latest, {@code tail} (last N lines, default 500) is limited to 1..100000, and
+	 * with {@code follow=true} the response stays open and delivers new lines until the container ends, the stream
+	 * has been idle for the configured time, or it reaches its maximum age (clients then reconnect).
+	 * Errors are the usual problem+json: 404 for an unknown run or when there is no pod yet, 429 when the caller
+	 * already holds the maximum number of streams, 503 when the executor is unreachable.
+	 */
+	@GetMapping("/runs/{runId}/logs/stream")
+	public void streamLogs(@PathVariable String runId, @RequestParam(required = false) Integer attempt,
+			@RequestParam(required = false) Integer tail, @RequestParam(defaultValue = "false") boolean follow,
+			HttpServletResponse response) {
+		own(runId);
+		try (LogStreamLimiter.Permit permit = logStreamLimiter.acquire()) {
+			logStreamResponder.write(runs.openLogStream(runId, attempt, tail, follow), response);
+		}
 	}
 
 	@GetMapping("/runs/{runId}/metrics")

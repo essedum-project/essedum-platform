@@ -88,6 +88,18 @@ public class TrainingException extends RuntimeException {
 		}
 	}
 
+	/**
+	 * 404 for a deployment that has no executor log to stream (a container deployment, not a training run). Unlike
+	 * {@link ResourceNotFoundException} a client must not keep retrying it.
+	 */
+	public static class LogsUnavailableException extends TrainingException {
+		private static final long serialVersionUID = 1L;
+
+		public LogsUnavailableException(String detail) {
+			super(HttpStatus.NOT_FOUND, "LOGS_UNAVAILABLE", detail, false);
+		}
+	}
+
 	/** 409 when an Idempotency-Key is reused for a different operation or run. */
 	public static class IdempotencyConflictException extends TrainingException {
 		private static final long serialVersionUID = 1L;
@@ -103,6 +115,15 @@ public class TrainingException extends RuntimeException {
 
 		public ForbiddenException(String detail) {
 			super(HttpStatus.FORBIDDEN, "FORBIDDEN", detail, false);
+		}
+	}
+
+	/** 429 when the caller already holds the maximum number of live log streams (or the instance is at its cap). */
+	public static class TooManyRequestsException extends TrainingException {
+		private static final long serialVersionUID = 1L;
+
+		public TooManyRequestsException(String detail) {
+			super(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS", detail, true);
 		}
 	}
 

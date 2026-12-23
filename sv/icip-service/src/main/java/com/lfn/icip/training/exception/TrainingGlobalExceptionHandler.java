@@ -3,6 +3,8 @@ package com.lfn.icip.training.exception;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +18,8 @@ import com.lfn.icip.training.exception.TrainingException.ValidationException;
  * {@code reason} and {@code code} both carry the training error code; {@code retryable} and {@code fieldErrors}
  * are included when they apply.
  */
+// Must run before the catch-all GlobalControllerExceptionHandler, which otherwise turns 403/404/409 into 500.
+@Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(basePackages = "com.lfn.icip.training")
 public class TrainingGlobalExceptionHandler {
 
@@ -54,10 +58,12 @@ public class TrainingGlobalExceptionHandler {
 			case "QUOTA_EXCEEDED" -> "Quota exceeded";
 			case "STATE_CONFLICT" -> "State conflict";
 			case "NOT_FOUND" -> "Not found";
+			case "LOGS_UNAVAILABLE" -> "Logs unavailable";
 			case "IDEMPOTENCY_CONFLICT" -> "Idempotency conflict";
 			case "EXECUTOR_UNAVAILABLE" -> "Executor unavailable";
 			case "UNAUTHORIZED" -> "Unauthorized";
 			case "FORBIDDEN" -> "Forbidden";
+			case "TOO_MANY_REQUESTS" -> "Too many requests";
 			default -> "Request failed";
 		};
 	}
