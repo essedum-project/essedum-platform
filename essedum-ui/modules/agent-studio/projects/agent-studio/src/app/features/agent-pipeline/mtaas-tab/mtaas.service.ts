@@ -239,6 +239,8 @@ export interface MtaasClusterPool {
   gpus: number;
   gpusUsed: number;
   gpusFree: number;
+  /** Total GPU VRAM of the pool in GiB. Optional: omitted until the backend reports it per pool. */
+  gpuVramGi?: number | null;
 }
 
 export interface MtaasClusterNode {

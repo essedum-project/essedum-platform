@@ -100,6 +100,49 @@ code { font-size: 11px; color: var(--mtd-accent); background: var(--mtd-surface-
   &.health-bad .health-pill__dot { background: #f87171; }
 }
 
+// ── Cluster filter ───────────────────────────────────────────────────────────
+.mtd-target-filter {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px;
+  padding: 10px 12px;
+  background: var(--mtd-surface);
+  border: 1px solid var(--mtd-border);
+  border-radius: 14px;
+  box-shadow: var(--mtd-shadow);
+  .mtd-muted { margin-left: auto; white-space: nowrap; }
+}
+.mtd-search {
+  flex: 1 1 220px; display: flex; align-items: center; gap: 8px;
+  padding: 0 12px; height: 34px; border-radius: 10px;
+  background: var(--mtd-surface-2);
+  border: 1px solid var(--mtd-border);
+  color: var(--mtd-muted);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  &:focus-within { border-color: var(--mtd-accent); box-shadow: 0 0 0 3px var(--mtd-hover); }
+  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+  input {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+    color: var(--mtd-text); font: inherit; font-size: 12px;
+    &::placeholder { color: var(--mtd-muted); }
+  }
+}
+.mtd-segment {
+  display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px;
+  background: var(--mtd-surface-2); border: 1px solid var(--mtd-border);
+  button {
+    border: 0; background: transparent; cursor: pointer;
+    padding: 5px 12px; border-radius: 8px; font: inherit; font-size: 12px; font-weight: 600;
+    color: var(--mtd-muted);
+    transition: background 0.15s ease, color 0.15s ease;
+    &:hover { color: var(--mtd-text); }
+    &:focus-visible { outline: 2px solid var(--mtd-accent); outline-offset: 1px; }
+    &.mtd-segment--active {
+      background: linear-gradient(135deg, var(--mtd-accent), var(--mtd-accent-2));
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(79, 142, 247, 0.35);
+    }
+  }
+}
+
 // ── Target chips ─────────────────────────────────────────────────────────────
 .mtd-targets { display: flex; gap: 10px; flex-wrap: wrap; }
 .target-chip {

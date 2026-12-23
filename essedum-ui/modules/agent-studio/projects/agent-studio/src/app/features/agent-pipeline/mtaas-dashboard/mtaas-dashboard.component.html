@@ -24,8 +24,21 @@
   </section>
 
   <!-- Target picker -->
+  <!-- Target picker: filter the clusters, then choose which cluster the dashboard shows -->
+  <section class="mtd-target-filter" *ngIf="targets.length" aria-label="Filter clusters">
+    <label class="mtd-search">
+      <mat-icon>search</mat-icon>
+      <input type="search" placeholder="Search clusters" [(ngModel)]="targetSearch" aria-label="Search clusters" />
+    </label>
+    <div class="mtd-segment" role="group" aria-label="Filter by capability">
+      <button type="button" *ngFor="let f of targetFilters" [class.mtd-segment--active]="targetFilter === f.value"
+        [attr.aria-pressed]="targetFilter === f.value" (click)="setTargetFilter(f.value)">{{ f.label }}</button>
+    </div>
+    <span class="mtd-muted">Showing {{ filteredTargets.length }} of {{ targets.length }}</span>
+  </section>
+
   <section class="mtd-targets" *ngIf="targets.length; else noTargets" aria-label="Compute targets">
-    <button type="button" class="target-chip" *ngFor="let t of targets"
+    <button type="button" class="target-chip" *ngFor="let t of filteredTargets"
       [class.target-chip--active]="t.id === selectedTargetId"
       [class.target-chip--offline]="!t.available"
       [attr.aria-pressed]="t.id === selectedTargetId"
@@ -34,6 +47,7 @@
       <span class="target-chip__name">{{ t.name }}</span>
       <span class="target-chip__meta">{{ kindOf(t.id) }}</span>
     </button>
+    <p class="mtd-muted mtd-note" *ngIf="!filteredTargets.length">No clusters match this filter.</p>
   </section>
   <ng-template #noTargets>
     <div class="mtd-card mtd-empty">
@@ -322,26 +336,33 @@
         <table class="mtd-table">
           <thead>
             <tr>
-              <th>Pool</th><th>Instance</th><th *ngIf="showGpu">GPU type</th><th>Ready</th>
-              <th class="num" *ngIf="showCpu">CPU</th><th class="num" *ngIf="showCpu">Memory</th><th class="num" *ngIf="showGpu">GPU cores used / total</th>
+              <th>Pool</th><th>Instance</th><th>GPU type</th><th>Ready</th>
+              <th class="num" *ngIf="showCpu">CPU</th><th class="num" *ngIf="showCpu">Memory</th>
+              <th class="num">GPU cores used / total</th><th class="num">GPU VRAM</th>
             </tr>
           </thead>
           <tbody>
             <tr *ngFor="let p of info?.pools">
               <td class="strong">{{ p.pool }}</td>
               <td><code>{{ p.instanceType || 'n/a' }}</code></td>
-              <td *ngIf="showGpu">{{ p.gpuTypes?.length ? p.gpuTypes.join(', ') : '—' }}</td>
+              <td>{{ p.gpuTypes?.length ? p.gpuTypes.join(', ') : 'No data' }}</td>
               <td>{{ p.readyNodes }} / {{ p.nodes }}</td>
               <td class="num" *ngIf="showCpu">{{ p.cpu | number: '1.0-1' }}</td>
               <td class="num" *ngIf="showCpu">{{ p.memoryGi | number: '1.0-0' }} GiB</td>
-              <td class="num" *ngIf="showGpu">
-                <span class="gpu-cell">{{ p.gpusUsed }} / {{ p.gpus }}</span>
-                <div class="bar bar--sm"><span [style.width.%]="pct(p.gpusUsed, p.gpus)"></span></div>
+              <td class="num">
+                <ng-container *ngIf="p.gpus; else noPoolData">
+                  <span class="gpu-cell">{{ p.gpusUsed }} / {{ p.gpus }}</span>
+                  <div class="bar bar--sm"><span [style.width.%]="pct(p.gpusUsed, p.gpus)"></span></div>
+                </ng-container>
+              </td>
+              <td class="num">
+                <span class="gpu-cell" *ngIf="p.gpuVramGi != null; else noPoolData">{{ p.gpuVramGi | number: '1.0-0' }} GiB</span>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
+      <ng-template #noPoolData><span class="mtd-muted">No data</span></ng-template>
     </section>
 
     <!-- Node details -->

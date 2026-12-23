@@ -59,6 +59,9 @@ interface Snapshot {
   stateCounts: Safe<StateCounts>;
 }
 
+/** Filter for the cluster picker: connection status or what the cluster offers. */
+export type TargetFilter = 'all' | 'connected' | 'cpu' | 'gpu';
+
 /** Connectivity of a runtime: the admin-free health probe, plus whether its cluster info could be read. */
 export type RuntimeLink = 'ok' | 'bad' | 'off' | 'unknown';
 
@@ -173,6 +176,9 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
   targets: MtaasComputeTarget[] = [];
   targetsError: string | null = null;
   selectedTargetId: number | null = null;
+  /** Cluster picker filter: name search and status / capability filter. The selected cluster is always listed. */
+  targetSearch = '';
+  targetFilter: TargetFilter = 'all';
 
   info: MtaasClusterInfo | null = null;
   infoError: string | null = null;
@@ -277,6 +283,36 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
   get selectedTarget(): MtaasComputeTarget | undefined {
     return this.targets.find((t) => t.id === this.selectedTargetId);
   }
+
+  /** Clusters shown in the picker after the search and filter. The selected cluster is always kept, so the view never loses its cluster. */
+  get filteredTargets(): MtaasComputeTarget[] {
+    const search = this.targetSearch.trim().toLowerCase();
+    const cards = new Map(this.runtimeCards.map((rc) => [rc.target.id, rc] as const));
+    return this.targets.filter((t) => {
+      if (t.id === this.selectedTargetId) {
+        return true;
+      }
+      const card = cards.get(t.id);
+      const matchesSearch = !search || t.name.toLowerCase().includes(search);
+      const matchesFilter =
+        this.targetFilter === 'all' ||
+        (this.targetFilter === 'connected' && card?.link === 'ok') ||
+        (this.targetFilter === 'cpu' && !!card?.hasCpu) ||
+        (this.targetFilter === 'gpu' && !!card?.hasGpu);
+      return matchesSearch && matchesFilter;
+    });
+  }
+
+  setTargetFilter(filter: TargetFilter): void {
+    this.targetFilter = filter;
+  }
+
+  readonly targetFilters: { value: TargetFilter; label: string }[] = [
+    { value: 'all', label: 'All' },
+    { value: 'connected', label: 'Connected' },
+    { value: 'cpu', label: 'CPU' },
+    { value: 'gpu', label: 'GPU' },
+  ];
 
   // ── Derived capacity figures ───────────────────────────────────────────────
 
