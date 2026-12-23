@@ -260,6 +260,8 @@ export interface MtaasClusterNode {
   memoryRequestedGi: number;
   gpus: number;
   gpusUsed: number;
+  /** VRAM of the node's GPU in GiB. Optional: omitted until the backend reports it per node. */
+  gpuVramGi?: number | null;
 }
 
 /** One row of GET /queue?targetId: queued and running runs on a target, in admission order. */

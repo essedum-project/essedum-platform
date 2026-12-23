@@ -110,62 +110,23 @@ code { font-size: 11px; color: var(--mtd-accent); background: var(--mtd-surface-
   box-shadow: var(--mtd-shadow);
   .mtd-muted { margin-left: auto; white-space: nowrap; }
 }
-.mtd-search {
-  flex: 1 1 220px; display: flex; align-items: center; gap: 8px;
-  padding: 0 12px; height: 34px; border-radius: 10px;
+.mtd-select {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 12px; height: 36px; border-radius: 10px;
   background: var(--mtd-surface-2);
   border: 1px solid var(--mtd-border);
-  color: var(--mtd-muted);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
   &:focus-within { border-color: var(--mtd-accent); box-shadow: 0 0 0 3px var(--mtd-hover); }
-  mat-icon { font-size: 18px; width: 18px; height: 18px; }
-  input {
-    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
-    color: var(--mtd-text); font: inherit; font-size: 12px;
-    &::placeholder { color: var(--mtd-muted); }
+  &--cluster { flex: 1 1 280px; }
+  &__label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--mtd-muted); white-space: nowrap;
   }
-}
-.mtd-segment {
-  display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px;
-  background: var(--mtd-surface-2); border: 1px solid var(--mtd-border);
-  button {
-    border: 0; background: transparent; cursor: pointer;
-    padding: 5px 12px; border-radius: 8px; font: inherit; font-size: 12px; font-weight: 600;
-    color: var(--mtd-muted);
-    transition: background 0.15s ease, color 0.15s ease;
-    &:hover { color: var(--mtd-text); }
-    &:focus-visible { outline: 2px solid var(--mtd-accent); outline-offset: 1px; }
-    &.mtd-segment--active {
-      background: linear-gradient(135deg, var(--mtd-accent), var(--mtd-accent-2));
-      color: #fff;
-      box-shadow: 0 2px 8px rgba(79, 142, 247, 0.35);
-    }
-  }
-}
-
-// ── Target chips ─────────────────────────────────────────────────────────────
-.mtd-targets { display: flex; gap: 10px; flex-wrap: wrap; }
-.target-chip {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 8px 14px; border-radius: 12px;
-  border: 1px solid var(--mtd-border);
-  background: var(--mtd-surface);
-  color: var(--mtd-text);
-  cursor: pointer; font: inherit; font-size: 12px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-
-  &:hover { border-color: var(--mtd-accent); transform: translateY(-1px); box-shadow: var(--mtd-shadow); }
-  &:focus-visible { outline: 2px solid var(--mtd-accent); outline-offset: 2px; }
-  &__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mtd-ok); }
-  &__name { font-weight: 600; }
-  &__meta { color: var(--mtd-muted); font-size: 11px; }
-  &--offline .target-chip__dot { background: var(--mtd-bad); }
-  &--active {
-    border-color: transparent;
-    background: linear-gradient(135deg, var(--mtd-accent), var(--mtd-accent-2));
-    color: #fff;
-    .target-chip__meta { color: rgba(255, 255, 255, 0.85); }
-    .target-chip__dot { background: #fff; }
+  select {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; cursor: pointer;
+    color: var(--mtd-text); font: inherit; font-size: 12px; font-weight: 600;
+    option { background: var(--mtd-surface); color: var(--mtd-text); }
+    &:disabled { cursor: not-allowed; opacity: 0.6; }
   }
 }
 
@@ -207,6 +168,7 @@ code { font-size: 11px; color: var(--mtd-accent); background: var(--mtd-surface-
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 14px;
+  padding: 0 26px; // inset so the tiles line up with the runtime cards below
 }
 .kpi {
   position: relative;

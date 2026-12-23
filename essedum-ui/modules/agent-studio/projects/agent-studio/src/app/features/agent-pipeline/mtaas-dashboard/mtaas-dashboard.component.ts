@@ -177,7 +177,6 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
   targetsError: string | null = null;
   selectedTargetId: number | null = null;
   /** Cluster picker filter: name search and status / capability filter. The selected cluster is always listed. */
-  targetSearch = '';
   targetFilter: TargetFilter = 'all';
 
   info: MtaasClusterInfo | null = null;
@@ -284,27 +283,27 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     return this.targets.find((t) => t.id === this.selectedTargetId);
   }
 
-  /** Clusters shown in the picker after the search and filter. The selected cluster is always kept, so the view never loses its cluster. */
+  /** Clusters offered in the cluster dropdown for the selected type filter. */
   get filteredTargets(): MtaasComputeTarget[] {
-    const search = this.targetSearch.trim().toLowerCase();
     const cards = new Map(this.runtimeCards.map((rc) => [rc.target.id, rc] as const));
     return this.targets.filter((t) => {
-      if (t.id === this.selectedTargetId) {
-        return true;
-      }
       const card = cards.get(t.id);
-      const matchesSearch = !search || t.name.toLowerCase().includes(search);
-      const matchesFilter =
+      return (
         this.targetFilter === 'all' ||
         (this.targetFilter === 'connected' && card?.link === 'ok') ||
         (this.targetFilter === 'cpu' && !!card?.hasCpu) ||
-        (this.targetFilter === 'gpu' && !!card?.hasGpu);
-      return matchesSearch && matchesFilter;
+        (this.targetFilter === 'gpu' && !!card?.hasGpu)
+      );
     });
   }
 
+  /** Changing the type filter switches the dashboard to the first matching cluster when the current one no longer matches. */
   setTargetFilter(filter: TargetFilter): void {
     this.targetFilter = filter;
+    const visible = this.filteredTargets;
+    if (visible.length && !visible.some((t) => t.id === this.selectedTargetId)) {
+      this.selectTarget(visible[0].id);
+    }
   }
 
   readonly targetFilters: { value: TargetFilter; label: string }[] = [
