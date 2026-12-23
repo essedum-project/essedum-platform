@@ -269,6 +269,14 @@ code { font-size: 11px; color: var(--mtd-accent); background: var(--mtd-surface-
 }
 
 // ── Quota ────────────────────────────────────────────────────────────────────
+.quota-warn {
+  display: flex; align-items: flex-start; gap: 6px; margin: 0 0 12px; padding: 8px 10px;
+  border-radius: 10px; font-size: 12px; font-weight: 600; color: var(--mtd-warn);
+  background: color-mix(in srgb, var(--mtd-warn) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mtd-warn) 35%, transparent);
+  mat-icon { font-size: 16px; width: 16px; height: 16px; flex-shrink: 0; }
+}
+
 .quota-big {
   display: flex; align-items: baseline; gap: 10px;
   &__num { font-size: 32px; font-weight: 800; line-height: 1; color: var(--mtd-ok); }

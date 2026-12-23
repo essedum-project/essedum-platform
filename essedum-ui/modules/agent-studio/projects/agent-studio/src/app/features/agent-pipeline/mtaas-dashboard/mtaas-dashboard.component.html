@@ -195,12 +195,16 @@
       <div class="mtd-card">
         <header class="mtd-card__head mtd-toggle" role="button" tabindex="0" [attr.aria-expanded]="open.quota"
           (click)="toggle('quota')" (keydown.enter)="toggle('quota')">
-          <h3><mat-icon>data_usage</mat-icon> Project GPU quota</h3>
+          <h3><mat-icon>data_usage</mat-icon> Project GPU allowance</h3>
           <span class="mtd-muted">this target</span>
           <mat-icon class="chev" [class.chev--open]="open.quota">expand_more</mat-icon>
         </header>
         <ng-container *ngIf="open.quota">
         <ng-container *ngIf="quota; else noQuota">
+          <p class="quota-warn" *ngIf="info && !showGpu" role="alert">
+            <mat-icon>warning_amber</mat-icon>
+            Quota allows {{ quota.maxConcurrentGpus }} GPUs, but this cluster has no GPU nodes.
+          </p>
           <div class="quota-big">
             <span class="quota-big__num">{{ quotaRemaining }}</span>
             <span class="quota-big__label">GPU cores remaining of {{ quota.maxConcurrentGpus }}</span>
