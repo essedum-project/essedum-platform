@@ -212,6 +212,7 @@ code { font-size: 11px; color: var(--mtd-accent); background: var(--mtd-surface-
 // Stacked cards share the KPI grid's 26px inset so their left edge lines up with the CPU card.
 .mtd > .mtd-card,
 .mtd > .mtd-grid,
+.mtd > .mtd-hero,
 .mtd > .mtd-target-filter {
   margin: 0 26px;
 }
