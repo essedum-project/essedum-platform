@@ -27,6 +27,7 @@
   <section class="mtd-target-filter" *ngIf="targets.length; else noTargets" aria-label="Cluster selection">
     <div class="mtd-dd" (click)="$event.stopPropagation()">
       <span class="mtd-dd__label">Type</span>
+      <div class="mtd-dd__box">
       <button type="button" class="mtd-dd__trigger" [class.is-open]="openMenu === 'type'"
         aria-haspopup="listbox" [attr.aria-expanded]="openMenu === 'type'" aria-label="Filter clusters by type"
         (click)="toggleMenu('type')">
@@ -40,10 +41,12 @@
           <span>{{ f.label }}</span>
         </li>
       </ul>
+      </div>
     </div>
 
     <div class="mtd-dd mtd-dd--cluster" (click)="$event.stopPropagation()">
       <span class="mtd-dd__label">Cluster</span>
+      <div class="mtd-dd__box">
       <button type="button" class="mtd-dd__trigger" [class.is-open]="openMenu === 'cluster'"
         aria-haspopup="listbox" [attr.aria-expanded]="openMenu === 'cluster'" aria-label="Select cluster"
         [disabled]="!filteredTargets.length" (click)="toggleMenu('cluster')">
@@ -60,6 +63,7 @@
           </span>
         </li>
       </ul>
+      </div>
     </div>
 
     <span class="mtd-muted">Showing {{ filteredTargets.length }} of {{ targets.length }}</span>
@@ -202,7 +206,6 @@
         <ng-container *ngIf="open.quota">
         <ng-container *ngIf="quota; else noQuota">
           <p class="quota-warn" *ngIf="info && !showGpu" role="alert">
-            <mat-icon>warning_amber</mat-icon>
             Quota allows {{ quota.maxConcurrentGpus }} GPUs, but this cluster has no GPU nodes.
           </p>
           <div class="quota-big">
