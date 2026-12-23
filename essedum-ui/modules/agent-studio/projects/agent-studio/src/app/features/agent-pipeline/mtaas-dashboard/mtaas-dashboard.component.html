@@ -161,7 +161,7 @@
           <div class="status-tile" *ngIf="showGpu" [class.status-tile--na]="info?.usage?.gpuVramTotalGi == null"><mat-icon>sensors</mat-icon><span>GPU VRAM</span><strong>{{ info?.usage?.gpuVramTotalGi != null ? (info?.usage?.gpuVramTotalGi | number: '1.0-0') + ' GiB' : 'Not reported' }}</strong><em>{{ info?.usage?.gpuVramTotalGi != null ? ((info?.usage?.gpuVramUsedGi ?? 0) | number: '1.0-1') + ' GiB used' : 'GPU discovery not running' }}</em></div>
           <div class="status-tile status-tile--run"><mat-icon>play_circle</mat-icon><span>Running</span><strong>{{ runningOnTarget }}</strong><em>{{ runningSummary }}</em></div>
           <div class="status-tile status-tile--queued"><mat-icon>hourglass_top</mat-icon><span>Queued</span><strong>{{ queuedOnTarget }}</strong><em>in queue</em></div>
-          <div class="status-tile status-tile--done"><mat-icon>task_alt</mat-icon><span>Executed</span><strong>{{ executedTotal }}</strong><em>succeeded, failed, cancelled</em></div>
+          <div class="status-tile status-tile--done"><mat-icon>task_alt</mat-icon><span>Executed</span><strong>{{ executedTotal }}</strong><em>succeeded, needs review, failed, cancelled</em></div>
           <div class="status-tile"><mat-icon>list_alt</mat-icon><span>Total runs</span><strong>{{ runTotal }}</strong><em>all states</em></div>
         </div>
       </div>

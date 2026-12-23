@@ -21,15 +21,15 @@ const REFRESH_MS = 20000;
 /** Runs of the selected runtime loaded to name running and queued runs. Counts come from per-state totals, not this sample. */
 const RUN_SAMPLE_SIZE = 100;
 
-const FINISHED_STATES: MtaasRunState[] = ['SUCCEEDED', 'FAILED', 'CANCELLED'];
+const FINISHED_STATES: MtaasRunState[] = ['SUCCEEDED', 'NEEDS_REVIEW', 'FAILED', 'CANCELLED'];
 
 const STATE_ORDER: MtaasRunState[] = [
   'RUNNING',
   'ADMITTED',
   'QUEUED',
+  'EVALUATING',
   'RETRYING',
   'NEEDS_REVIEW',
-  'PENDING',
   'SUCCEEDED',
   'FAILED',
   'CANCELLED',
@@ -374,12 +374,12 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     return this.stateCount('QUEUED');
   }
 
-  /** Runs holding GPUs on the selected runtime (admitted or running), from the state totals. */
+  /** Runs holding GPUs on the selected runtime (admitted, running, or evaluating), from the state totals. Matches the backend GPU-holding states. */
   get runningOnTarget(): number {
-    return this.stateCount('RUNNING') + this.stateCount('ADMITTED');
+    return this.stateCount('RUNNING') + this.stateCount('ADMITTED') + this.stateCount('EVALUATING');
   }
 
-  /** Runs that finished on the selected runtime (succeeded, failed, cancelled), from the state totals. */
+  /** Runs that finished on the selected runtime (succeeded, needs review, failed, cancelled), from the state totals. */
   get executedTotal(): number {
     return FINISHED_STATES.reduce((sum, s) => sum + this.stateCount(s), 0);
   }
@@ -554,13 +554,16 @@ export class MtaasDashboardComponent implements OnInit, OnDestroy {
     }).pipe(map((parts) => ({ targetId, ...parts })));
   }
 
-  /** Total runs per state on the target. Size 1 because only totalElements is used. */
+  /** Total runs per state on the target. Size 1 because only totalElements is used. A failed state counts as 0 so the other tiles still load. */
   private countRunsByState(targetId: number): Observable<StateCounts> {
     return forkJoin(
       STATE_ORDER.map((state) =>
         this.service
           .getRuns({ state, templateId: null, targetId, page: 0, size: 1 })
-          .pipe(map((page) => ({ state, count: page.totalElements })))
+          .pipe(
+            map((page) => ({ state, count: page.totalElements })),
+            catchError(() => of({ state, count: 0 }))
+          )
       )
     ).pipe(
       map((totals) => totals.reduce<StateCounts>((counts, t) => ({ ...counts, [t.state]: t.count }), {}))

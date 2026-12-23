@@ -21,11 +21,13 @@ export type MtaasRunState =
   | 'QUEUED'
   | 'ADMITTED'
   | 'RUNNING'
+  | 'EVALUATING'
   | 'RETRYING'
   | 'NEEDS_REVIEW'
   | 'SUCCEEDED'
   | 'FAILED'
   | 'CANCELLED'
+  /** Display-only fallback for unrecognised states. The backend has no PENDING state, so it is never queried. */
   | 'PENDING';
 
 export type MtaasWizardStepKey = 'template' | 'dataset' | 'parameters' | 'resources' | 'review';
@@ -320,6 +322,7 @@ export const MTAAS_RUN_STATES: MtaasRunState[] = [
   'QUEUED',
   'ADMITTED',
   'RUNNING',
+  'EVALUATING',
   'RETRYING',
   'NEEDS_REVIEW',
   'SUCCEEDED',
