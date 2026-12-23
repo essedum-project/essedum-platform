@@ -188,6 +188,13 @@ check_prerequisites() {
     info "Using KUBECONFIG: ${KUBECONFIG}"
   fi
 
+  # Shown as the cluster name in the MTaaS dashboard. `az aks get-credentials` names the kubeconfig cluster after the AKS resource.
+  if [[ -z "${CLUSTER_NAME:-}" ]]; then
+    CLUSTER_NAME="$(kubectl config view --minify -o jsonpath='{.clusters[0].name}' 2>/dev/null || true)"
+    export CLUSTER_NAME
+    info "CLUSTER_NAME not set — using kubeconfig cluster: ${CLUSTER_NAME:-<none>}"
+  fi
+
   kubectl cluster-info >/dev/null 2>&1 \
     || error "Cannot reach Kubernetes cluster. Check kubeconfig / VPN / cluster status."
 
