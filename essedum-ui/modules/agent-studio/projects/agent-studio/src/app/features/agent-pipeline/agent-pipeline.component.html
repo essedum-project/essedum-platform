@@ -939,11 +939,6 @@
              
               <mat-tab label="Monitor" class="lfx-u-header-xl">
                 <div class="tab-content monitor-tab-body mb-5">
-                  <div class="d-flex justify-content-end mb-2">
-                    <button mat-stroked-button color="primary" type="button" (click)="openTrainingRunWizard()" [disabled]="!currentCname">
-                      <i class="bi bi-play-fill"></i> Start training run
-                    </button>
-                  </div>
                   <app-deployment-monitor [deploymentId]="monitorDeploymentId" [logRunId]="containerRunId" [deployed]="deploymentStatus === 'success'"></app-deployment-monitor>
                 </div>
               </mat-tab>
