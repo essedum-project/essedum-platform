@@ -658,12 +658,6 @@
   }
 }
 
-.dm-log-chip--paused {
-  color: var(--dm-accent);
-  background: var(--dm-accent-soft);
-  border-color: transparent;
-}
-
 .dm-log-chip--error {
   color: var(--dm-danger);
   background: var(--dm-danger-soft);
@@ -679,79 +673,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-
-.dm-log-attempt {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 4px 0 10px;
-  height: 30px;
-  border-radius: 8px;
-  border: 1px solid var(--dm-border);
-  background: var(--dm-surface);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--dm-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-
-  input {
-    width: 64px;
-    height: 22px;
-    border: none;
-    border-radius: 6px;
-    padding: 0 6px;
-    background: var(--dm-surface-alt);
-    color: var(--dm-text);
-    font: inherit;
-    font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
-    text-transform: none;
-    letter-spacing: 0;
-    outline: none;
-
-    &:focus-visible {
-      box-shadow: 0 0 0 2px var(--dm-accent-soft), 0 0 0 1px var(--dm-accent);
-    }
-  }
-}
-
-/* Segmented control for the tail size. */
-.dm-log-seg {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 9px;
-  background: var(--dm-surface);
-  border: 1px solid var(--dm-border);
-}
-
-.dm-log-seg-btn {
-  border: none;
-  background: transparent;
-  color: var(--dm-muted);
-  font: inherit;
-  font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 7px;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
-
-  &:hover {
-    color: var(--dm-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--dm-accent);
-    outline-offset: 1px;
-  }
-}
-
-.dm-log-seg-btn--active {
-  color: #fff;
-  background: linear-gradient(135deg, var(--dm-accent), var(--dm-log-metric));
-  box-shadow: 0 3px 10px var(--dm-log-glow);
 }
 
 /* Tool buttons: compact pills with icon + label. */

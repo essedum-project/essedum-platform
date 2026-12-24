@@ -36,6 +36,8 @@ import {
 export interface MtaasWizardData {
   templateId?: number;
   clone?: MtaasRunDetail;
+  /** Set when opened from a pipeline's Monitor tab so the run is linked to it. */
+  pipelineName?: string;
 }
 
 const FRAMEWORK_ICONS: Record<string, string> = {
@@ -435,6 +437,7 @@ export class MtaasWizardComponent implements OnInit {
       params: d.params,
       resources: { gpus, gpuType: gpus > 0 && r.gpuType ? r.gpuType : undefined, cpu: r.cpu, memory: r.memory },
       priority: effectivePriority(r.priority, this.priorityCeiling),
+      pipelineName: this.data?.pipelineName || undefined,
     };
   }
 

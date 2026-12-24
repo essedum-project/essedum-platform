@@ -55,6 +55,8 @@ import { OptionsDTO } from '@essedum/shared-lib';
 import { MatTreeNestedDataSource } from '@angular/material/tree';
 import { io, Socket } from 'socket.io-client';
 import { environment } from '../../../environments/environment';
+import { MtaasService } from './mtaas-tab/mtaas.service';
+import { MtaasWizardComponent, MtaasWizardData } from './mtaas-tab/mtaas-wizard/mtaas-wizard.component';
 
 interface FileNode {
   name: string;
@@ -715,6 +717,7 @@ export class AgentPipelineComponent implements OnInit, AfterViewInit, OnDestroy 
     private router: Router,
     private route: ActivatedRoute,
     private dialog: MatDialog,
+    private mtaas: MtaasService,
     private agentPipelineService: AgentPipelineService,
     private service: Services,
     private githubService: GitHubService,
@@ -3063,7 +3066,7 @@ export class AgentPipelineComponent implements OnInit, AfterViewInit, OnDestroy 
             this.deploymentStatusMessage = 'Deployment completed successfully! Playground is now enabled.';
             this.isPlaygroundEnabled = true; // Enable playground only on successful deployment
             this.containerDeploymentId = data.deployment_id || data.deploymentId || '';
-            this.containerRunId = data.run_id || data.runId || '';
+            this.containerRunId = data.run_id || data.runId || this.containerRunId;
             
             // Call streaming services API after successful deployment
             this.updateStreamingServicesWithPlaygroundUrl();
@@ -5570,6 +5573,41 @@ export class AgentPipelineComponent implements OnInit, AfterViewInit, OnDestroy 
     this.currentCname = (cname || '').trim();
     this.hydrateSessionBranchState();
     void this.syncSessionBranchPrStatus();
+    this.loadLatestPipelineRun();
+  }
+
+  /** Opens the MTaaS wizard tagged with this pipeline so its run can be monitored here. */
+  openTrainingRunWizard(): void {
+    const data: MtaasWizardData = { pipelineName: this.currentCname };
+    this.dialog
+      .open(MtaasWizardComponent, { width: '900px', panelClass: 'wizard-dialog', data })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result?.run?.runId) {
+          this.containerRunId = result.run.runId;
+        }
+      });
+  }
+
+  /** Finds the newest training run started by this pipeline so the Monitor tab can stream its logs. */
+  private loadLatestPipelineRun(): void {
+    this.containerRunId = '';
+    const pipelineName = this.currentCname;
+    if (!pipelineName) {
+      return;
+    }
+    this.mtaas
+      .getRuns({ pipelineName, state: '', templateId: null, page: 0, size: 1 })
+      .subscribe({
+        next: (page) => {
+          if (pipelineName === this.currentCname && page.content.length) {
+            this.containerRunId = page.content[0].runId;
+          }
+        },
+        error: () => {
+          this.containerRunId = '';
+        },
+      });
   }
 
   private getCurrentGitSessionId(): string {

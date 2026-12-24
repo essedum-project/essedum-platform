@@ -97,6 +97,8 @@ export interface MtaasRunQuery {
   templateId: number | null;
   /** Only runs on this compute target (runtime). Omitted or null means all targets. */
   targetId?: number | null;
+  /** Only runs started by this pipeline. Omitted means all runs. */
+  pipelineName?: string;
   page: number;
   size: number;
 }
@@ -294,6 +296,8 @@ export interface MtaasSubmitRequest {
   params: Record<string, unknown>;
   resources: MtaasResources;
   priority: number;
+  /** Pipeline that started this run; lets the pipeline Monitor find it. */
+  pipelineName?: string;
 }
 
 export interface MtaasSubmitResponse {
@@ -886,6 +890,9 @@ export class MtaasService {
       }
       if (query.targetId !== null && query.targetId !== undefined) {
         params['targetId'] = query.targetId;
+      }
+      if (query.pipelineName) {
+        params['pipelineName'] = query.pipelineName;
       }
       return this.http
         .get<MtaasPage<MtaasRun>>(`${this.baseUrl}/training/runs`, { params })

@@ -93,4 +93,4 @@ export interface LogStreamOptions {
 }
 
 /** State of the Logs panel. */
-export type LogStreamStatus = 'idle' | 'waiting' | 'live' | 'paused' | 'ended' | 'error';
+export type LogStreamStatus = 'idle' | 'waiting' | 'live' | 'ended' | 'error';

@@ -1,7 +1,7 @@
 import { Component, ElementRef, Input, NgZone, OnChanges, OnDestroy, SimpleChanges, ViewChild } from '@angular/core';
 import { Observable, reduce, Subscription } from 'rxjs';
 import { Services } from '../../legacy/services/service';
-import { appendCapped, classifyLine, LineSplitter, LogEntry } from './deployment-log.utils';
+import { appendCapped, LineSplitter, LogClassifier, LogEntry } from './deployment-log.utils';
 import { DeploymentMonitorService } from './deployment-monitor.service';
 import {
   ApiErrorDto,
@@ -18,7 +18,8 @@ const POLL_INTERVAL_MS = 10000;
 const LIVE_STATES = ['DEPLOYING', 'RUNNING', 'STOPPING'];
 export const NO_RECORDS = 'No records available';
 
-const LOG_TAIL_OPTIONS = [200, 500, 2000];
+/** How many of the most recent lines are loaded when the stream (re)connects, before new lines follow. */
+const LOG_TAIL = 500;
 const LOG_DOWNLOAD_TAIL = 100000;
 /** Lines that arrive within this window are rendered together, so a fast stream does not run change detection per chunk. */
 const LOG_FLUSH_MS = 200;
@@ -44,7 +45,6 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
   @ViewChild('logView') private logView?: ElementRef<HTMLElement>;
 
   readonly noRecords = NO_RECORDS;
-  readonly logTailOptions = LOG_TAIL_OPTIONS;
   status: DeploymentStatusDto | null = null;
   metrics: MetricSeriesDto | null = null;
   checkpoints: CheckpointDto[] = [];
@@ -59,9 +59,6 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
   logEntries: LogEntry[] = [];
   logStatus: LogStreamStatus = 'idle';
   logError: ApiErrorDto | null = null;
-  /** null = latest attempt. */
-  logAttempt: number | null = null;
-  logTail = 500;
   /** Auto-scroll. Turned off when the user scrolls up, on again from "Jump to latest". */
   logFollow = true;
   logAtBottom = true;
@@ -77,6 +74,8 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
   private logFlushTimer: ReturnType<typeof setTimeout> | null = null;
   private logPending: string[] = [];
   private logSplitter = new LineSplitter();
+  /** Remembers whether the lines being read are inside a Python traceback, so every frame is marked as an error. */
+  private logClassifier = new LogClassifier();
   private logSeq = 0;
   private logNoPodRetries = 0;
   /** Incremented on every stream start or stop so callbacks from an old stream are ignored. */
@@ -215,7 +214,6 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
     this.logEntries = [];
     this.logError = null;
     this.logStatus = 'idle';
-    this.logAttempt = null;
     if (!this.hasId) return;
     this.startPolling();
 
@@ -325,40 +323,10 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
     switch (this.logStatus) {
       case 'live': return 'Live';
       case 'waiting': return 'Waiting';
-      case 'paused': return 'Paused';
       case 'ended': return 'Ended';
       case 'error': return 'Error';
       default: return 'Idle';
     }
-  }
-
-  toggleLogPause(): void {
-    if (!this.hasId) return;
-    if (this.logStatus === 'paused') {
-      this.startLogStream();
-      return;
-    }
-    this.stopLogStream();
-    this.logStatus = 'paused';
-  }
-
-  setLogTail(tail: number): void {
-    if (tail === this.logTail) return;
-    this.logTail = tail;
-    this.restartLogStream();
-  }
-
-  /** Accepts the raw input value; blank means the latest attempt. */
-  setLogAttempt(raw: string): void {
-    const trimmed = raw.trim();
-    const attempt = trimmed === '' ? null : Number(trimmed);
-    if (attempt !== null && (!Number.isInteger(attempt) || attempt < 1)) {
-      this.services.message('Attempt must be a whole number, 1 or higher', 'error');
-      return;
-    }
-    if (attempt === this.logAttempt) return;
-    this.logAttempt = attempt;
-    this.restartLogStream();
   }
 
   retryLogs(): void {
@@ -393,7 +361,7 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
   downloadLogs(): void {
     const id = this.deploymentId;
     this.monitor
-      .streamLogs(id, { attempt: this.logAttempt, tail: LOG_DOWNLOAD_TAIL, follow: false })
+      .streamLogs(id, { attempt: null, tail: LOG_DOWNLOAD_TAIL, follow: false })
       .pipe(reduce((text, chunk) => text + chunk, ''))
       .subscribe({
         next: text => this.saveTextFile(text, `${id}-logs.txt`),
@@ -415,7 +383,7 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
    * panel shows its last lines. A closed stream on a live run is reconnected with a fresh tail, which replaces the buffer.
    */
   private syncLogStream(): void {
-    if (!this.hasId || this.logStatus === 'paused' || this.logSub || this.logTimer) return;
+    if (!this.hasId || this.logSub || this.logTimer) return;
     if (this.isLive) {
       if (this.logStatus === 'idle') this.startLogStream();
       else if (this.logStatus === 'ended') this.scheduleLogStart(LOG_RECONNECT_MS);
@@ -425,7 +393,7 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
   }
 
   private restartLogStream(): void {
-    if (!this.hasId || this.logStatus === 'paused') return;
+    if (!this.hasId) return;
     this.logNoPodRetries = 0;
     this.startLogStream();
   }
@@ -443,7 +411,7 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
     // Chunks arrive outside Angular; only the batched flush and the terminal callbacks re-enter the zone.
     this.zone.runOutsideAngular(() => {
       this.logSub = this.monitor
-        .streamLogs(id, { attempt: this.logAttempt, tail: this.logTail, follow })
+        .streamLogs(id, { attempt: null, tail: LOG_TAIL, follow })
         .subscribe({
           next: chunk => { if (gen === this.logGen) this.onLogChunk(chunk); },
           error: (e: ApiErrorDto) => this.zone.run(() => { if (gen === this.logGen) this.onLogError(e); }),
@@ -462,6 +430,7 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
     this.logFlushTimer = null;
     this.logPending = [];
     this.logSplitter = new LineSplitter();
+    this.logClassifier = new LogClassifier();
   }
 
   private scheduleLogStart(delayMs: number): void {
@@ -485,7 +454,7 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
 
   private flushLogs(): void {
     if (this.logPending.length === 0) return;
-    const entries = this.logPending.map(text => ({ n: ++this.logSeq, text, level: classifyLine(text) }));
+    const entries = this.logPending.map(text => ({ n: ++this.logSeq, text, level: this.logClassifier.classify(text) }));
     this.logPending = [];
     this.logEntries = appendCapped(this.logEntries, entries);
     if (this.logStatus === 'waiting') this.logStatus = 'live';
