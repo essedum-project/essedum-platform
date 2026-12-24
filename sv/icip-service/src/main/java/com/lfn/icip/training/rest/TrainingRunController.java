@@ -122,7 +122,7 @@ public class TrainingRunController {
 	 * with {@code follow=true} the response stays open and delivers new lines until the container ends, the stream
 	 * has been idle for the configured time, or it reaches its maximum age (clients then reconnect).
 	 * Errors are the usual problem+json: 404 for an unknown run or when there is no pod yet, 429 when the caller
-	 * already holds the maximum number of streams, 503 when the executor is unreachable.
+	 * already holds the maximum number of streams (unlimited by default), 503 when the executor is unreachable.
 	 */
 	@GetMapping("/runs/{runId}/logs/stream")
 	public void streamLogs(@PathVariable String runId, @RequestParam(required = false) Integer attempt,

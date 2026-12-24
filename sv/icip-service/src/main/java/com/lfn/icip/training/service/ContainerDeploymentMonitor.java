@@ -1,6 +1,12 @@
 package com.lfn.icip.training.service;
 
+import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -22,11 +28,15 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
+import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
 
@@ -39,9 +49,15 @@ import org.springframework.web.util.UriComponentsBuilder;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.lfn.icip.icipwebeditor.folder.service.ICIPFolderService;
 import com.lfn.icip.icipwebeditor.model.ICIPMLFederatedModel;
+import com.lfn.icip.icipwebeditor.model.ICIPNativeScript;
+import com.lfn.icip.icipwebeditor.model.ICIPStreamingServices;
 import com.lfn.icip.icipwebeditor.model.dto.ICIPMLFederatedModelDTO;
 import com.lfn.icip.icipwebeditor.service.IICIPMLFederatedModelService;
+import com.lfn.icip.icipwebeditor.service.IICIPNativeScriptService;
+import com.lfn.icip.icipwebeditor.service.IICIPStreamingServiceService;
+import com.lfn.icip.training.config.TrainingProperties;
 import com.lfn.icip.training.dto.DeploymentDtos.DeploymentCheckpoints;
 import com.lfn.icip.training.dto.DeploymentDtos.DeploymentOperation;
 import com.lfn.icip.training.dto.DeploymentDtos.DeploymentEvent;
@@ -51,7 +67,9 @@ import com.lfn.icip.training.dto.DeploymentDtos.DeploymentMetricSeries;
 import com.lfn.icip.training.dto.DeploymentDtos.DeploymentRegistration;
 import com.lfn.icip.training.dto.DeploymentDtos.DeploymentStatus;
 import com.lfn.icip.training.dto.DeploymentDtos.DeploymentStep;
+import com.lfn.icip.training.exception.TrainingException.ExecutorUnavailableException;
 import com.lfn.icip.training.exception.TrainingException.ResourceNotFoundException;
+import com.lfn.icip.training.service.TrainingRunService.LogStream;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -67,6 +85,9 @@ public class ContainerDeploymentMonitor {
 
 	private static final String SA_DIR = "/var/run/secrets/kubernetes.io/serviceaccount/";
 	private static final String RESUME_REPLICAS_ANNOTATION = "essedum.io/resume-replicas";
+	private static final int CONNECT_TIMEOUT_MS = 5000;
+	/** A log that is not followed is read to its end; this is how long it may stall mid-read. */
+	private static final int NON_FOLLOW_READ_TIMEOUT_MS = 15000;
 	private static final int MAX_SAMPLES = 60;
 	private static final long MIN_SAMPLE_GAP_MS = 5000;
 	private static final Set<String> BAD_WAITING = Set.of("CrashLoopBackOff", "ImagePullBackOff", "ErrImagePull",
@@ -75,9 +96,30 @@ public class ContainerDeploymentMonitor {
 	private final RestTemplate restTemplate = new RestTemplate();
 	@Autowired
 	private IICIPMLFederatedModelService models;
+	@Autowired
+	private ICIPFolderService folderService;
+	@Autowired
+	private IICIPNativeScriptService nativeScripts;
+	@Autowired
+	private IICIPStreamingServiceService streamingServices;
+	/** Same bucket and MinIO connection the Deploy as Container flow puts the pipeline zip in. */
+	@Value("${icip.container.minio.bucket:aiptest}")
+	private String sourceBucket;
+	@Value("${fileserver.minio.url:}")
+	private String minioUrl;
+	@Value("${fileserver.minio.access-key:}")
+	private String minioAccessKey;
+	@Value("${fileserver.minio.secret-key:}")
+	private String minioSecretKey;
+	/** When the source upload was last attempted per org/deployment, so a pipeline without scripts is not retried on every poll. */
+	private final Map<String, Long> sourceTried = new ConcurrentHashMap<>();
+	private static final long SOURCE_RETRY_MS = 10 * 60 * 1000L;
 	private final ObjectMapper mapper = new ObjectMapper();
 	private final Map<String, Deque<long[]>> samples = new ConcurrentHashMap<>();
 	private volatile HttpClient httpClient;
+	private volatile SSLContext sslContext;
+	@Autowired
+	private TrainingProperties props;
 
 	@Value("${icip.container.deployer.url:}")
 	private String deployerUrl;
@@ -141,12 +183,15 @@ public class ContainerDeploymentMonitor {
 		String modelOrg = org == null || org.isBlank() ? f.namespace() : org;
 		try {
 			List<ICIPMLFederatedModelDTO> existing = models.getModelByFedModelNameAndOrg(name, modelOrg);
-			ICIPMLFederatedModelDTO model = existing == null || existing.isEmpty() ? null : existing.getFirst();
+			// With several versions (v1, v2, ...) the newest one is the registration the monitor reports.
+			ICIPMLFederatedModelDTO model = latestVersion(existing);
 			if (model == null && "RUNNING".equals(state)) {
 				model = saveModel(name, modelOrg);
+			} else if (model != null) {
+				model = withSourcePath(model, name, modelOrg);
 			}
 			return model == null ? new DeploymentRegistration("NONE", null, null)
-					: new DeploymentRegistration("REGISTERED", String.valueOf(model.getId()), model.getName(), null);
+					: new DeploymentRegistration("REGISTERED", String.valueOf(model.getId()), displayName(model), null);
 		} catch (Exception e) {
 			log.warn("Model registration failed for container deployment {}: {}", name, e.getMessage());
 			return new DeploymentRegistration("FAILED", null, null, e.getMessage());
@@ -162,8 +207,175 @@ public class ContainerDeploymentMonitor {
 		model.setModelType("container");
 		model.setCreatedBy("container-monitor");
 		model.setCreatedOn(Timestamp.from(Instant.now()));
+		// The registered model points at the pipeline's source in MinIO, like a trained model points at its artifacts.
+		String source = sourceAttributes(name, org, null);
+		if (source != null) {
+			model.setAttributes(source);
+		}
 		models.savemodel(model);
-		return models.getModelByFedModelNameAndOrg(name, org).getFirst();
+		return latestVersion(models.getModelByFedModelNameAndOrg(name, org));
+	}
+
+	// ---- model path and version -------------------------------------------
+
+	/** The newest version of a model by number (v10 after v9), the highest id when versions are not numbers. */
+	static ICIPMLFederatedModelDTO latestVersion(List<ICIPMLFederatedModelDTO> versions) {
+		if (versions == null || versions.isEmpty()) {
+			return null;
+		}
+		return versions.stream()
+				.max(Comparator.comparingLong((ICIPMLFederatedModelDTO m) -> versionNumber(m.getVersion()))
+						.thenComparing(m -> m.getId() == null ? 0 : m.getId()))
+				.orElse(null);
+	}
+
+	/** First whole number in a version label ("1", "v2", "V10") or -1 when it has none. */
+	static long versionNumber(String version) {
+		if (version == null) {
+			return -1;
+		}
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d+").matcher(version);
+		return m.find() ? Long.parseLong(m.group()) : -1;
+	}
+
+	/** "data-feature v2": the model name with its version when it has one, otherwise just the name. */
+	static String displayName(ICIPMLFederatedModelDTO model) {
+		String version = model.getVersion() == null ? "" : model.getVersion().trim();
+		if (version.isEmpty()) {
+			return model.getName();
+		}
+		return model.getName() + " v" + version.replaceFirst("^[vV]", "");
+	}
+
+	/** True when the attributes already hold the bucket, path and object the Model Path is read from. */
+	boolean hasPath(String attributes) {
+		if (attributes == null || attributes.isBlank()) {
+			return false;
+		}
+		try {
+			JsonNode n = mapper.readTree(attributes);
+			return !n.path("bucket").asText("").isBlank() && !n.path("path").asText("").isBlank()
+					&& !n.path("object").asText("").isBlank();
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	/** The attributes JSON with bucket, path and object set, keeping any other fields an existing value had. */
+	String withPath(String existing, String bucket, String path, String object) {
+		ObjectNode node = mapper.createObjectNode();
+		try {
+			if (existing != null && !existing.isBlank() && mapper.readTree(existing) instanceof ObjectNode o) {
+				node = o;
+			}
+		} catch (Exception ignored) {
+			// not JSON: start from an empty object
+		}
+		node.put("bucket", bucket).put("path", path).put("object", object);
+		return node.toString();
+	}
+
+	/** Fills in the Model Path of a model that was registered without one, once (see {@link #sourceAttributes}). */
+	private ICIPMLFederatedModelDTO withSourcePath(ICIPMLFederatedModelDTO model, String deployment, String org) {
+		if (hasPath(model.getAttributes())) {
+			return model;
+		}
+		String attributes = sourceAttributes(deployment, org, model.getAttributes());
+		if (attributes != null && models.updateAttributes(model.getId(), attributes)) {
+			model.setAttributes(attributes);
+		}
+		return model;
+	}
+
+	/**
+	 * Uploads the deployed pipeline's scripts to MinIO the way Deploy as Container does (a zip named after the
+	 * deployment, in a new {@code ai-pipeline-scripts/<uuid>/} folder of the container bucket) and returns the
+	 * attributes with that location, or null when the pipeline has no scripts or the upload failed. Each deployment
+	 * is tried at most once every few minutes, so a pipeline without scripts does not cost an upload attempt per poll.
+	 */
+	private String sourceAttributes(String deployment, String org, String existingAttributes) {
+		String key = org + "/" + deployment;
+		long now = System.currentTimeMillis();
+		boolean[] attempt = { false };
+		sourceTried.compute(key, (k, last) -> {
+			if (last == null || now - last >= SOURCE_RETRY_MS) {
+				attempt[0] = true;
+				return now;
+			}
+			return last;
+		});
+		if (!attempt[0]) {
+			return null;
+		}
+		try {
+			String cname = null;
+			List<ICIPNativeScript> py = List.of();
+			for (String candidate : pipelineNames(deployment, org)) {
+				py = pythonScripts(candidate, org);
+				if (!py.isEmpty()) {
+					cname = candidate;
+					break;
+				}
+			}
+			if (py.isEmpty()) {
+				log.info("No scripts found for container deployment {}; its model has no source path", deployment);
+				return null;
+			}
+			String folder = "ai-pipeline-scripts/" + UUID.randomUUID();
+			String object = deployment + ".zip";
+			if (minioUrl == null || minioUrl.isBlank() || minioAccessKey == null || minioAccessKey.isBlank()
+					|| minioSecretKey == null || minioSecretKey.isBlank()) {
+				log.warn("MinIO is not configured (fileserver.minio.*); container deployment {} has no source path", deployment);
+				return null;
+			}
+			if (!folderService.pushZipToMinIO(null, zip(py), sourceBucket, folder + "/" + object, cname, org, minioUrl,
+					minioAccessKey, minioSecretKey)) {
+				return null;
+			}
+			return withPath(existingAttributes, sourceBucket, folder, object);
+		} catch (Exception e) {
+			log.warn("Could not upload the source of container deployment {} to MinIO: {}", deployment, e.getMessage());
+			return null;
+		}
+	}
+
+	/** The pipelines a deployment name can belong to: the ones with that alias, then the name itself. */
+	private List<String> pipelineNames(String deployment, String org) {
+		List<String> names = new ArrayList<>();
+		try {
+			List<ICIPStreamingServices> byAlias = streamingServices.getPipelinesByAliasAndOrg(deployment, org);
+			if (byAlias != null) {
+				byAlias.forEach(p -> names.add(p.getName()));
+			}
+		} catch (Exception e) {
+			log.debug("Alias lookup for {} failed: {}", deployment, e.getMessage());
+		}
+		names.add(deployment);
+		return names;
+	}
+
+	/** The pipeline's .py scripts, which are what the container runs (same filter as Deploy as Container). */
+	private List<ICIPNativeScript> pythonScripts(String cname, String org) {
+		List<ICIPNativeScript> scripts = nativeScripts.findByOrgAndName(cname, org);
+		if (scripts == null) {
+			return List.of();
+		}
+		return scripts.stream().filter(s -> s.getFilename() != null && s.getFilename().toLowerCase().endsWith(".py")
+				&& s.getFilescript() != null).collect(Collectors.toList());
+	}
+
+	private static byte[] zip(List<ICIPNativeScript> scripts) throws Exception {
+		ByteArrayOutputStream bos = new ByteArrayOutputStream();
+		try (ZipOutputStream zos = new ZipOutputStream(bos)) {
+			for (ICIPNativeScript script : scripts) {
+				zos.putNextEntry(new ZipEntry(script.getFilename()));
+				try (InputStream is = script.getFilescript().getBinaryStream()) {
+					is.transferTo(zos);
+				}
+				zos.closeEntry();
+			}
+		}
+		return bos.toByteArray();
 	}
 
 	/** Scales the deployment to zero and remembers the replica count so resume can restore it. */
@@ -288,6 +500,180 @@ public class ContainerDeploymentMonitor {
 				"Checkpoints are not tracked for container deployments. They are only recorded for training runs.");
 	}
 
+	/**
+	 * Opens the log of the newest live pod of a container deployment from the Kubernetes API, so the Monitor tab can
+	 * show what the container itself prints (a container deployment has no training run, hence no executor log).
+	 * <p>
+	 * Empty when no deployment of that name exists (or the API is not reachable for the lookup), so the caller can
+	 * try another source. {@link ResourceNotFoundException} means the deployment exists but has no readable log yet
+	 * (no pod, or its container has not started): clients keep polling on that one. A pod that is crash-looping
+	 * serves the log of its last run instead, which is the one that explains the failure.
+	 */
+	public Optional<LogStream> openLogStream(String name, Integer tail, boolean follow) {
+		Found f = locate(name, false);
+		if (f == null) {
+			return Optional.empty();
+		}
+		JsonNode pod = logPod(f.pods());
+		if (pod == null) {
+			throw new ResourceNotFoundException("No pod yet for this deployment");
+		}
+		String podName = pod.path("metadata").path("name").asText();
+		String container = pod.path("spec").path("containers").path(0).path("name").asText("");
+		boolean previous = crashLooping(pod, container);
+		StringBuilder path = new StringBuilder("/api/v1/namespaces/").append(f.namespace()).append("/pods/")
+				.append(podName).append("/log?tailLines=").append(TrainingRunService.clampLogTail(tail));
+		if (!container.isEmpty()) {
+			path.append("&container=").append(URLEncoder.encode(container, StandardCharsets.UTF_8));
+		}
+		if (previous) {
+			// Kubernetes does not serve a followed log of a terminated container.
+			path.append("&previous=true");
+		} else if (follow) {
+			path.append("&follow=true");
+		}
+		// Same limits as the executor's log stream: a followed log whose pod stays silent for the idle timeout, or that
+		// reaches the maximum age, ends cleanly and the client reconnects. Without them a quiet pod would hold this
+		// request thread and one of the user's stream slots for as long as the pod lives, even after the browser left.
+		TrainingProperties.LogStream limits = props.getLogStream();
+		HttpURLConnection conn = null;
+		int status;
+		try {
+			conn = apiConnection(path.toString(), follow ? millis(limits.getIdleTimeout()) : NON_FOLLOW_READ_TIMEOUT_MS);
+			try {
+				status = conn.getResponseCode();
+			} catch (SocketTimeoutException silent) {
+				if (!follow) {
+					throw silent;
+				}
+				// Followed and nothing written yet: not an outage, the pod is just quiet. End empty so the client retries.
+				conn.disconnect();
+				return Optional.of(new LogStream(name, 1, InputStream.nullInputStream()));
+			}
+		} catch (Exception e) {
+			if (conn != null) {
+				conn.disconnect();
+			}
+			log.warn("Could not open the log of pod {} for container deployment {}: {}", podName, name, e.getMessage());
+			throw new ExecutorUnavailableException("Could not reach the Kubernetes API to read the pod log");
+		}
+		if (status != 200) {
+			throw logOpenFailure(conn, status, name, podName);
+		}
+		try {
+			long deadline = follow ? System.nanoTime() + limits.getMaxDuration().toNanos() : 0L;
+			return Optional.of(new LogStream(name, 1, new PodLogStream(conn, conn.getInputStream(), follow, deadline)));
+		} catch (IOException e) {
+			conn.disconnect();
+			log.warn("Could not read the log of pod {} for container deployment {}: {}", podName, name, e.getMessage());
+			throw new ExecutorUnavailableException("Could not reach the Kubernetes API to read the pod log");
+		}
+	}
+
+	/** Maps a non-200 answer of the pod log call to the error the client should see, and closes the connection. */
+	private RuntimeException logOpenFailure(HttpURLConnection conn, int status, String name, String podName) {
+		String message = "";
+		try (InputStream in = conn.getErrorStream()) {
+			if (in != null) {
+				message = mapper.readTree(in.readNBytes(8192)).path("message").asText("");
+			}
+		} catch (Exception ignored) {
+			// no readable body: fall back to the status code alone
+		} finally {
+			conn.disconnect();
+		}
+		log.warn("Kubernetes answered {} for the log of pod {} (deployment {}): {}", status, podName, name, message);
+		return logOpenError(status, message);
+	}
+
+	/**
+	 * The pod log body. Closing it disconnects the socket (a followed log never ends on its own, so a normal close
+	 * would wait for it). When following, the idle timeout (a socket read timeout) or the maximum age ends it with a
+	 * normal end-of-file instead of an error, because the client is expected to reconnect.
+	 */
+	static final class PodLogStream extends FilterInputStream {
+
+		private final HttpURLConnection conn;
+		private final boolean follow;
+		private final long deadlineNanos;
+
+		PodLogStream(HttpURLConnection conn, InputStream in, boolean follow, long deadlineNanos) {
+			super(in);
+			this.conn = conn;
+			this.follow = follow;
+			this.deadlineNanos = deadlineNanos;
+		}
+
+		@Override
+		public int read() throws IOException {
+			byte[] one = new byte[1];
+			int n = read(one, 0, 1);
+			return n < 0 ? -1 : one[0] & 0xff;
+		}
+
+		@Override
+		public int read(byte[] b, int off, int len) throws IOException {
+			if (follow && System.nanoTime() - deadlineNanos >= 0) {
+				return -1;
+			}
+			try {
+				return in.read(b, off, len);
+			} catch (SocketTimeoutException idle) {
+				if (follow) {
+					return -1;
+				}
+				throw idle;
+			}
+		}
+
+		@Override
+		public void close() throws IOException {
+			conn.disconnect();
+			try {
+				in.close();
+			} catch (IOException ignored) {
+				// the socket is already gone; nothing useful to report
+			}
+		}
+	}
+
+	private static int millis(Duration d) {
+		return (int) Math.min(Integer.MAX_VALUE, Math.max(1L, d.toMillis()));
+	}
+
+	/** 400 is what Kubernetes says while a container is still being created, 404 when the pod just went away. */
+	static RuntimeException logOpenError(int status, String message) {
+		return switch (status) {
+			case 400, 404 -> new ResourceNotFoundException(
+					message == null || message.isBlank() ? "No pod yet for this deployment"
+							: "Container is not ready yet: " + message);
+			case 401, 403 -> new ExecutorUnavailableException(
+					"The cluster does not allow reading pod logs here (the service account needs 'get' on pods/log)");
+			default -> new ExecutorUnavailableException("The Kubernetes API answered " + status + " for the pod log");
+		};
+	}
+
+	/** The pod to read: not terminating first, then running, then the newest. Null when there are no pods. */
+	static JsonNode logPod(List<JsonNode> pods) {
+		return pods.stream()
+				.max(Comparator.comparing((JsonNode p) -> !p.path("metadata").has("deletionTimestamp"))
+						.thenComparing(p -> "Running".equals(p.path("status").path("phase").asText()))
+						.thenComparing(p -> p.path("metadata").path("creationTimestamp").asText("")))
+				.orElse(null);
+	}
+
+	/** True when the container is waiting in a crash loop and has a previous run whose log can be read. */
+	static boolean crashLooping(JsonNode pod, String container) {
+		for (JsonNode c : pod.path("status").path("containerStatuses")) {
+			if (container.equals(c.path("name").asText())
+					&& "CrashLoopBackOff".equals(c.path("state").path("waiting").path("reason").asText(""))
+					&& c.path("lastState").has("terminated")) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	// ---- Kubernetes ------------------------------------------------------
 
 	private List<String> namespaces() {
@@ -302,6 +688,14 @@ public class ContainerDeploymentMonitor {
 
 	/** The deployment and its live pods, or null when the Kubernetes API is unavailable or has no such deployment. */
 	private Found locate(String name) {
+		return locate(name, true);
+	}
+
+	/**
+	 * As {@link #locate(String)}. With {@code full} false the replica sets and pod metrics are not fetched, which is
+	 * all a caller that only needs the deployment and its pods (the log stream) has to pay for.
+	 */
+	private Found locate(String name, boolean full) {
 		String wanted = sanitize(name);
 		for (String ns : namespaces()) {
 			try {
@@ -313,12 +707,14 @@ public class ContainerDeploymentMonitor {
 				String q = selector.isEmpty() ? ""
 						: "?labelSelector=" + URLEncoder.encode(selector, StandardCharsets.UTF_8);
 				List<JsonNode> pods = items(k8s("/api/v1/namespaces/" + ns + "/pods" + q));
-				List<JsonNode> sets = items(k8s("/apis/apps/v1/namespaces/" + ns + "/replicasets" + q));
+				List<JsonNode> sets = full ? items(k8s("/apis/apps/v1/namespaces/" + ns + "/replicasets" + q)) : List.of();
 				JsonNode metrics = null;
-				try {
-					metrics = k8s("/apis/metrics.k8s.io/v1beta1/namespaces/" + ns + "/pods" + q);
-				} catch (Exception e) {
-					log.debug("Pod metrics unavailable for {}: {}", name, e.getMessage());
+				if (full) {
+					try {
+						metrics = k8s("/apis/metrics.k8s.io/v1beta1/namespaces/" + ns + "/pods" + q);
+					} catch (Exception e) {
+						log.debug("Pod metrics unavailable for {}: {}", name, e.getMessage());
+					}
 				}
 				return new Found(ns, dep, pods, metrics, sets);
 			} catch (Exception e) {
@@ -398,6 +794,28 @@ public class ContainerDeploymentMonitor {
 		}
 	}
 
+	/**
+	 * A GET connection to the in-cluster API server with the service account token. A plain blocking connection
+	 * rather than the shared HttpClient, because the log of a followed pod needs a socket read timeout (an idle
+	 * stream must end) and HttpClient has none for a streamed body.
+	 */
+	private HttpURLConnection apiConnection(String path, int readTimeoutMillis) throws Exception {
+		String host = System.getenv("KUBERNETES_SERVICE_HOST");
+		String port = System.getenv().getOrDefault("KUBERNETES_SERVICE_PORT", "443");
+		if (host == null || !Files.exists(Path.of(SA_DIR + "token"))) {
+			throw new IllegalStateException("not running in a cluster");
+		}
+		String token = Files.readString(Path.of(SA_DIR + "token")).trim();
+		HttpsURLConnection conn = (HttpsURLConnection) URI.create("https://" + host + ":" + port + path).toURL()
+				.openConnection();
+		conn.setSSLSocketFactory(sslContext().getSocketFactory());
+		conn.setRequestMethod("GET");
+		conn.setRequestProperty("Authorization", "Bearer " + token);
+		conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+		conn.setReadTimeout(readTimeoutMillis);
+		return conn;
+	}
+
 	/** GET against the in-cluster API server. Null on 404; any other failure throws. */
 	private JsonNode k8s(String path) throws Exception {
 		String host = System.getenv("KUBERNETES_SERVICE_HOST");
@@ -437,6 +855,14 @@ public class ContainerDeploymentMonitor {
 
 	private HttpClient client() throws Exception {
 		if (httpClient == null) {
+			httpClient = HttpClient.newBuilder().sslContext(sslContext()).connectTimeout(Duration.ofSeconds(5)).build();
+		}
+		return httpClient;
+	}
+
+	/** TLS context that trusts the cluster CA of the service account. */
+	private SSLContext sslContext() throws Exception {
+		if (sslContext == null) {
 			CertificateFactory cf = CertificateFactory.getInstance("X.509");
 			KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
 			ks.load(null, null);
@@ -450,9 +876,9 @@ public class ContainerDeploymentMonitor {
 			tmf.init(ks);
 			SSLContext ctx = SSLContext.getInstance("TLS");
 			ctx.init(null, tmf.getTrustManagers(), null);
-			httpClient = HttpClient.newBuilder().sslContext(ctx).connectTimeout(Duration.ofSeconds(5)).build();
+			sslContext = ctx;
 		}
-		return httpClient;
+		return sslContext;
 	}
 
 	// ---- helpers ---------------------------------------------------------

@@ -1,9 +1,11 @@
 package com.lfn.icip.training.rest;
 
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.lfn.icip.training.dto.DeploymentDtos.DeploymentCheckpoints;
+import com.lfn.icip.training.dto.TrainingDtos.RunSummary;
 import com.lfn.icip.training.dto.DeploymentDtos.DeploymentEvents;
 import com.lfn.icip.training.dto.DeploymentDtos.DeploymentMetricSeries;
 import com.lfn.icip.training.dto.DeploymentDtos.DeploymentOperation;
@@ -16,6 +18,7 @@ import com.lfn.icip.training.model.TrainingRun;
 import com.lfn.icip.training.service.ContainerDeploymentMonitor;
 import com.lfn.icip.training.service.DeploymentMonitorService;
 import com.lfn.icip.training.service.TrainingRunService;
+import com.lfn.icip.training.service.TrainingRunService.LogStream;
 import com.lfn.icip.training.util.CallerProject;
 import com.lfn.icip.training.util.LogStreamLimiter;
 
@@ -74,21 +77,49 @@ public class TrainingMonitoringController {
 	}
 
 	/**
-	 * Live log of the deployment's training run, keyed by deployment id: chunked text/plain, same parameters and
-	 * errors as {@code GET /training/runs/{id}/logs/stream}. A container deployment has no executor log, so it gets a
-	 * 404 with code LOGS_UNAVAILABLE (a client should not retry it); an unknown or other-project id is 404 / 403 like
-	 * the other monitor reads.
+	 * Live log of a deployment, keyed by deployment id: chunked text/plain, same parameters and errors as
+	 * {@code GET /training/runs/{id}/logs/stream}. The id is resolved in this order:
+	 * <ol>
+	 * <li>a training run UUID: the run's executor log (403 for another project's run);</li>
+	 * <li>the name of a container deployment (Deploy as Container): the log of its newest pod, read from Kubernetes.
+	 * Same name lookup as the status, events and stop calls above;</li>
+	 * <li>the name of an agent pipeline: the log of that pipeline's newest training run in the caller's project.</li>
+	 * </ol>
+	 * An id that matches none of them has no log and gets a 404 with code LOGS_UNAVAILABLE (a client should not
+	 * retry it). A 404 with code NOT_FOUND means the source exists but has no pod/log yet, so a client keeps waiting.
 	 */
 	@GetMapping("/logs/stream")
 	public void streamLogs(@PathVariable String id, @RequestParam(required = false) Integer attempt,
 			@RequestParam(required = false) Integer tail, @RequestParam(defaultValue = "false") boolean follow,
 			HttpServletResponse response) {
-		if (!own(id)) {
-			throw new LogsUnavailableException("Live logs are available for training runs only");
-		}
+		boolean isRun = own(id);
 		try (LogStreamLimiter.Permit permit = logStreamLimiter.acquire()) {
-			logStreamResponder.write(runs.openLogStream(id, attempt, tail, follow), response);
+			LogStream stream = isRun ? runs.openLogStream(id, attempt, tail, follow)
+					: openByName(id, attempt, tail, follow);
+			logStreamResponder.write(stream, response);
 		}
+	}
+
+	/** The log of the container deployment called {@code name}, else of the newest training run of that pipeline. */
+	private LogStream openByName(String name, Integer attempt, Integer tail, boolean follow) {
+		var container = containers.openLogStream(name, tail, follow);
+		if (container.isPresent()) {
+			return container.get();
+		}
+		String runUuid = latestRunOfPipeline(name);
+		if (runUuid == null) {
+			throw new LogsUnavailableException("No container deployment or training run was found for " + name);
+		}
+		return runs.openLogStream(runUuid, attempt, tail, follow);
+	}
+
+	/** UUID of the newest run the caller's project started for this pipeline name, or null when there is none. */
+	private String latestRunOfPipeline(String pipelineName) {
+		Page<RunSummary> page = runs.list(caller.require(), null, null, null, pipelineName, 0, 1);
+		if (page == null || page.isEmpty()) {
+			return null;
+		}
+		return page.getContent().get(0).runId();
 	}
 
 	@PostMapping("/stop")

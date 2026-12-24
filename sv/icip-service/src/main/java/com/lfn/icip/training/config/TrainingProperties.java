@@ -105,10 +105,17 @@ public class TrainingProperties {
 		/** Hard cap on one followed stream; it ends cleanly at this age and the client reconnects. */
 		private Duration maxDuration = Duration.ofMinutes(30);
 
-		/** Concurrent streams one user may hold on this instance; the next request gets 429. */
-		private int maxPerUser = 3;
+		/**
+		 * Concurrent streams one user may hold on this instance; over it the next request gets 429. Unlimited by
+		 * default, so a viewer is never refused. Set {@code essedum.training.log-stream.max-per-user} to cap it.
+		 */
+		private int maxPerUser = Integer.MAX_VALUE;
 
-		/** Concurrent streams across all users on this instance; the next request gets 429. */
-		private int maxTotal = 50;
+		/**
+		 * Concurrent streams across all users on this instance; over it the next request gets 429. Unlimited by
+		 * default. Each open stream holds one request thread (and an idle one ends after {@link #idleTimeout}), so
+		 * set {@code essedum.training.log-stream.max-total} if the server ever runs short of threads.
+		 */
+		private int maxTotal = Integer.MAX_VALUE;
 	}
 }
