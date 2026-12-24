@@ -77,6 +77,8 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
   /** Remembers whether the lines being read are inside a Python traceback, so every frame is marked as an error. */
   private logClassifier = new LogClassifier();
   private logSeq = 0;
+  /** True from (re)connecting until the new stream delivers its first lines, which replace the lines on screen. */
+  private logReplace = false;
   private logNoPodRetries = 0;
   /** Incremented on every stream start or stop so callbacks from an old stream are ignored. */
   private logGen = 0;
@@ -410,7 +412,9 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
     if (!id) return;
     const gen = this.logGen;
     const follow = this.isLive;
-    this.logEntries = [];
+    // Keep the lines already on screen while (re)connecting; the new stream's first lines replace them. Otherwise
+    // every reconnect (redeploy, idle end, early read then live read) would blank the panel and show "Waiting".
+    this.logReplace = true;
     this.logError = null;
     this.logStatus = 'waiting';
 
@@ -460,6 +464,12 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
 
   private flushLogs(): void {
     if (this.logPending.length === 0) return;
+    if (this.logReplace) {
+      // first lines of a new connection: they carry the tail again, so they replace what was shown before
+      this.logEntries = [];
+      this.logSeq = 0;
+      this.logReplace = false;
+    }
     const entries = this.logPending.map(text => ({ n: ++this.logSeq, text, level: this.logClassifier.classify(text) }));
     this.logPending = [];
     this.logEntries = appendCapped(this.logEntries, entries);
