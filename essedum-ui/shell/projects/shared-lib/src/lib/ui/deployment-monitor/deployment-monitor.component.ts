@@ -97,11 +97,14 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
     this.stopLogStream();
   }
 
-  /** Keeps a live deployment fresh without the user pressing refresh. */
+  /**
+   * Keeps a live deployment fresh without the user pressing refresh. It also retries while there is no status yet
+   * (the first call failed, e.g. the backend was restarting), so the monitor recovers on its own instead of staying empty.
+   */
   private startPolling(): void {
     if (this.pollTimer) return;
     this.pollTimer = setInterval(() => {
-      if (this.hasId && !this.busy && this.status && LIVE_STATES.includes(this.status.state)) this.fetchStatus();
+      if (this.hasId && !this.busy && (!this.status || LIVE_STATES.includes(this.status.state))) this.fetchStatus();
     }, POLL_INTERVAL_MS);
   }
 
@@ -219,6 +222,9 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
 
     this.loading = true;
     this.fetchStatus();
+    // Do not wait for the status call: show the latest log lines right away. Once the status says the deployment is
+    // live, applyStatus switches to a followed stream.
+    this.syncLogStream();
   }
 
   private fetchStatus(): void {
@@ -465,7 +471,8 @@ export class DeploymentMonitorComponent implements OnChanges, OnDestroy {
     this.logSub = null;
     // 404 without LOGS_UNAVAILABLE means the pod does not exist yet. Keep polling while the run is live.
     const noPodYet = e.status === 404 && e.code !== 'LOGS_UNAVAILABLE';
-    if (noPodYet && this.isLive && this.logNoPodRetries < LOG_MAX_NO_POD_RETRIES) {
+    // Also while the status is still unknown: the log read now starts before the status call returns.
+    if (noPodYet && (this.isLive || !this.status) && this.logNoPodRetries < LOG_MAX_NO_POD_RETRIES) {
       const delay = LOG_RETRY_DELAYS_MS[Math.min(this.logNoPodRetries, LOG_RETRY_DELAYS_MS.length - 1)];
       this.logNoPodRetries++;
       this.logStatus = 'waiting';
