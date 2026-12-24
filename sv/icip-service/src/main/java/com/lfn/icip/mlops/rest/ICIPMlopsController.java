@@ -2664,6 +2664,10 @@ public class ICIPMlopsController {
 			HttpServletRequest httpRequest) throws URISyntaxException,
 			SQLException, InvalidRemoteException, TransportException, GitAPIException, IOException {
 		if (streamingServicesDTO.getCid() == null) {
+			if ((streamingServicesDTO.getName() == null || streamingServicesDTO.getName().isBlank())
+					&& (streamingServicesDTO.getAlias() == null || streamingServicesDTO.getAlias().isBlank())) {
+				return ResponseEntity.badRequest().body("Pipeline id, name or alias is required");
+			}
 			return createStreamingServices(streamingServicesDTO, org, httpRequest);
 		}
 		streamingServicesDTO.setLastmodifiedby(ICIPUtils.getUser(claim));

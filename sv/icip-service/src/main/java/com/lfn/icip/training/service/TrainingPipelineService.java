@@ -2,6 +2,7 @@ package com.lfn.icip.training.service;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.sql.Blob;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,6 +24,7 @@ import com.lfn.icip.dataset.service.util.IICIPDataSetServiceUtil.SQLPagination;
 import com.lfn.icip.icipwebeditor.model.ICIPStreamingServices;
 import com.lfn.icip.icipwebeditor.repository.ICIPStreamingServicesRepository;
 import com.lfn.icip.icipwebeditor.service.IICIPAiAgentService;
+import com.lfn.icip.icipwebeditor.service.IICIPNativeScriptService;
 import com.lfn.icip.training.dto.TrainingDtos.PipelineExecution;
 import com.lfn.icip.training.dto.TrainingDtos.PipelineOption;
 import com.lfn.icip.training.dto.TrainingDtos.PipelineSnapshot;
@@ -38,6 +40,7 @@ public class TrainingPipelineService {
 	private static final Logger log = LoggerFactory.getLogger(TrainingPipelineService.class);
 	private final ICIPStreamingServicesRepository pipelines;
 	private final IICIPAiAgentService scripts;
+	private final IICIPNativeScriptService nativeScripts;
 	private final ProjectRepository projects;
 	private final ICIPDatasetPluginsService datasets;
 	private final TrainingArtifactStore artifacts;
@@ -46,22 +49,31 @@ public class TrainingPipelineService {
 
 	@Transactional(readOnly = true)
 	public List<PipelineOption> list(long projectId, String org) {
-		String scopedOrg = scopedOrg(projectId, org);
-		return pipelines.findByOrganizationAndDeletedFalseAndType(scopedOrg, "TrainingPipeline").stream()
-				.filter(p -> belongs(p, projectId))
-				.map(p -> option(p, scopedOrg)).toList();
+		Map<String, ICIPStreamingServices> selected = new LinkedHashMap<>();
+		for (String scopedOrg : scopedOrganizations(projectId, org)) {
+			pipelines.findByOrganizationAndDeletedFalseAndType(scopedOrg, "TrainingPipeline").stream()
+					.filter(p -> belongs(p, projectId))
+					.forEach(p -> selected.putIfAbsent(p.getName(), p));
+		}
+		return selected.values().stream().map(p -> option(p, p.getOrganization())).toList();
 	}
 
-	private String scopedOrg(long projectId, String org) {
+	private List<String> scopedOrganizations(long projectId, String org) {
 		if (projectId <= 0 || projectId > Integer.MAX_VALUE) {
 			throw ValidationException.field("projectId", "Invalid project id");
 		}
 		var project = projects.findById(Math.toIntExact(projectId))
 				.orElseThrow(() -> new ResourceNotFoundException("Project not found"));
-		if (org == null || !org.equals(project.getName())) {
-			throw ValidationException.field("organization", "Organization must match the selected project's name");
+		// The shell stores the portfolio name as the organization; older sessions use the project name.
+		String portfolio = project.getPortfolioId() == null ? null : project.getPortfolioId().getPortfolioName();
+		if (org == null || org.isBlank() || !(org.equals(project.getName()) || org.equals(portfolio))) {
+			throw ValidationException.field("organization",
+					"Organization must match the selected project's name or its portfolio");
 		}
-		return org;
+		// New pipelines use the project name; legacy pipelines use its portfolio.
+		// Prefer the project-scoped pipeline when both have the same name.
+		return portfolio == null || portfolio.isBlank() || portfolio.equals(project.getName())
+				? List.of(project.getName()) : List.of(project.getName(), portfolio);
 	}
 
 	private static boolean belongs(ICIPStreamingServices p, long projectId) {
@@ -72,17 +84,17 @@ public class TrainingPipelineService {
 		if (name == null || name.isBlank() || name.length() > 128) {
 			throw ValidationException.field("pipeline.name", "Select a training pipeline (name up to 128 characters)");
 		}
-		ICIPStreamingServices p = pipelines.findByNameAndOrganization(name, scopedOrg(projectId, org));
-		if (p == null || p.isDeleted() || !"TrainingPipeline".equals(p.getType()) || !belongs(p, projectId)) {
-			throw new ResourceNotFoundException("Training pipeline not found in this project");
+		for (String scopedOrg : scopedOrganizations(projectId, org)) {
+			ICIPStreamingServices p = pipelines.findByNameAndOrganization(name, scopedOrg);
+			if (p != null && !p.isDeleted() && "TrainingPipeline".equals(p.getType()) && belongs(p, projectId)) {
+				return p;
+			}
 		}
-		return p;
+		throw new ResourceNotFoundException("Training pipeline not found in this project");
 	}
 
 	private PipelineOption option(ICIPStreamingServices p, String org) {
-		List<String> files = scripts.findByNameAndOrg(p.getName(), org).stream()
-				.map(s -> path(s.getFilePath() == null || s.getFilePath().isBlank() ? s.getFilename() : s.getFilePath()))
-				.sorted().toList();
+		List<String> files = savedFiles(p.getName(), org).stream().map(SavedFile::path).sorted().toList();
 		try {
 			JsonNode settings = mapper.readTree(p.getJsonContent() == null || p.getJsonContent().isBlank() ? "{}" : p.getJsonContent())
 					.path("pipeline_attributes");
@@ -99,9 +111,21 @@ public class TrainingPipelineService {
 		}
 	}
 
+	private record SavedFile(String path, Blob content) {}
+
+	private List<SavedFile> savedFiles(String name, String org) {
+		var nativeFiles = nativeScripts.findByOrgAndName(name, org);
+		if (!nativeFiles.isEmpty()) {
+			return nativeFiles.stream().map(s -> new SavedFile(path(s.getFilename()), s.getFilescript())).toList();
+		}
+		return scripts.findByNameAndOrg(name, org).stream()
+				.map(s -> new SavedFile(path(s.getFilePath() == null || s.getFilePath().isBlank()
+						? s.getFilename() : s.getFilePath()), s.getFilescript())).toList();
+	}
+
 	public PipelineSnapshot snapshot(long projectId, String org, String runId, PipelineExecution execution,
 			ICIPDataset dataset) {
-		require(projectId, org, execution.name());
+		ICIPStreamingServices pipeline = require(projectId, org, execution.name());
 		if (!List.of("SCRIPT", "SDK").contains(execution.mode() == null ? "" : execution.mode())) {
 			throw ValidationException.field("pipeline.mode", "Choose SCRIPT or SDK");
 		}
@@ -118,15 +142,18 @@ public class TrainingPipelineService {
 		Map<String, byte[]> files = new LinkedHashMap<>();
 		int size = 0;
 		try {
-			for (var script : scripts.findByNameAndOrg(execution.name(), org)) {
-				String file = path(script.getFilePath() == null || script.getFilePath().isBlank()
-						? script.getFilename() : script.getFilePath());
-				if (script.getFilescript() == null || script.getFilescript().length() > MAX_CODE_BYTES
+			for (var script : savedFiles(execution.name(), pipeline.getOrganization())) {
+				String file = script.path();
+				if (script.content() == null) {
+					throw ValidationException.field("pipeline",
+							"Saved file " + file + " has no stored code; save its content to the pipeline file store before running");
+				}
+				if (script.content().length() > MAX_CODE_BYTES
 						|| files.size() >= 1000) {
 					throw ValidationException.field("pipeline", "Pipeline snapshot supports up to 1000 files and 16 MiB of code");
 				}
-				int length = Math.toIntExact(script.getFilescript().length());
-				byte[] content = length == 0 ? new byte[0] : script.getFilescript().getBytes(1, length);
+				int length = Math.toIntExact(script.content().length());
+				byte[] content = length == 0 ? new byte[0] : script.content().getBytes(1, length);
 				size += content.length;
 				if (size > MAX_CODE_BYTES || files.putIfAbsent("code/" + file, content) != null) {
 					throw ValidationException.field("pipeline", "Pipeline exceeds 16 MiB or contains duplicate file paths");

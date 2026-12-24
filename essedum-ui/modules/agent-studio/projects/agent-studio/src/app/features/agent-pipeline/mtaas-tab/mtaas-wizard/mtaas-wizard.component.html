@@ -41,6 +41,12 @@
               <mat-option *ngFor="let p of pipelines" [value]="p.name">{{ p.alias || p.name }}</mat-option>
             </mat-select>
           </mat-form-field>
+          <p *ngIf="selectedPipeline && !pipelinePythonFiles.length" class="queue-hint warn" role="alert">
+            This pipeline has no saved Python files. Open its Code tab, save the code, then reopen this wizard.
+          </p>
+          <p *ngIf="pipelinePythonFiles.length" class="queue-hint muted">
+            Saved Python files: {{ pipelinePythonFiles.join(', ') }}. Use an exact filename below.
+          </p>
           <mat-form-field appearance="fill" class="full">
             <mat-label>Execution mode</mat-label>
             <mat-select formControlName="mode">
