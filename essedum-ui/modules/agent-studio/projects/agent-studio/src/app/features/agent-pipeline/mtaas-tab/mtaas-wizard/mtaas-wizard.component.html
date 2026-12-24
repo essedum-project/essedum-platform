@@ -3,7 +3,7 @@
     <mat-icon class="sparkle">hub</mat-icon>
     <div>
       <h2>New MTaaS Run</h2>
-      <p>Submit a model-training-as-a-service run from a template in four guided steps.</p>
+      <p>Submit a template or saved training pipeline in four guided steps.</p>
     </div>
   </div>
   <div class="header-actions">
@@ -19,7 +19,58 @@
     <!-- Step 1: Template -->
     <mat-step [stepControl]="templateForm" label="Template">
       <form [formGroup]="templateForm">
-        <h3 class="step-title"><mat-icon>category</mat-icon> Choose a training template</h3>
+        <mat-form-field appearance="fill" class="full">
+          <mat-label>Run source</mat-label>
+          <mat-select [value]="pipelineMode" (selectionChange)="setPipelineMode($event.value)">
+            <mat-option [value]="false">Training template</mat-option>
+            <mat-option [value]="true">Saved training pipeline</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <div *ngIf="pipelineMode" [formGroup]="pipelineForm">
+          <p class="queue-hint muted">Saved files are snapshotted at submission. Unsaved editor changes are not executed.</p>
+          <p *ngIf="pipelinesLoading">Loading training pipelines...</p>
+          <p *ngIf="pipelinesError" class="queue-hint warn" role="alert">
+            {{ pipelinesError }} <button mat-button type="button" (click)="loadPipelines()">Retry</button>
+          </p>
+          <p *ngIf="!pipelinesLoading && !pipelinesError && !pipelines.length" class="queue-hint warn">
+            No saved training pipelines in this project. Create and save a training pipeline first.
+          </p>
+          <mat-form-field appearance="fill" class="full">
+            <mat-label>Training pipeline</mat-label>
+            <mat-select formControlName="name" (selectionChange)="selectPipeline($event.value)">
+              <mat-option *ngFor="let p of pipelines" [value]="p.name">{{ p.alias || p.name }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="fill" class="full">
+            <mat-label>Execution mode</mat-label>
+            <mat-select formControlName="mode">
+              <mat-option value="SCRIPT">Python script</mat-option>
+              <mat-option value="SDK">SDK training function</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="fill" class="full">
+            <mat-label>Saved Python entrypoint</mat-label>
+            <input matInput formControlName="entrypoint" list="mtaas-pipeline-files"
+                   [placeholder]="pipelineForm.value.mode === 'SDK' ? 'train.py:main' : 'train.py'">
+            <datalist id="mtaas-pipeline-files">
+              <option *ngFor="let f of pipelinePythonFiles" [value]="pipelineForm.value.mode === 'SDK' ? f + ':main' : f"></option>
+            </datalist>
+            <mat-hint>{{ pipelineForm.value.mode === 'SDK' ? 'path/to/train.py:function(session)' : 'path/to/train.py' }}</mat-hint>
+            <mat-error *ngIf="pipelineForm.get('entrypoint')?.hasError('server')">{{ pipelineForm.get('entrypoint')?.getError('server') }}</mat-error>
+          </mat-form-field>
+          <p *ngIf="pipelineForm.value.entrypoint && !pipelineSourceValid" class="queue-hint warn" role="alert">
+            Select a saved .py file for SCRIPT mode, or saved.py:function for SDK mode.
+          </p>
+          <p class="queue-hint muted">
+            Scripts read ESSEDUM_PARAMS (JSON) and ESSEDUM_DATASET_PATH. Retries restart scripts from the beginning.
+            SDK functions receive session; metrics and checkpoint resume require explicit SDK calls.
+          </p>
+        </div>
+        <h3 class="step-title"><mat-icon>category</mat-icon> {{ pipelineMode ? 'Choose a runtime template' : 'Choose a training template' }}</h3>
+        <p *ngIf="pipelineMode" class="queue-hint muted">
+          The template supplies the container image, resource defaults, retry and evaluation policies. Its normal trainer is replaced
+          with your pipeline entrypoint. The image must contain the updated essedum-train SDK and your Python dependencies.
+        </p>
         <p class="queue-hint warn" *ngIf="projectId == null">No project is selected. Pick a project in the shell and reopen this wizard.</p>
         <p class="queue-hint warn" *ngIf="templateError">{{ templateError }}</p>
         <app-aip-loading *ngIf="!loaded"></app-aip-loading>
@@ -38,7 +89,7 @@
         </div>
         <div class="step-actions">
           <button mat-button type="button" (click)="cancel()">Cancel</button>
-          <button mat-flat-button color="primary" matStepperNext [disabled]="templateForm.invalid">Next</button>
+          <button mat-flat-button color="primary" matStepperNext [disabled]="templateForm.invalid || (pipelineMode && !pipelineSourceValid)">Next</button>
         </div>
       </form>
     </mat-step>
@@ -74,11 +125,26 @@
         </p>
 
         <h4 class="params-title">Parameters</h4>
-        <app-mtaas-schema-form [fields]="paramFields" [form]="paramsForm" [submitted]="submitted"></app-mtaas-schema-form>
+        <app-mtaas-schema-form *ngIf="!pipelineMode" [fields]="paramFields" [form]="paramsForm" [submitted]="submitted"></app-mtaas-schema-form>
+        <div *ngIf="pipelineMode" [formGroup]="pipelineForm">
+          <mat-form-field appearance="fill" class="full">
+            <mat-label>Pipeline parameters (JSON object)</mat-label>
+            <textarea matInput formControlName="paramsJson" rows="8"></textarea>
+            <mat-hint>Pre-filled from the saved pipeline; edit or add parameters for this run.</mat-hint>
+            <mat-error *ngIf="pipelineForm.get('paramsJson')?.invalid">Enter a valid JSON object, not an array or scalar.</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="fill" class="full">
+            <mat-label>Dataset file URI (optional)</mat-label>
+            <input matInput formControlName="datasetUri" placeholder="s3://training-bucket/project-id/datasets/data.csv">
+            <mat-hint>Leave blank to export the selected dataset as data.json. For other formats, supply a file in this project's training storage.</mat-hint>
+            <mat-error *ngIf="pipelineForm.get('datasetUri')?.hasError('server')">{{ pipelineForm.get('datasetUri')?.getError('server') }}</mat-error>
+          </mat-form-field>
+          <p class="queue-hint muted">The data is copied into the run snapshot (maximum 64 MiB), then staged under /workspace/inputs.</p>
+        </div>
 
         <div class="step-actions">
           <button mat-button type="button" matStepperPrevious>Back</button>
-          <button mat-flat-button color="primary" matStepperNext [disabled]="dataParamsForm.invalid">Next</button>
+          <button mat-flat-button color="primary" matStepperNext [disabled]="dataParamsForm.invalid || (pipelineMode && pipelineForm.invalid)">Next</button>
         </div>
       </form>
     </mat-step>

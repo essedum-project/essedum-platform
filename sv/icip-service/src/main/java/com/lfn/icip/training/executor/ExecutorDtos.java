@@ -23,7 +23,14 @@ public final class ExecutorDtos {
 	public record CreateTaskRequest(String runId, Long projectId, Integer attempt, String image, List<String> entrypoint,
 			Map<String, Object> params, Map<String, Object> resources, Map<String, String> nodeSelector, Integer priority,
 			Dataset dataset, String inputUri, String outputUri, String resumeCheckpointUri, String callbackUrl,
-			String callbackToken) {
+			String callbackToken, com.lfn.icip.training.dto.TrainingDtos.PipelineSnapshot pipeline) {
+		public CreateTaskRequest(String runId, Long projectId, Integer attempt, String image, List<String> entrypoint,
+				Map<String, Object> params, Map<String, Object> resources, Map<String, String> nodeSelector, Integer priority,
+				Dataset dataset, String inputUri, String outputUri, String resumeCheckpointUri, String callbackUrl,
+				String callbackToken) {
+			this(runId, projectId, attempt, image, entrypoint, params, resources, nodeSelector, priority, dataset, inputUri,
+					outputUri, resumeCheckpointUri, callbackUrl, callbackToken, null);
+		}
 	}
 
 	public record Dataset(String id, String version) {

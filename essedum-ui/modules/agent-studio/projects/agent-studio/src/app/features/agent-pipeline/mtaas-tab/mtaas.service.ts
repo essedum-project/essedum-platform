@@ -72,6 +72,7 @@ export interface MtaasRunAttempt {
 }
 
 export interface MtaasRunDetail extends MtaasRun {
+  pipeline?: MtaasPipelineExecution | null;
   projectId: number;
   computeTargetId?: number;
   computeTargetName: string;
@@ -151,6 +152,47 @@ export interface MtaasDataset {
   id: string;
   name: string;
   versions: string[];
+}
+
+export interface MtaasPipelineExecution {
+  name: string;
+  entrypoint: string;
+  mode: 'SCRIPT' | 'SDK';
+  datasetUri?: string;
+}
+
+export interface MtaasPipelineOption {
+  name: string;
+  alias: string;
+  files: string[];
+  settings: Record<string, unknown>;
+}
+
+export function pipelineEntrypointValid(entrypoint: string, mode: string, files: readonly string[]): boolean {
+  const [file, fn, ...extra] = entrypoint.split(':');
+  if (!file.endsWith('.py') || file.startsWith('/') || /[\\\0]/.test(file)
+      || file.split('/').some((part) => !part || part === '.' || part === '..') || !files.includes(file)) {
+    return false;
+  }
+  return extra.length === 0 && (mode === 'SCRIPT' ? fn === undefined
+    : mode === 'SDK' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(fn ?? ''));
+}
+
+export function pipelineParamDefaults(settings: Record<string, unknown>): Record<string, unknown> {
+  const params: Record<string, unknown> = {};
+  const aliases: Record<string, string> = {
+    epochs: 'epochs', batchSize: 'batch_size', lr: 'learning_rate',
+    loraRank: 'lora_r', loraAlpha: 'lora_alpha', maxLen: 'max_length',
+  };
+  for (const [key, alias] of Object.entries(aliases)) {
+    const raw = settings[key];
+    if (raw !== undefined && raw !== null && raw !== '') {
+      const value = typeof raw === 'string' && Number.isFinite(Number(raw)) ? Number(raw) : raw;
+      params[key] = value;
+      params[alias] = value;
+    }
+  }
+  return params;
 }
 
 export interface MtaasComputeTarget {
@@ -298,6 +340,7 @@ export interface MtaasSubmitRequest {
   priority: number;
   /** Pipeline that started this run; lets the pipeline Monitor find it. */
   pipelineName?: string;
+  pipeline?: MtaasPipelineExecution;
 }
 
 export interface MtaasSubmitResponse {
@@ -538,6 +581,12 @@ export function stepForFieldErrors(fieldErrors: MtaasFieldErrorMap): MtaasWizard
   }
   if (key === 'params' || key.startsWith('params.')) {
     return 'parameters';
+  }
+  if (key === 'pipeline.datasetUri') {
+    return 'dataset';
+  }
+  if (key === 'pipeline' || key.startsWith('pipeline.')) {
+    return 'template';
   }
   if (key.startsWith('dataset') || key === 'displayName') {
     return 'dataset';
@@ -921,6 +970,11 @@ export class MtaasService {
       : this.http
           .get<MtaasTemplateDto[]>(`${this.baseUrl}/training/templates`)
           .pipe(map((list) => list.map(normalizeTemplate)));
+  }
+
+  getTrainingPipelines(): Observable<MtaasPipelineOption[]> {
+    const org = sessionStorage.getItem('organization') ?? '';
+    return this.http.get<MtaasPipelineOption[]>(`${this.baseUrl}/training/templates/pipelines`, { params: { org } });
   }
 
   getTemplate(id: number): Observable<MtaasTemplate> {

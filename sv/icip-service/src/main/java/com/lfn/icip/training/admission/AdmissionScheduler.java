@@ -280,10 +280,15 @@ public class AdmissionScheduler {
 			// The template keeps the entrypoint as one string; the executor takes an argv list.
 			List<String> entrypoint = template.getEntrypoint() == null || template.getEntrypoint().isBlank()
 					? null : List.of(template.getEntrypoint().trim().split("\\s+"));
+			var pipeline = run.getPipelineSnapshot() == null ? null : mapper.readValue(run.getPipelineSnapshot(),
+					com.lfn.icip.training.dto.TrainingDtos.PipelineSnapshot.class);
+			if (pipeline != null) {
+				entrypoint = List.of("python", "-m", "essedum_train.pipeline", pipeline.mode(), pipeline.entrypoint());
+			}
 			return new CreateTaskRequest(run.getRunUuid(), run.getProjectId(), run.getCurrentAttempt(), template.getImage(),
 					entrypoint, params, resources, nodeSelector, run.getPriority().intValue(),
 					new Dataset(run.getDatasetId(), run.getDatasetVersion()),
-					null, outputUri, resumeFrom, callbackUrl, token);
+					pipeline == null ? null : pipeline.inputUri(), outputUri, resumeFrom, callbackUrl, token, pipeline);
 		} catch (Exception e) {
 			throw new IllegalStateException("Cannot build executor request for run " + run.getRunUuid(), e);
 		}

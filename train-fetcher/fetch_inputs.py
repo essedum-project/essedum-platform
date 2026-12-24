@@ -58,6 +58,22 @@ def copy_prefix(s3, bucket, prefix, dest):
 
 
 def main(env=os.environ, client=None):
+    code = env.get("ESSEDUM_CODE_URI", "").strip()
+    if code:
+        try:
+            bucket, prefix = parse_input_uri(code, env.get("ESSEDUM_STORAGE_BUCKET", ""), env.get("ESSEDUM_PROJECT", ""))
+            dest = os.path.join(env.get("ESSEDUM_WORKDIR", "/workspace").strip() or "/workspace", "code")
+            client = client or make_client(env)
+            count = copy_prefix(client, bucket, prefix, dest)
+            if not count:
+                raise ValueError("pipeline snapshot contains no code")
+            log(f"staged {count} saved pipeline file(s)")
+        except ValueError as e:
+            log(f"permanent error: {e}")
+            return EXIT_PERMANENT
+        except Exception as e:
+            log(f"retryable error staging pipeline: {e}")
+            return EXIT_RETRYABLE
     uri = env.get("ESSEDUM_INPUT_URI", "").strip()
     if not uri:
         log("no ESSEDUM_INPUT_URI, nothing to fetch")

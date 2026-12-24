@@ -53,6 +53,44 @@ One template, including `paramSchema`.
 - **Errors:** 404 `NOT_FOUND` if the template is not in the caller's project.
 - **Mismatch:** the validator enforces `type`, `required`, `enum`, `minimum` and `maximum`. It does not enforce `minLength`, `maxLength` or `pattern`, although the UI renders them.
 
+## Saved pipeline execution
+
+`GET /templates/pipelines?org=<project-name>` lists saved `TrainingPipeline` options in the caller's project.
+It requires the `Project` header and `training:run`. Each option contains `name`, `alias`, saved relative `files`,
+and allowlisted training `settings`; it does not expose code contents or Git/connection credentials.
+
+`POST /runs` accepts an optional `pipeline` object in addition to the existing template/dataset/resources fields:
+
+```json
+{
+  "pipeline": {
+    "name": "my-training-pipeline",
+    "mode": "SDK",
+    "entrypoint": "training/train.py:main",
+    "datasetUri": "s3://aiptest/42/datasets/train.json"
+  }
+}
+```
+
+`mode` is `SCRIPT` (relative `.py` path) or `SDK` (relative `.py` path plus `:function`).
+Omit `datasetUri` to export the selected platform dataset as a non-empty JSON array. For other connectors/formats,
+provide a single file in the project's configured training-storage bucket. Code and data are copied into an immutable
+per-run storage prefix before queuing. Limits: 1,000 files / 16 MiB code; 64 MiB dataset.
+Snapshot creation failure rejects submission, with field errors or a retryable 503 for unavailable storage.
+
+For pipeline runs the template supplies the runtime image, resource defaults, retry and evaluation policies;
+its normal trainer entrypoint and parameter schema are not used. Pipeline parameters are a JSON object defined by
+the pipeline code. Runtime images must include the updated SDK and required dependencies. Template-only submissions
+retain their original behavior. The optional `pipelineName` label, if supplied, must match `pipeline.name`.
+
+Run detail includes nullable `pipeline` execution metadata; cloning a pipeline run prefills its execution settings.
+Cloning creates a **new snapshot of the pipeline's currently saved code**, while retaining the cloned dataset snapshot
+unless the user chooses another dataset/file. Retries of the same run reuse its original code and dataset.
+SCRIPT runs can be retried from the beginning, but cannot manually resume a training checkpoint.
+
+See the platform [testing guide](../../../docs/MTaaS-Testing-Guide.md#48-run-a-saved-training-pipeline-through-mtaas)
+for deployment prerequisites, script/SDK examples and acceptance tests.
+
 ## 3. GET `/targets`
 
 Compute targets for the wizard dropdown.
@@ -214,6 +252,7 @@ These are built and used by the admin screens and the run actions. The contract 
 | POST `/runs/{id}/approve` | body `{ "reason": "…" }` (optional) | 200 `ActionResponse` | NEEDS_REVIEW → SUCCEEDED. Needs USM mapping to `training:admin` |
 | POST `/runs/{id}/promote` | none | `{ state, modelId, failureReason }` | Registry hand-off is a stub, so it fails |
 | GET `/runs/{id}/logs` | query `attempt` (optional) | `{ runId, attempt, logs }` | Proxied from the executor |
+| GET `/runs/{id}/logs/stream` | query `attempt`, `tail`, `follow` (all optional) | chunked `text/plain; charset=UTF-8` | Live log, streamed from the executor. See [Live logs](#live-logs) |
 | GET `/runs/{id}/metrics` | query `names`, `fromStep` | metric series | |
 | GET `/runs/{id}/checkpoints` | none | `{ checkpoints: [...] }` | |
 | POST `/runs/{id}/checkpoints/{cid}/best` | none | checkpoint | |
@@ -330,6 +369,27 @@ Timestamps are ISO-8601 UTC with a `Z` suffix. The `message` field is human text
 - **Request:** path `id`. Header `Project`. `Idempotency-Key` (optional). No body.
 - **Response 202:** the same shape as stop. `registration` is updated.
 - Only retries the model-registry hand-off. It does not redeploy. 409 unless the run succeeded and its registration failed.
+
+### 8. GET `/deployments/{id}/logs/stream`
+
+Live log of a deployment, keyed by deployment id. Same behaviour as `GET /runs/{id}/logs/stream`; it only resolves the source from the id, in this order:
+
+1. a training run UUID: the run's executor log;
+2. the name of a container deployment (Deploy as Container): the log of its newest pod, read from Kubernetes (needs `get` on `pods/log` for icip-service, see `aks-deployment/monitor-rbac.yml`). A crash-looping pod serves the log of its last run, and `attempt` is ignored;
+3. the name of an agent pipeline: the log of that pipeline's newest training run in the caller's project.
+
+- **Request:** path `id`. Header `Project`. Query `attempt` (default: latest), `tail` (default 500, clamped to 1..100000), `follow` (default `false`).
+- **Response 200:** `text/plain; charset=UTF-8`, chunked. Headers: `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`, `X-Log-Attempt: <attempt number>`.
+- **Errors** (problem+json, nothing is streamed): 403 run of another project; 404 `NOT_FOUND` the source exists but has no log yet (queued, image pulling, container still being created) - the client waits and retries; 404 `LOGS_UNAVAILABLE` the id is neither a run, a container deployment nor a pipeline with runs - do not retry; 429 `TOO_MANY_REQUESTS` the caller already holds the maximum number of streams; 503 `EXECUTOR_UNAVAILABLE` the executor or the Kubernetes API cannot be reached, or the cluster refuses pod logs.
+
+#### Live logs
+
+- With `follow=false` the response is the last `tail` lines and ends. With `follow=true` it stays open and delivers new lines as the container writes them (the `fetch-inputs` container first, then `trainer`).
+- A followed stream ends cleanly (normal end of body, not an error) when the container ends, after `essedum.training.log-stream.idle-timeout` without output (default 120 s), or at `max-duration` (default 30 min). Clients are expected to re-read the status and reconnect if the run is still live. A reconnect starts from the last `tail` lines again, so replace the buffer instead of appending.
+- Once the first byte is sent the status is final: a failure after that ends the stream early, and the client reconnects.
+- Logs are never stored; they are read from the executor on demand. They are shown as written, so trainer images must not print credentials.
+- Limits per ICIP instance: `essedum.training.log-stream.max-per-user` (default 3) and `max-total` (default 50) open streams; beyond that the response is 429. Each open stream holds one request thread and one executor connection.
+- Proxies must not buffer this path. The backend sends `X-Accel-Buffering: no`; `essedum-ui/nginx_shell.conf` also has a dedicated location (`proxy_buffering off`, `proxy_read_timeout 3600s`). The API gateway's 300 s response timeout is an idle timeout, longer than the 120 s stream idle limit.
 
 ### Live updates
 

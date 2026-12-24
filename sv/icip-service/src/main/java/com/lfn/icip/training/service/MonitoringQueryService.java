@@ -79,7 +79,21 @@ public class MonitoringQueryService {
 				run.getQueuedAt(), run.getComputeTargetId(), targetName, run.getPriority(),
 				RunViews.object(mapper, run.getParams()), attempts, run.getFailureReason(), run.getCurrentAttempt(),
 				run.getStartedAt(), run.getEndedAt(), run.getFailureReason(), steps, evaluation, registration,
-				allowedActions(run), run.getRowVersion(), run.getConnectionId(), connectionName(run.getConnectionId()));
+				allowedActions(run), run.getRowVersion(), run.getConnectionId(), connectionName(run.getConnectionId()), pipeline(run));
+	}
+
+	private com.lfn.icip.training.dto.TrainingDtos.PipelineExecution pipeline(TrainingRun run) {
+		if (run.getPipelineSnapshot() == null) {
+			return null;
+		}
+		try {
+			var snapshot = mapper.readValue(run.getPipelineSnapshot(),
+					com.lfn.icip.training.dto.TrainingDtos.PipelineSnapshot.class);
+			return new com.lfn.icip.training.dto.TrainingDtos.PipelineExecution(snapshot.name(), snapshot.entrypoint(),
+					snapshot.mode(), snapshot.inputUri() + snapshot.datasetFile());
+		} catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+			throw new IllegalStateException("Invalid persisted pipeline snapshot", e);
+		}
 	}
 
 	/** Alias (or name) of the run's connection; never its connection details. */
@@ -144,7 +158,8 @@ public class MonitoringQueryService {
 		}
 		boolean resumable = run.getState() == RunState.FAILED || run.getState() == RunState.CANCELLED
 				|| run.getState() == RunState.NEEDS_REVIEW;
-		if (resumable && hasValidCheckpoint(run)) {
+		var pipeline = pipeline(run);
+		if (resumable && (pipeline == null || !"SCRIPT".equals(pipeline.mode())) && hasValidCheckpoint(run)) {
 			actions.add("RESUME");
 		}
 		if (run.getState() == RunState.NEEDS_REVIEW) {

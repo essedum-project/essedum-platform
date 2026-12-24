@@ -75,8 +75,9 @@ public class TrainingRunController {
 	@GetMapping("/runs")
 	public Page<RunSummary> list(@RequestParam(required = false) Long projectId, @RequestParam(required = false) RunState state,
 			@RequestParam(required = false) Long templateId, @RequestParam(required = false) Long targetId,
+			@RequestParam(required = false) String pipelineName,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-		return runs.list(caller.require(projectId), state, templateId, targetId, page, size);
+		return runs.list(caller.require(projectId), state, templateId, targetId, pipelineName, page, size);
 	}
 
 	@GetMapping("/runs/{runId}")
@@ -180,7 +181,7 @@ public class TrainingRunController {
 		DatasetRef dataset = r.dataset();
 		return new SubmitRunRequest(projectId, r.templateId(), r.computeTargetId(), r.datasetId(), r.datasetVersion(),
 				r.params(), r.resources(), r.priority(), r.displayName(), dataset, r.templateVersion(), r.organization(),
-				r.connectionId());
+				r.connectionId(), r.pipelineName(), r.pipeline());
 	}
 
 	private String user() {

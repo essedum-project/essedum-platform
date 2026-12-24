@@ -25,7 +25,31 @@ Both are pushed. Templates for project 10 are in [templates.sql](templates.sql).
 4. **HF run with your data.** Put a file with a text column and a label column in MinIO under your project id, then
    leave *demo data* unticked and set **Data location** to it, for example `s3://aiptest/10/datasets/testing45/data.csv`.
    The wizard's Dataset field is still required. It is recorded as lineage, but the trainer reads `data_uri`
-   (the platform does not yet turn a dataset into files: `inputUri` is always empty).
+   (this template-only trainer uses `data_uri`; selected-dataset staging is available for saved pipeline runs below).
+
+### Saved pipelines through MTaaS
+
+The MTaaS tab also supports **Run pipeline**. Select saved Python files, SCRIPT or SDK mode, and a compatible
+runtime template. The selected template image must include the updated SDK (`essedum_train.pipeline`) and the
+pipeline's dependencies, but code changes do not require rebuilding it. Existing template-only execution is unchanged.
+
+Pipeline source and the selected dataset are snapshotted at submission, then staged into `/workspace/code` and
+`/workspace/inputs`. Read the local dataset from `ESSEDUM_DATASET_PATH` and parameters from `ESSEDUM_PARAMS`.
+SDK functions accept `session` and use the existing checkpoint/metrics/model APIs. Plain scripts restart from the
+beginning on retry; checkpoint resume requires SDK mode. There is no implicit demo data or dependency installation.
+Use a runtime template whose retry/evaluation policy fits the pipeline.
+
+Rebuild/deploy the SDK runtime image, fetcher, executor, ICIP and UI, and apply migration 013 before using this path.
+The child Dockerfiles default to the older SDK base. Build the new SDK image first, then pass
+`--build-arg BASE=<new-sdk-image>` when rebuilding `smoke/` or `hf-text/`; simply rebuilding against `V21` will
+not add the pipeline runner. Verify the resulting image before publishing:
+
+```bash
+docker run --rm --user 10001 --entrypoint python <new-runtime-image> -c "import essedum_train.pipeline"
+```
+
+See the [pipeline testing guide](../../docs/MTaaS-Testing-Guide.md#48-run-a-saved-training-pipeline-through-mtaas)
+for the complete UI flow, dataset export/file options and runnable examples.
 
 ### Uploading the data
 
@@ -77,7 +101,7 @@ Tests for the data handling (no torch needed):
 
 | Symptom | Cause / fix |
 |---|---|
-| `No module named 'train'` | The template still points at `essedum-train:V21`. Use the new template. |
+| `No module named 'train'` | The template still points at `essedum-train:V21`. Run `templates.sql` (section 3 repoints the seeded "Hugging Face Text Fine-Tune"). |
 | Pod log: `event METRIC rejected with 403` | `callback-whitelist.sql` was not run (changeset 010 only runs on a fresh database). |
 | Run sits in `ADMITTED`, pod in `ImagePullBackOff` | The template's image does not exist. The seeded "PyTorch Image Classifier" uses `essedum/train-torch:1.0`, a placeholder. Stop the run; deactivate or fix the template. |
 | UI still shows an old state | The page does not refresh by itself (guide issue F12). Reload it. |

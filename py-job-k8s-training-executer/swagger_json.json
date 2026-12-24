@@ -104,6 +104,20 @@
                     "type": "string",
                     "description": "s3:// URI; optional"
                   },
+                  "pipeline": {
+                    "type": "object",
+                    "nullable": true,
+                    "description": "Optional immutable saved-pipeline snapshot issued by ICIP. The template supplies the runtime image. Code and inputs must be in outputUri + snapshot/.",
+                    "required": ["name", "entrypoint", "mode", "codeUri", "inputUri", "datasetFile"],
+                    "properties": {
+                      "name": {"type": "string", "minLength": 1, "maxLength": 128},
+                      "entrypoint": {"type": "string", "description": "Relative saved .py path; append :function in SDK mode"},
+                      "mode": {"type": "string", "enum": ["SCRIPT", "SDK"]},
+                      "codeUri": {"type": "string", "description": "Immutable per-run code prefix in training storage"},
+                      "inputUri": {"type": "string", "description": "Immutable per-run dataset prefix; must match top-level inputUri"},
+                      "datasetFile": {"type": "string", "description": "Staged file name, exposed as ESSEDUM_DATASET_PATH"}
+                    }
+                  },
                   "outputUri": {
                     "type": "string",
                     "description": "s3:// URI; optional"

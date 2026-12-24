@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -246,9 +247,21 @@ public class RunLifecycleService {
 		if (ft == FailureType.OOM && "REDUCE_BATCH".equals(policy.oomAction())) {
 			reduceBatchSize(run);
 		}
-		checkpointRepository.findTopByRunIdAndDeletedAtIsNullOrderByGlobalStepDesc(run.getId())
-				.map(RunCheckpoint::getId)
-				.ifPresent(run::setResumeCheckpointId);
+		boolean script = false;
+		if (run.getPipelineSnapshot() != null) {
+			try {
+				script = "SCRIPT".equals(mapper.readTree(run.getPipelineSnapshot()).path("mode").asText());
+			} catch (JsonProcessingException e) {
+				throw new IllegalStateException("Invalid pipeline snapshot on run " + run.getRunUuid(), e);
+			}
+		}
+		if (script) {
+			run.setResumeCheckpointId(null);
+		} else {
+			checkpointRepository.findTopByRunIdAndDeletedAtIsNullOrderByGlobalStepDesc(run.getId())
+					.map(RunCheckpoint::getId)
+					.ifPresent(run::setResumeCheckpointId);
+		}
 		run.setFailureReason(truncate(message));
 		move(run, RunState.RETRYING);
 	}

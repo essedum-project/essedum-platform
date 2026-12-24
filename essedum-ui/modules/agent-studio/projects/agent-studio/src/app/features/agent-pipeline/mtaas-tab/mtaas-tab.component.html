@@ -5,6 +5,9 @@
 
     <div class="mtaas-subbar">
       <span class="mtaas-subbar__title">Training runs</span>
+      <button mat-stroked-button type="button" class="mtaas-browse-btn" (click)="newRun({ pipelineMode: true })">
+        <mat-icon>account_tree</mat-icon> Run pipeline
+      </button>
       <button mat-stroked-button type="button" class="mtaas-browse-btn" (click)="showTemplates()">
         <mat-icon>dashboard_customize</mat-icon> Browse templates
       </button>

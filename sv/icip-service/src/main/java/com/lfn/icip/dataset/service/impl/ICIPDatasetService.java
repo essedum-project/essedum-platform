@@ -731,6 +731,32 @@ public class ICIPDatasetService implements IICIPDatasetService,IICIPSearchable {
 		return datasetRepository.findByOrganization(organization);
 	}
 
+	/**
+	 * Datasets an organization can use: its own plus the ones published to every organization
+	 * (PUBLISHED, approvedOrganizationId = -1), the same visibility the Datasets page applies. When a published
+	 * dataset has the same name as an own one, the own one wins (names are only unique per organization).
+	 */
+	public List<ICIPDataset> getDatasetsVisibleToOrg(String organization) {
+		List<ICIPDataset> result = new java.util.ArrayList<>(datasetRepository.findByOrganization(organization));
+		java.util.Set<String> names = new java.util.HashSet<>();
+		result.forEach(d -> names.add(d.getName()));
+		List<ICIPDataset> global = datasetRepository.findByApprovalStatusAndApprovedOrganizationId("PUBLISHED", -1);
+		if (global != null) {
+			global.stream().filter(d -> names.add(d.getName())).forEach(result::add);
+		}
+		return result;
+	}
+
+	/** One dataset by name as seen from an organization: its own first, else a globally published one. Null if none. */
+	public ICIPDataset getDatasetVisibleToOrg(String name, String organization) {
+		ICIPDataset own = datasetRepository.findByNameAndOrganization(name, organization);
+		if (own != null) {
+			return own;
+		}
+		List<ICIPDataset> global = datasetRepository.findByApprovalStatusAndApprovedOrganizationId("PUBLISHED", -1);
+		return global == null ? null : global.stream().filter(d -> name.equals(d.getName())).findFirst().orElse(null);
+	}
+
 	public List<ICIPDataset> getDatasetByViewsAndOrg(String viewType, String organization) {
 		return datasetRepository.findByViewsAndOrganization(viewType,organization);
 	}

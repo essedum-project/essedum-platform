@@ -8,6 +8,8 @@ Request body is the one ICIP's K8sGpuExecutorClient sends (AdmissionScheduler.bu
 import json
 import re
 import uuid
+from pathlib import PurePosixPath
+from urllib.parse import urlparse
 
 from kubernetes import client as k
 
@@ -85,6 +87,37 @@ def validate(body: dict) -> dict:
     dataset = body.get("dataset") or {}
     if not isinstance(dataset, dict):
         raise ValidationError("dataset must be an object")
+    pipeline = body.get("pipeline")
+    if pipeline is not None:
+        if not isinstance(pipeline, dict) or pipeline.get("mode") not in ("SCRIPT", "SDK"):
+            raise ValidationError("pipeline must specify SCRIPT or SDK mode")
+        if not isinstance(pipeline.get("name"), str) or not 1 <= len(pipeline["name"]) <= 128:
+            raise ValidationError("pipeline.name is required (max 128 characters)")
+        entrypoint = pipeline.get("entrypoint", "")
+        parts = entrypoint.split(":") if isinstance(entrypoint, str) else []
+        if (len(parts) != (2 if pipeline["mode"] == "SDK" else 1)
+                or not parts[0].endswith(".py") or parts[0].startswith("/")
+                or "\\" in parts[0] or any(p in ("", ".", "..") for p in parts[0].split("/"))
+                or (len(parts) == 2 and not re.fullmatch(r"[A-Za-z_]\w*", parts[1]))):
+            raise ValidationError("pipeline.entrypoint must be a relative .py file (with :function in SDK mode)")
+        root = urlparse(body.get("outputUri") or "")
+        expected = f"/{project}/{run_id}/snapshot/"
+        for field in ("codeUri", "inputUri"):
+            if not isinstance(pipeline.get(field), str):
+                raise ValidationError(f"pipeline.{field} must be an s3:// URI")
+            uri = urlparse(pipeline.get(field) or "")
+            if (uri.scheme != "s3" or uri.netloc != root.netloc or not uri.path.startswith(expected)
+                    or uri.query or uri.fragment or ".." in PurePosixPath(uri.path).parts):
+                raise ValidationError(f"pipeline.{field} must be inside this run's snapshot prefix")
+        dataset_file = pipeline.get("datasetFile")
+        if (not isinstance(dataset_file, str) or not dataset_file or dataset_file in (".", "..")
+                or "/" in dataset_file or "\\" in dataset_file or "\x00" in dataset_file):
+            raise ValidationError("pipeline.datasetFile must be a file name")
+        if body.get("inputUri") != pipeline["inputUri"]:
+            raise ValidationError("inputUri must match pipeline.inputUri")
+        if pipeline["mode"] == "SCRIPT" and body.get("resumeCheckpointUri"):
+            raise ValidationError("Plain scripts cannot resume a training checkpoint; use SDK mode")
+        entry = ["python", "-m", "essedum_train.pipeline", pipeline["mode"], entrypoint]
     return {
         "run_id": run_id, "attempt": attempt, "project": project,
         "image": body.get("image") or C.DEFAULT_IMAGE, "entrypoint": entry, "params": params,
@@ -95,6 +128,7 @@ def validate(body: dict) -> dict:
         # Java sends null for absent optional fields; normalise so the pod never receives the text "None".
         "input_uri": body.get("inputUri") or "", "output_uri": body.get("outputUri") or "",
         "resume_uri": body.get("resumeCheckpointUri") or "", "callback_url": cb, "callback_token": token,
+        "pipeline": pipeline,
     }
 
 
@@ -121,13 +155,23 @@ def build_job(req: dict, name: str, labels: dict) -> k.V1Job:
         return k.V1EnvVar(name=var, value_from=k.V1EnvVarSource(
             secret_key_ref=k.V1SecretKeySelector(name=secret, key=key)))
 
+    pipeline = req.get("pipeline")
+    bucket = urlparse(pipeline["codeUri"]).netloc if pipeline else C.STORAGE_BUCKET
     base_env = [
         _env("ESSEDUM_RUN_ID", req["run_id"]), _env("ESSEDUM_ATTEMPT", req["attempt"]),
-        _env("ESSEDUM_PROJECT", req["project"]), _env("ESSEDUM_STORAGE_BUCKET", C.STORAGE_BUCKET),
+        _env("ESSEDUM_PROJECT", req["project"]), _env("ESSEDUM_STORAGE_BUCKET", bucket),
         _env("ESSEDUM_DATASET_ID", req["dataset_id"]), _env("ESSEDUM_DATASET_VERSION", req["dataset_version"]),
         _env("ESSEDUM_INPUT_URI", req["input_uri"]), _env("ESSEDUM_OUTPUT_URI", req["output_uri"]),
         _env("ESSEDUM_CALLBACK_URL", req["callback_url"]),
     ]
+    if pipeline:
+        base_env += [
+            _env("ESSEDUM_CODE_URI", pipeline["codeUri"]),
+            _env("ESSEDUM_DATASET_PATH", "/workspace/inputs/" + pipeline["datasetFile"]),
+            _env("ESSEDUM_PIPELINE_NAME", pipeline["name"]),
+            _env("ESSEDUM_WORKDIR", "/workspace"),
+            _env("PYTHONUNBUFFERED", "1"),
+        ]
     if req["resume_uri"]:
         base_env.append(_env("ESSEDUM_RESUME_FROM", req["resume_uri"]))
     base_env += [secret_env("ESSEDUM_CALLBACK_TOKEN", f"{name}-token", "token"),
@@ -145,6 +189,8 @@ def build_job(req: dict, name: str, labels: dict) -> k.V1Job:
         name=C.TRAINER, image=req["image"], command=req["entrypoint"], env=base_env + storage_env,
         resources=k.V1ResourceRequirements(limits=limits),
         volume_mounts=ws_mounts + [k.V1VolumeMount(name="dshm", mount_path="/dev/shm"), storage_mount])
+    if pipeline:
+        trainer.working_dir = "/workspace/code"
     volumes = [
         k.V1Volume(name="workspace", empty_dir=k.V1EmptyDirVolumeSource(size_limit=req["workspace"])),
         k.V1Volume(name="dshm", empty_dir=k.V1EmptyDirVolumeSource(medium="Memory", size_limit=req["shm"])),
@@ -154,6 +200,8 @@ def build_job(req: dict, name: str, labels: dict) -> k.V1Job:
         restart_policy="Never", priority_class_name=priority_class(req["priority"]),
         init_containers=[init], containers=[trainer], volumes=volumes,
         image_pull_secrets=[k.V1LocalObjectReference(name=C.IMAGE_PULL_SECRET)] if C.IMAGE_PULL_SECRET else None)
+    if pipeline:
+        pod_spec.security_context = k.V1PodSecurityContext(fs_group=10001)
     if req["node_selector"]:
         pod_spec.node_selector = dict(req["node_selector"])
     if req["gpus"]:

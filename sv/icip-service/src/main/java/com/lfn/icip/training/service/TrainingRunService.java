@@ -95,6 +95,7 @@ public class TrainingRunService {
 	private final ObjectMapper mapper;
 	private final com.lfn.icip.dataset.service.impl.ICIPDatasetService datasetService;
 	private final com.lfn.icip.dataset.repository.ICIPDatasourceRepository datasourceRepository;
+	private final TrainingPipelineService pipelines;
 
 	/**
 	 * Dataset identity from either shape: flat datasetId / datasetVersion (the executor and other callers), or the
@@ -126,6 +127,18 @@ public class TrainingRunService {
 		}
 		if (name.length() > 128) {
 			throw new ValidationException("displayName must be at most 128 characters");
+		}
+		return name;
+	}
+
+	/** A pipeline name is optional, trimmed and stored up to 128 characters. Blank means not from a pipeline. */
+	static String cleanPipelineName(String raw) {
+		if (raw == null || raw.isBlank()) {
+			return null;
+		}
+		String name = raw.trim();
+		if (name.length() > 128) {
+			throw ValidationException.field("pipelineName", "must be at most 128 characters");
 		}
 		return name;
 	}
@@ -211,7 +224,9 @@ public class TrainingRunService {
 
 		JsonNode schema = read(template.getParamSchema());
 		JsonNode params = mapper.valueToTree(req.params() == null ? Map.of() : req.params());
-		JsonSchemaLite.validateParams(schema, params);
+		if (req.pipeline() == null) {
+			JsonSchemaLite.validateParams(schema, params);
+		}
 
 		Map<String, Object> resources = new LinkedHashMap<>();
 		if (template.getDefaultResources() != null) {
@@ -245,9 +260,17 @@ public class TrainingRunService {
 		run.setConnectionId(req.connectionId());
 		run.setDatasetId(datasetIdOf(req));
 		run.setDatasetVersion(datasetVersionOf(req));
-		// The dataset's owning organization: a globally published dataset belongs to another org than the caller's.
 		run.setOrganization(dataset.getOrganization() != null ? dataset.getOrganization() : req.organization().trim());
 		run.setDisplayName(cleanDisplayName(req.displayName()));
+		run.setPipelineName(cleanPipelineName(req.pipelineName()));
+		if (req.pipeline() != null) {
+			if (run.getPipelineName() != null && !run.getPipelineName().equals(req.pipeline().name())) {
+				throw ValidationException.field("pipeline.name", "Pipeline execution and pipelineName must match");
+			}
+			run.setPipelineSnapshot(json(pipelines.snapshot(req.projectId(), req.organization().trim(), run.getRunUuid(),
+					req.pipeline(), dataset)));
+			run.setPipelineName(req.pipeline().name());
+		}
 		run.setParams(json(params));
 		run.setResources(json(resources));
 		run.setPriority((short) priority);
@@ -286,11 +309,19 @@ public class TrainingRunService {
 
 	// ---- reads -----------------------------------------------------------
 
+	/**
+	 * Runs of a project, newest first. A non-blank {@code pipelineName} returns only the runs started for that pipeline
+	 * and ignores the other filters; the Monitor tab uses it to find the pipeline's run.
+	 */
 	@Transactional(readOnly = true)
-	public Page<RunSummary> list(long projectId, RunState state, Long templateId, Long targetId, int page, int size) {
+	public Page<RunSummary> list(long projectId, RunState state, Long templateId, Long targetId, String pipelineName, int page,
+			int size) {
 		Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200));
 		Page<TrainingRun> result;
-		if (targetId != null) {
+		String pipeline = cleanPipelineName(pipelineName);
+		if (pipeline != null) {
+			result = runRepository.findByProjectIdAndPipelineNameOrderByQueuedAtDesc(projectId, pipeline, pageable);
+		} else if (targetId != null) {
 			// One query covers the project, runtime, state and template filters, so each count is exact per runtime.
 			result = runRepository.findByProjectIdAndComputeTargetIdFiltered(projectId, targetId, state, templateId, pageable);
 		} else if (templateId == null) {
@@ -451,6 +482,9 @@ public class TrainingRunService {
 
 	private ActionResponse doResume(String runUuid, ResumeRequest req) {
 		TrainingRun run = findByUuid(runUuid);
+		if (run.getPipelineSnapshot() != null && "SCRIPT".equals(read(run.getPipelineSnapshot()).path("mode").asText())) {
+			throw new InvalidStateTransitionException("Plain Python scripts restart from the beginning. Submit a new run; checkpoint resume requires SDK mode");
+		}
 		if (!RESUMABLE.contains(run.getState())) {
 			throw new InvalidStateTransitionException("Deployment is not resumable (state " + run.getState() + ")");
 		}
@@ -579,7 +613,7 @@ public class TrainingRunService {
 		return new RunSummary(r.getRunUuid(), r.getDisplayName(), r.getProjectId(), r.getTemplateId(), templateName,
 				r.getTemplateVersion(), r.getDatasetId(), r.getDatasetVersion(), RunViews.object(mapper, r.getResources()),
 				RunViews.uiState(r.getState()), r.getPriority(), r.getCurrentAttempt(), queuePosition(r), r.getQueuedAt(),
-				r.getStartedAt(), r.getEndedAt(), r.getFailureReason(), r.getComputeTargetId());
+				r.getStartedAt(), r.getEndedAt(), r.getFailureReason(), r.getComputeTargetId(), r.getPipelineName());
 	}
 
 	ActionResponse actionResponse(TrainingRun run, String operationId) {

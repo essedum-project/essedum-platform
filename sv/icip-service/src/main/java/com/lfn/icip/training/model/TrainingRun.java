@@ -29,6 +29,9 @@ public class TrainingRun {
 	/** Organization the dataset belongs to (ICIP datasets are keyed by name + organization). */
 	@Column(name = "organization", length = 128) private String organization;
 	@Column(name = "display_name", length = 128) private String displayName;
+	/** Agent pipeline the run was started for; lets the pipeline's Monitor tab find its run. Null when not from a pipeline. */
+	@Column(name = "pipeline_name", length = 128) private String pipelineName;
+	@JdbcTypeCode(SqlTypes.JSON) @Column(name = "pipeline_snapshot") private String pipelineSnapshot;
 	@JdbcTypeCode(SqlTypes.JSON) @Column(nullable = false) private String params;
 	@JdbcTypeCode(SqlTypes.JSON) @Column(nullable = false) private String resources;
 	@Column(nullable = false) private Short priority = 50;

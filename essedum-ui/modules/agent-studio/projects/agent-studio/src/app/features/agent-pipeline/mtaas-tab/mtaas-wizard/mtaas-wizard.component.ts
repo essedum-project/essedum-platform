@@ -16,6 +16,9 @@ import {
   MtaasSchemaField,
   MtaasService,
   MtaasTemplate,
+  MtaasPipelineOption,
+  pipelineParamDefaults,
+  pipelineEntrypointValid,
   MtaasWizardStepKey,
   MTAAS_PRIORITY_DEFAULT,
   MTAAS_PRIORITY_MAX,
@@ -38,6 +41,7 @@ export interface MtaasWizardData {
   clone?: MtaasRunDetail;
   /** Set when opened from a pipeline's Monitor tab so the run is linked to it. */
   pipelineName?: string;
+  pipelineMode?: boolean;
 }
 
 const FRAMEWORK_ICONS: Record<string, string> = {
@@ -59,6 +63,15 @@ function positiveQuantity(control: AbstractControl): ValidationErrors | null {
   return match && Number(match[1]) <= 0 ? { positive: true } : null;
 }
 
+function jsonObject(control: AbstractControl): ValidationErrors | null {
+  try {
+    const value: unknown = JSON.parse(String(control.value));
+    return value !== null && typeof value === 'object' && !Array.isArray(value) ? null : { jsonObject: true };
+  } catch {
+    return { jsonObject: true };
+  }
+}
+
 const STEP_INDEX: Record<MtaasWizardStepKey, number> = {
   template: 0,
   dataset: 1,
@@ -77,6 +90,11 @@ export class MtaasWizardComponent implements OnInit {
   @ViewChild('stepper') stepper?: MatStepper;
 
   templates: MtaasTemplate[] = [];
+  pipelineMode = false;
+  pipelines: MtaasPipelineOption[] = [];
+  pipelinesLoading = false;
+  pipelinesError: string | null = null;
+  pipelineForm: FormGroup;
   datasets: MtaasDataset[] = [];
   computeTargets: MtaasComputeTarget[] = [];
   connections: MtaasConnection[] = [];
@@ -123,6 +141,14 @@ export class MtaasWizardComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.pipelineMode = !!this.data?.pipelineMode || !!this.data?.clone?.pipeline;
+    this.pipelineForm = this.fb.group({
+      name: ['', Validators.required],
+      entrypoint: ['', Validators.required],
+      mode: ['SCRIPT', Validators.required],
+      datasetUri: [''],
+      paramsJson: ['{}', [Validators.required, jsonObject]],
+    });
     this.templateForm = this.fb.group({ templateId: [null, Validators.required] });
 
     this.dataParamsForm = this.fb.group({
@@ -146,13 +172,14 @@ export class MtaasWizardComponent implements OnInit {
       const versions = this.datasetVersions;
       this.dataParamsForm.patchValue({ datasetVersion: versions.length === 1 ? versions[0] : '' });
     });
-    merge(this.templateForm.valueChanges, this.dataParamsForm.valueChanges, this.resourcesForm.valueChanges)
+    merge(this.templateForm.valueChanges, this.dataParamsForm.valueChanges, this.resourcesForm.valueChanges, this.pipelineForm.valueChanges)
       .subscribe(() => (this.submitKey = null));
 
     this.mtaas.getDatasets().subscribe({
       next: (d) => {
         this.datasets = d;
         this.datasetsError = null;
+        this.applyPipelineDataset();
         this.cdr.markForCheck();
       },
       error: (err: unknown) => {
@@ -221,6 +248,90 @@ export class MtaasWizardComponent implements OnInit {
       },
     });
     this.loadTemplates();
+    if (this.pipelineMode) {
+      this.loadPipelines();
+    }
+  }
+
+  setPipelineMode(enabled: boolean): void {
+    this.pipelineMode = enabled;
+    this.submitKey = null;
+    if (enabled) {
+      this.paramsForm.disable();
+    } else {
+      this.paramsForm.enable();
+    }
+    if (enabled && !this.pipelines.length) {
+      this.loadPipelines();
+    }
+  }
+
+  loadPipelines(): void {
+    this.pipelinesLoading = true;
+    this.pipelinesError = null;
+    this.mtaas.getTrainingPipelines().subscribe({
+      next: (pipelines) => {
+        this.pipelines = pipelines;
+        this.pipelinesLoading = false;
+        const clone = this.data?.clone;
+        if (clone?.pipeline) {
+          this.pipelineForm.patchValue({
+            ...clone.pipeline, paramsJson: JSON.stringify(clone.params ?? {}, null, 2),
+          });
+        }
+        this.cdr.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.pipelinesLoading = false;
+        this.pipelinesError = `Training pipelines could not be loaded: ${mapProblemDetails(err).detail}`;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  get selectedPipeline(): MtaasPipelineOption | undefined {
+    return this.pipelines.find((p) => p.name === this.pipelineForm?.value.name);
+  }
+
+  get pipelinePythonFiles(): string[] {
+    return this.selectedPipeline?.files.filter((f) => f.endsWith('.py')) ?? [];
+  }
+
+  get pipelineSourceValid(): boolean {
+    return !!this.selectedPipeline && pipelineEntrypointValid(
+      String(this.pipelineForm.value.entrypoint ?? ''), this.pipelineForm.value.mode, this.selectedPipeline.files);
+  }
+
+  selectPipeline(name: string): void {
+    const pipeline = this.pipelines.find((p) => p.name === name);
+    if (!pipeline) {
+      return;
+    }
+    this.pipelineForm.patchValue({
+      name, mode: 'SCRIPT', entrypoint: '', datasetUri: '',
+      paramsJson: JSON.stringify(pipelineParamDefaults(pipeline.settings), null, 2),
+    });
+    const files = pipeline.files.filter((f) => f.endsWith('.py'));
+    if (files.length === 1) {
+      this.pipelineForm.patchValue({ entrypoint: files[0] });
+    }
+    this.dataParamsForm.patchValue({ displayName: pipeline.alias || pipeline.name });
+    this.applyPipelineDataset();
+    const useGpu = pipeline.settings['useGpu'];
+    if (typeof useGpu === 'boolean') {
+      this.resourcesForm.patchValue({ gpus: useGpu ? Math.max(1, Number(this.resourcesForm.value.gpus)) : 0 });
+    }
+  }
+
+  private applyPipelineDataset(): void {
+    if (!this.pipelineMode || this.data?.clone) {
+      return;
+    }
+    const saved = this.selectedPipeline?.settings['dataset'];
+    const dataset = this.datasets.find((d) => d.id === saved || d.name === saved);
+    if (dataset) {
+      this.dataParamsForm.patchValue({ datasetId: dataset.id });
+    }
   }
 
   /** Unlinked connections run on the chosen compute target; a linked one must have an available target. */
@@ -376,6 +487,16 @@ export class MtaasWizardComponent implements OnInit {
   /** Reasons the run cannot be submitted, shown on the review step. */
   get blockers(): string[] {
     const out: string[] = [];
+    if (this.pipelineMode) {
+      if (this.pipelinesError) {
+        out.push(this.pipelinesError);
+      }
+      if (!this.selectedPipeline) {
+        out.push('Select a saved training pipeline in this project.');
+      } else if (!this.pipelineSourceValid) {
+        out.push('Select a saved .py file for SCRIPT mode, or saved.py:function for SDK mode.');
+      }
+    }
     if (this.projectId == null) {
       out.push('No project is selected. Pick a project in the shell and reopen the wizard.');
     }
@@ -413,6 +534,7 @@ export class MtaasWizardComponent implements OnInit {
       this.templateForm.valid &&
       this.dataParamsForm.valid &&
       this.resourcesForm.valid &&
+      (!this.pipelineMode || this.pipelineForm.valid) &&
       this.blockers.length === 0
     );
   }
@@ -420,7 +542,7 @@ export class MtaasWizardComponent implements OnInit {
   /** Exactly what is sent to POST /training/runs, also shown on the review step. */
   get request(): MtaasSubmitRequest | null {
     const template = this.selectedTemplate;
-    if (!template || this.projectId == null) {
+    if (!template || this.projectId == null || (this.pipelineMode && this.pipelineForm.invalid)) {
       return null;
     }
     const d = this.dataParamsForm.value;
@@ -434,10 +556,16 @@ export class MtaasWizardComponent implements OnInit {
       connectionId: r.connectionId ?? undefined,
       displayName: d.displayName,
       dataset: { id: d.datasetId, version: d.datasetVersion },
-      params: d.params,
+      params: this.pipelineMode ? JSON.parse(this.pipelineForm.value.paramsJson) : d.params,
       resources: { gpus, gpuType: gpus > 0 && r.gpuType ? r.gpuType : undefined, cpu: r.cpu, memory: r.memory },
       priority: effectivePriority(r.priority, this.priorityCeiling),
-      pipelineName: this.data?.pipelineName || undefined,
+      pipelineName: this.pipelineMode ? this.pipelineForm.value.name : this.data?.pipelineName || undefined,
+      pipeline: this.pipelineMode ? {
+        name: this.pipelineForm.value.name,
+        entrypoint: this.pipelineForm.value.entrypoint,
+        mode: this.pipelineForm.value.mode,
+        datasetUri: this.pipelineForm.value.datasetUri || undefined,
+      } : undefined,
     };
   }
 
@@ -646,12 +774,19 @@ export class MtaasWizardComponent implements OnInit {
         this.templateChanged = false;
         this.paramFields = schemaToFields(template.paramSchema);
         this.dataParamsForm.setControl('params', buildSchemaFormGroup(template.paramSchema));
+        if (this.pipelineMode) {
+          this.paramsForm.disable();
+        }
         this.resourcesForm.patchValue({
           gpus: template.defaultGpus,
           gpuType: template.defaultGpuType ?? '',
           cpu: template.defaultCpu,
           memory: template.defaultMemory,
         });
+        const useGpu = this.selectedPipeline?.settings['useGpu'];
+        if (this.pipelineMode && typeof useGpu === 'boolean') {
+          this.resourcesForm.patchValue({ gpus: useGpu ? Math.max(1, template.defaultGpus) : 0 });
+        }
         if (keep) {
           const { params, ...data } = keep.data;
           this.dataParamsForm.patchValue(data, { emitEvent: false });
@@ -704,6 +839,9 @@ export class MtaasWizardComponent implements OnInit {
   }
 
   private controlForField(key: string) {
+    if (key.startsWith('pipeline.')) {
+      return this.pipelineForm.get(key.slice('pipeline.'.length));
+    }
     if (key === 'templateId' || key === 'templateVersion') {
       return this.templateForm.get('templateId');
     }

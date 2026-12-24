@@ -70,6 +70,8 @@ public interface ICIPStreamingServicesRepository extends JpaRepository<ICIPStrea
 	 * @return the ICIP streaming services
 	 */
 	ICIPStreamingServices findByNameAndOrganization(String name, String org);
+
+	List<ICIPStreamingServices> findByOrganizationAndDeletedFalseAndType(String organization, String type);
 	
 	ICIPStreamingServices findByAliasAndOrganization(String alias, String org);
 	

@@ -29,7 +29,25 @@ public final class TrainingDtos {
 	// ---- runs ------------------------------------------------------------
 	public record SubmitRunRequest(Long projectId, Long templateId, Long computeTargetId, String datasetId,
 			String datasetVersion, Map<String, Object> params, Map<String, Object> resources, Integer priority,
-			String displayName, DatasetRef dataset, Integer templateVersion, String organization, Integer connectionId) {
+			String displayName, DatasetRef dataset, Integer templateVersion, String organization, Integer connectionId,
+			String pipelineName, PipelineExecution pipeline) {
+		public SubmitRunRequest(Long projectId, Long templateId, Long computeTargetId, String datasetId,
+				String datasetVersion, Map<String, Object> params, Map<String, Object> resources, Integer priority,
+				String displayName, DatasetRef dataset, Integer templateVersion, String organization, Integer connectionId,
+				String pipelineName) {
+			this(projectId, templateId, computeTargetId, datasetId, datasetVersion, params, resources, priority,
+					displayName, dataset, templateVersion, organization, connectionId, pipelineName, null);
+		}
+	}
+
+	public record PipelineExecution(String name, String entrypoint, String mode, String datasetUri) {
+	}
+
+	public record PipelineOption(String name, String alias, List<String> files, Map<String, Object> settings) {
+	}
+
+	public record PipelineSnapshot(String name, String entrypoint, String mode, String codeUri, String inputUri,
+			String datasetFile) {
 	}
 
 	/** Nested form sent by the MTaaS front end: {"dataset": {"id": ..., "version": ...}}. Flat datasetId/datasetVersion win when both are sent. */
@@ -43,11 +61,12 @@ public final class TrainingDtos {
 	/**
 	 * One row of the run list. {@code state} is the UI vocabulary (EVALUATING is shown as RUNNING).
 	 * {@code queuePosition} is set only for QUEUED runs. {@code computeTargetId} is the runtime the run is on.
+	 * {@code pipelineName} is the agent pipeline the run was started for, or null.
 	 */
 	public record RunSummary(String runId, String displayName, Long projectId, Long templateId, String templateName,
 			Integer templateVersion, String datasetId, String datasetVersion, Map<String, Object> resources, String state,
 			Short priority, Integer currentAttempt, Integer queuePosition, LocalDateTime createdAt, LocalDateTime startedAt,
-			LocalDateTime endedAt, String failureReason, Long computeTargetId) {
+			LocalDateTime endedAt, String failureReason, Long computeTargetId, String pipelineName) {
 	}
 
 	public record StepView(String stepName, Integer attemptNo, StepState state, Boolean cacheHit, String outputUri,
@@ -71,7 +90,7 @@ public final class TrainingDtos {
 			Map<String, Object> params, List<AttemptView> attempts, String message, Integer currentAttempt,
 			LocalDateTime startedAt, LocalDateTime finishedAt, String failureReason, List<StepView> steps, Object evaluation,
 			RegistrationView registration, List<String> allowedActions, Long version, Integer connectionId,
-			String connectionName) {
+			String connectionName, PipelineExecution pipeline) {
 	}
 
 	public record ResumeRequest(Long checkpointId) {
