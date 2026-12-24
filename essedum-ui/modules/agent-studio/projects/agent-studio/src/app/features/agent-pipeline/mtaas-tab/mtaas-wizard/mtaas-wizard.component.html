@@ -1,0 +1,303 @@
+<header class="wizard-header">
+  <div class="title">
+    <mat-icon class="sparkle">hub</mat-icon>
+    <div>
+      <h2>New MTaaS Run</h2>
+      <p>Submit a template or saved training pipeline in four guided steps.</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button mat-icon-button class="close" (click)="cancel()" aria-label="Close">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+</header>
+
+<div class="wizard-shell" mat-dialog-content>
+  <mat-stepper #stepper linear class="wizard-stepper">
+
+    <!-- Step 1: Template -->
+    <mat-step [stepControl]="templateForm" label="Template">
+      <form [formGroup]="templateForm">
+        <mat-form-field appearance="fill" class="full">
+          <mat-label>Run source</mat-label>
+          <mat-select [value]="pipelineMode" (selectionChange)="setPipelineMode($event.value)">
+            <mat-option [value]="false">Training template</mat-option>
+            <mat-option [value]="true">Saved training pipeline</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <div *ngIf="pipelineMode" [formGroup]="pipelineForm">
+          <p class="queue-hint muted">Saved files are snapshotted at submission. Unsaved editor changes are not executed.</p>
+          <p *ngIf="pipelinesLoading">Loading training pipelines...</p>
+          <p *ngIf="pipelinesError" class="queue-hint warn" role="alert">
+            {{ pipelinesError }} <button mat-button type="button" (click)="loadPipelines()">Retry</button>
+          </p>
+          <p *ngIf="!pipelinesLoading && !pipelinesError && !pipelines.length" class="queue-hint warn">
+            No saved training pipelines in this project. Create and save a training pipeline first.
+          </p>
+          <mat-form-field appearance="fill" class="full">
+            <mat-label>Training pipeline</mat-label>
+            <mat-select formControlName="name" (selectionChange)="selectPipeline($event.value)">
+              <mat-option *ngFor="let p of pipelines" [value]="p.name">{{ p.alias || p.name }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <p *ngIf="selectedPipeline && !pipelinePythonFiles.length" class="queue-hint warn" role="alert">
+            This pipeline has no saved Python files. Open its Code tab, save the code, then reopen this wizard.
+          </p>
+          <p *ngIf="pipelinePythonFiles.length" class="queue-hint muted">
+            Saved Python files: {{ pipelinePythonFiles.join(', ') }}. Use an exact filename below.
+          </p>
+          <mat-form-field appearance="fill" class="full">
+            <mat-label>Execution mode</mat-label>
+            <mat-select formControlName="mode">
+              <mat-option value="SCRIPT">Python script</mat-option>
+              <mat-option value="SDK">SDK training function</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="fill" class="full">
+            <mat-label>Saved Python entrypoint</mat-label>
+            <input matInput formControlName="entrypoint" list="mtaas-pipeline-files"
+                   [placeholder]="pipelineForm.value.mode === 'SDK' ? 'train.py:main' : 'train.py'">
+            <datalist id="mtaas-pipeline-files">
+              <option *ngFor="let f of pipelinePythonFiles" [value]="pipelineForm.value.mode === 'SDK' ? f + ':main' : f"></option>
+            </datalist>
+            <mat-hint>{{ pipelineForm.value.mode === 'SDK' ? 'path/to/train.py:function(session)' : 'path/to/train.py' }}</mat-hint>
+            <mat-error *ngIf="pipelineForm.get('entrypoint')?.hasError('server')">{{ pipelineForm.get('entrypoint')?.getError('server') }}</mat-error>
+          </mat-form-field>
+          <p *ngIf="pipelineForm.value.entrypoint && !pipelineSourceValid" class="queue-hint warn" role="alert">
+            Select a saved .py file for SCRIPT mode, or saved.py:function for SDK mode.
+          </p>
+          <p class="queue-hint muted">
+            Scripts read ESSEDUM_PARAMS (JSON) and ESSEDUM_DATASET_PATH. Retries restart scripts from the beginning.
+            SDK functions receive session; metrics and checkpoint resume require explicit SDK calls.
+          </p>
+        </div>
+        <h3 class="step-title"><mat-icon>category</mat-icon> {{ pipelineMode ? 'Choose a runtime template' : 'Choose a training template' }}</h3>
+        <p *ngIf="pipelineMode" class="queue-hint muted">
+          The template supplies the container image, resource defaults, retry and evaluation policies. Its normal trainer is replaced
+          with your pipeline entrypoint. The image must contain the updated essedum-train SDK and your Python dependencies.
+        </p>
+        <p class="queue-hint warn" *ngIf="projectId == null">No project is selected. Pick a project in the shell and reopen this wizard.</p>
+        <p class="queue-hint warn" *ngIf="templateError">{{ templateError }}</p>
+        <app-aip-loading *ngIf="!loaded"></app-aip-loading>
+        <p class="queue-hint muted" *ngIf="loaded && !templates.length">No training templates are available for this project.</p>
+        <div class="type-grid">
+          <button type="button" *ngFor="let t of templates"
+                  class="type-card"
+                  [class.active]="templateForm.value.templateId === t.id"
+                  [class.disabled]="!t.enabled"
+                  [disabled]="!t.enabled"
+                  (click)="selectTemplate(t)">
+            <mat-icon>{{ iconFor(t) }}</mat-icon>
+            <div class="type-label">{{ t.name }} · v{{ t.version }}</div>
+            <div class="type-desc">{{ t.description }}</div>
+          </button>
+        </div>
+        <div class="step-actions">
+          <button mat-button type="button" (click)="cancel()">Cancel</button>
+          <button mat-flat-button color="primary" matStepperNext [disabled]="templateForm.invalid || (pipelineMode && !pipelineSourceValid)">Next</button>
+        </div>
+      </form>
+    </mat-step>
+
+    <!-- Step 2: Dataset & Parameters -->
+    <mat-step [stepControl]="dataParamsForm" label="Dataset & Parameters">
+      <form [formGroup]="dataParamsForm">
+        <h3 class="step-title"><mat-icon>storage</mat-icon> Dataset & hyper-parameters</h3>
+        <mat-form-field appearance="fill" class="full">
+          <mat-label>Run name</mat-label>
+          <input matInput formControlName="displayName" placeholder="resnet-cifar-v1">
+          <mat-hint>letters, digits, dash, underscore, space</mat-hint>
+        </mat-form-field>
+
+        <p class="queue-hint warn" *ngIf="datasetsError">{{ datasetsError }}</p>
+        <div class="row three-col">
+          <mat-form-field appearance="fill">
+            <mat-label>Dataset</mat-label>
+            <mat-select formControlName="datasetId">
+              <mat-option *ngFor="let d of datasets" [value]="d.id">{{ d.name }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="fill">
+            <mat-label>Version</mat-label>
+            <mat-select formControlName="datasetVersion">
+              <mat-option *ngFor="let v of datasetVersions" [value]="v">{{ v }}</mat-option>
+            </mat-select>
+            <mat-hint>Content fingerprint recorded with the run</mat-hint>
+          </mat-form-field>
+        </div>
+        <p class="queue-hint warn" *ngIf="datasetVersionStale">
+          Version {{ dataParamsForm.value.datasetVersion }} is no longer the dataset's current version. Pick the version again.
+        </p>
+
+        <h4 class="params-title">Parameters</h4>
+        <app-mtaas-schema-form *ngIf="!pipelineMode" [fields]="paramFields" [form]="paramsForm" [submitted]="submitted"></app-mtaas-schema-form>
+        <div *ngIf="pipelineMode" [formGroup]="pipelineForm">
+          <mat-form-field appearance="fill" class="full">
+            <mat-label>Pipeline parameters (JSON object)</mat-label>
+            <textarea matInput formControlName="paramsJson" rows="8"></textarea>
+            <mat-hint>Pre-filled from the saved pipeline; edit or add parameters for this run.</mat-hint>
+            <mat-error *ngIf="pipelineForm.get('paramsJson')?.invalid">Enter a valid JSON object, not an array or scalar.</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="fill" class="full">
+            <mat-label>Dataset file URI (optional)</mat-label>
+            <input matInput formControlName="datasetUri" placeholder="s3://training-bucket/project-id/datasets/data.csv">
+            <mat-hint>Leave blank to export the selected dataset as data.json. For other formats, supply a file in this project's training storage.</mat-hint>
+            <mat-error *ngIf="pipelineForm.get('datasetUri')?.hasError('server')">{{ pipelineForm.get('datasetUri')?.getError('server') }}</mat-error>
+          </mat-form-field>
+          <p class="queue-hint muted">The data is copied into the run snapshot (maximum 64 MiB), then staged under /workspace/inputs.</p>
+        </div>
+
+        <div class="step-actions">
+          <button mat-button type="button" matStepperPrevious>Back</button>
+          <button mat-flat-button color="primary" matStepperNext [disabled]="dataParamsForm.invalid || (pipelineMode && pipelineForm.invalid)">Next</button>
+        </div>
+      </form>
+    </mat-step>
+
+    <!-- Step 3: Resources -->
+    <mat-step [stepControl]="resourcesForm" label="Resources">
+      <form [formGroup]="resourcesForm">
+        <h3 class="step-title"><mat-icon>memory</mat-icon> Compute resources</h3>
+        <p class="queue-hint warn" *ngIf="targetsError">{{ targetsError }}</p>
+        <p class="queue-hint warn" *ngIf="connectionsError">{{ connectionsError }}</p>
+        <p class="queue-hint warn" *ngIf="quotaError">{{ quotaError }}</p>
+        <p class="queue-hint warn" *ngIf="queueError">{{ queueError }}</p>
+        <p class="queue-hint warn" *ngIf="quotaMissing">Your project has no GPU quota on this compute target, so runs cannot be submitted here.</p>
+        <app-mtaas-quota-capacity-card
+          [quota]="quota"
+          [usedGpus]="usedGpus"
+          [queuedRuns]="queuedRuns"
+          [queuePosition]="expectedPosition"
+          [targetSelected]="resourcesForm.value.computeTargetId != null"></app-mtaas-quota-capacity-card>
+        <app-mtaas-cluster-info-card
+          [info]="clusterInfo"
+          [loading]="clusterInfoLoading"
+          [error]="clusterInfoError"
+          [targetSelected]="resourcesForm.value.computeTargetId != null"
+          (refresh)="loadClusterInfo(resourcesForm.value.computeTargetId)"></app-mtaas-cluster-info-card>
+        <div class="row two-col">
+          <mat-form-field appearance="fill">
+            <mat-label>Compute target</mat-label>
+            <mat-select formControlName="computeTargetId">
+              <mat-option *ngFor="let c of computeTargets" [value]="c.id" [disabled]="!c.available">
+                {{ c.name }}<span *ngIf="!c.available"> (unavailable)</span>
+              </mat-option>
+            </mat-select>
+            <mat-hint *ngIf="targetFromConnection">Linked to the selected connection.</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="fill">
+            <mat-label>Connection (optional)</mat-label>
+            <mat-select formControlName="connectionId">
+              <mat-option [value]="null">(none)</mat-option>
+              <mat-option *ngFor="let c of connections" [value]="c.id" [disabled]="!isConnectionUsable(c)">
+                {{ c.alias || c.name }} <span class="option-hint">({{ connectionHint(c) }})</span>
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="resourcesForm.get('connectionId')?.hasError('server')">{{ resourcesForm.get('connectionId')?.getError('server') }}</mat-error>
+          </mat-form-field>
+        </div>
+
+        <div class="row two-col">
+          <mat-form-field appearance="fill">
+            <mat-label>Priority</mat-label>
+            <input matInput type="number" min="0" [max]="priorityCeiling" step="1" formControlName="priority">
+            <mat-hint>0-{{ priorityCeiling }} (ceiling for this target)</mat-hint>
+            <mat-error *ngIf="resourcesForm.get('priority')?.invalid">Whole number between 0 and {{ priorityCeiling }}.</mat-error>
+          </mat-form-field>
+        </div>
+
+        <div class="row two-col">
+          <mat-form-field appearance="fill">
+            <mat-label>GPUs</mat-label>
+            <input matInput type="number" min="0" [max]="maxGpus" step="1" formControlName="gpus">
+            <mat-hint *ngIf="gpusAvailable !== null && !gpuQuotaError">{{ gpusAvailable }} free of {{ quota?.maxConcurrentGpus }}</mat-hint>
+            <mat-error *ngIf="gpuQuotaError">{{ gpuQuotaError }}</mat-error>
+            <mat-error *ngIf="resourcesForm.get('gpus')?.hasError('pattern') || resourcesForm.get('gpus')?.hasError('min') || resourcesForm.get('gpus')?.hasError('max')">Whole number from 0 to {{ maxGpus }}.</mat-error>
+            <mat-error *ngIf="resourcesForm.get('gpus')?.hasError('server')">{{ resourcesForm.get('gpus')?.getError('server') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="fill">
+            <mat-label>GPU type</mat-label>
+            <mat-select formControlName="gpuType">
+              <mat-option [value]="''">(none)</mat-option>
+              <mat-option *ngFor="let g of gpuTypes" [value]="g">{{ g }}</mat-option>
+            </mat-select>
+            <mat-error *ngIf="gpuTypeMissing">Pick a GPU type when requesting GPUs.</mat-error>
+          </mat-form-field>
+        </div>
+        <p class="queue-hint muted" *ngIf="gpuQueueHint">{{ gpuQueueHint }}</p>
+
+        <div class="row two-col">
+          <mat-form-field appearance="fill">
+            <mat-label>CPU</mat-label>
+            <input matInput formControlName="cpu" placeholder="4">
+            <mat-hint>Cores, e.g. 4 or 500m</mat-hint>
+            <mat-error *ngIf="resourcesForm.get('cpu')?.hasError('required')">CPU is required.</mat-error>
+            <mat-error *ngIf="resourcesForm.get('cpu')?.hasError('pattern')">Use cores like 4 or millicores like 500m.</mat-error>
+            <mat-error *ngIf="resourcesForm.get('cpu')?.hasError('positive')">CPU must be more than 0.</mat-error>
+            <mat-error *ngIf="resourcesForm.get('cpu')?.hasError('server')">{{ resourcesForm.get('cpu')?.getError('server') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="fill">
+            <mat-label>Memory</mat-label>
+            <input matInput formControlName="memory" placeholder="16Gi">
+            <mat-hint>e.g. 16Gi, 512Mi</mat-hint>
+            <mat-error *ngIf="resourcesForm.get('memory')?.hasError('required')">Memory is required.</mat-error>
+            <mat-error *ngIf="resourcesForm.get('memory')?.hasError('pattern')">Use a quantity like 16Gi or 512Mi.</mat-error>
+            <mat-error *ngIf="resourcesForm.get('memory')?.hasError('positive')">Memory must be more than 0.</mat-error>
+            <mat-error *ngIf="resourcesForm.get('memory')?.hasError('server')">{{ resourcesForm.get('memory')?.getError('server') }}</mat-error>
+          </mat-form-field>
+        </div>
+
+        <div class="step-actions">
+          <button mat-button type="button" matStepperPrevious>Back</button>
+          <button mat-flat-button color="primary" matStepperNext
+                  [disabled]="resourcesForm.invalid || !!gpuQuotaError || gpuTypeMissing || quotaMissing">Next</button>
+        </div>
+      </form>
+    </mat-step>
+
+    <!-- Step 4: Review & Submit -->
+    <mat-step label="Review & Submit">
+      <h3 class="step-title"><mat-icon>fact_check</mat-icon> Review and submit</h3>
+      <dl class="review-summary">
+        <dt>Template</dt><dd>{{ selectedTemplate?.name }} · v{{ selectedTemplate?.version }}</dd>
+        <dt>Run name</dt><dd>{{ dataParamsForm.value.displayName }}</dd>
+        <dt>Dataset</dt><dd>{{ selectedDatasetName }} @ {{ dataParamsForm.value.datasetVersion }}</dd>
+        <dt>Connection</dt><dd>{{ selectedConnectionName || '-' }}</dd>
+        <dt>Compute target</dt><dd>{{ selectedTargetName }}</dd>
+        <dt>Resources</dt>
+        <dd>
+          {{ request?.resources?.gpus }} GPU<span *ngIf="request?.resources?.gpuType"> ({{ request?.resources?.gpuType }})</span>,
+          {{ request?.resources?.cpu }} CPU, {{ request?.resources?.memory }} memory
+        </dd>
+        <dt>Priority</dt><dd>{{ request?.priority }}</dd>
+        <dt>Expected queue position</dt><dd>{{ expectedPosition ?? '-' }}</dd>
+      </dl>
+
+      <ul class="review-blockers" *ngIf="blockers.length">
+        <li *ngFor="let b of blockers" class="queue-hint warn">{{ b }}</li>
+      </ul>
+      <div class="step-actions" *ngIf="templateChanged">
+        <button mat-stroked-button color="primary" type="button" (click)="reloadTemplate()">
+          <mat-icon>refresh</mat-icon>&nbsp;Reload template
+        </button>
+      </div>
+
+      <details class="request-preview">
+        <summary>Request JSON (POST /training/runs)</summary>
+        <pre>{{ requestPreview }}</pre>
+      </details>
+
+      <div class="step-actions">
+        <button mat-button type="button" matStepperPrevious>Back</button>
+        <button mat-flat-button color="primary" type="button"
+                [disabled]="submitting || !allValid"
+                (click)="submit()">
+          <mat-icon>rocket_launch</mat-icon>&nbsp;{{ submitting ? 'Submitting...' : 'Submit Run' }}
+        </button>
+      </div>
+    </mat-step>
+
+  </mat-stepper>
+  <app-mtaas-problem-details [problem]="problem"></app-mtaas-problem-details>
+</div>

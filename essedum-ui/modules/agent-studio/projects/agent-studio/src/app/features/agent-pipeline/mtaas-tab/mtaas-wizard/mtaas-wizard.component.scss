@@ -1,0 +1,50 @@
+@use '../../wizard/wizard-shared' as *;
+
+.two-col > * { flex: 1; min-width: 0; }
+.three-col > * { flex: 1; min-width: 0; }
+
+.type-card.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.queue-hint {
+  margin: 4px 0 12px;
+  font-size: 13px;
+
+  &.muted { opacity: 0.75; }
+  &.warn { color: #b3261e; }
+}
+
+.review-summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 8px 0 16px;
+
+  dt { font-weight: 600; }
+  dd { margin: 0; word-break: break-word; }
+}
+
+.review-blockers {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+
+.request-preview {
+  margin: 8px 0 16px;
+
+  pre {
+    max-height: 240px;
+    overflow: auto;
+    padding: 8px;
+    font-size: 12px;
+    background: rgba(0, 0, 0, 0.04);
+    border-radius: 4px;
+  }
+}
+
+.option-hint {
+  color: rgba(0, 0, 0, 0.54);
+  font-size: 12px;
+}

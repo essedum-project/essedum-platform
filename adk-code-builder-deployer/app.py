@@ -538,7 +538,11 @@ def handle_pipeline_trigger(data):
         #suffix = ''.join(random.choices(string.ascii_lowercase, k=5))
         deploy_name = data["deployment_name"]
         cname = data.get("cname", deploy_name)   # original pipeline name before sanitization
-
+        # Where the source zip lives in MinIO; the icip-service monitor reads these to register the model's path.
+        source_annotations = {
+            "essedum.io/source-bucket": data["bucket_name"],
+            "essedum.io/source-file": data["file_path"],
+        }
         # Sanitize deployment name to meet Kubernetes DNS-1035 requirements:
         # - Must start with alphabetic character
         # - Only lowercase alphanumeric and hyphens
@@ -561,19 +565,15 @@ def handle_pipeline_trigger(data):
             image_tag = f"{deploy_name}:v1-{uniq_tag}"
         else:
             base_repo = data["target_image_tag"].rsplit(":", 1)[0]
-            # Normalize any local/NodePort registry references to the configured ACR registry
-            if ACR_REGISTRY:
-                local_registries = [
-                    "localhost:5000",
-                    "192.168.28.41:32000",
-                    "registry.container-registry.svc.cluster.local:5000",
-                    "10.104.220.183:5000",
-                ]
-                for local_reg in local_registries:
-                    base_repo = base_repo.replace(local_reg, ACR_REGISTRY)
+            # Normalize the registry to the configured ACR. The client-supplied
+            # target_image_tag can carry a stale local/NodePort registry that is
+            # unreachable from the cluster, so replace the host outright rather
+            # than matching against a fixed allowlist.
+            if ACR_REGISTRY and "/" in base_repo:
+                base_repo = f"{ACR_REGISTRY}/{base_repo.rsplit('/', 1)[1]}"
             # Use the already-sanitized deploy_name as the image name to avoid invalid reference format
             # (e.g. if target_image_tag contains a leading dash from an unsanitized alias)
-            registry = base_repo.rsplit("/", 1)[0]  # e.g., 10.104.220.183:5000
+            registry = base_repo.rsplit("/", 1)[0]  # e.g., myregistry.azurecr.io
             image_tag = f"{registry}/{deploy_name}:v1-{uniq_tag}"
 
 
@@ -831,9 +831,21 @@ def handle_pipeline_trigger(data):
                     name=deploy_name, namespace=target_namespace
                 )
                 if existing.metadata.deletion_timestamp:
+                    # Still Terminating: creating now would fail with 409
+                    # AlreadyExists, so block until it is really gone.
+                    log_to_client(
+                        "Existing deployment is terminating; waiting for cleanup...", step="DEPLOY"
+                    )
+                    if not wait_for_deployment_absent(
+                        k8s_apps, deploy_name, target_namespace, 180
+                    ):
+                        raise Exception(
+                            f"Timed out waiting for the previous '{deploy_name}' deployment to be deleted"
+                        )
                     raise client.exceptions.ApiException(status=404, reason="Terminating")
                 log_to_client("Deployment exists. Updating image...", step="DEPLOY")
                 patch = {
+                    "metadata": {"annotations": source_annotations},
                     "spec": {
                         "template": {
                             "spec": {
@@ -852,11 +864,31 @@ def handle_pipeline_trigger(data):
                         "Deployment not found. Creating new deployment...", step="DEPLOY"
                     )
                     deployment_obj = create_deployment_object(
-                        deploy_name, image_tag, target_namespace, secret_to_use, app_port, cname=cname
+                        deploy_name, image_tag, target_namespace, secret_to_use, app_port, cname=cname,
+                        source_annotations=source_annotations
                     )
-                    k8s_apps.create_namespaced_deployment(
-                        namespace=target_namespace, body=deployment_obj
-                    )
+                    try:
+                        k8s_apps.create_namespaced_deployment(
+                            namespace=target_namespace, body=deployment_obj
+                        )
+                    except client.exceptions.ApiException as create_err:
+                        if create_err.status != 409:
+                            raise
+                        # Lost a race with a delete that started after our read:
+                        # the object is mid-deletion. Wait it out and retry once.
+                        log_to_client(
+                            "Previous deployment still terminating; waiting to retry creation...",
+                            step="DEPLOY",
+                        )
+                        if not wait_for_deployment_absent(
+                            k8s_apps, deploy_name, target_namespace, 180
+                        ):
+                            raise Exception(
+                                f"Timed out waiting for the previous '{deploy_name}' deployment to be deleted"
+                            )
+                        k8s_apps.create_namespaced_deployment(
+                            namespace=target_namespace, body=deployment_obj
+                        )
                     log_to_client("Creation successful.", step="COMPLETE")
                 else:
                     raise Exception("Deployment failed. Check build logs.")
@@ -1069,7 +1101,8 @@ def detect_app_port(build_context_path, default=8000):
     return default
 
 
-def create_deployment_object(name, image, namespace, secret_name=None, app_port=8000, cname=None):
+def create_deployment_object(name, image, namespace, secret_name=None, app_port=8000, cname=None,
+                             source_annotations=None):
     """Creates a V1Deployment object for the runner"""
 
     env_from = []
@@ -1114,7 +1147,7 @@ def create_deployment_object(name, image, namespace, secret_name=None, app_port=
     deployment = client.V1Deployment(
         api_version="apps/v1",
         kind="Deployment",
-        metadata=client.V1ObjectMeta(name=name, namespace=namespace),
+        metadata=client.V1ObjectMeta(name=name, namespace=namespace, annotations=source_annotations),
         spec=spec,
     )
     return deployment
@@ -1188,6 +1221,27 @@ def create_env_secret(secret_name, namespace, env_file_path=None, extra_vars: di
     )
     return secret
 
+
+
+def wait_for_deployment_absent(api, name, namespace, timeout_seconds=120):
+    """Block until a deployment is fully gone from the API server.
+
+    Kubernetes deletion is asynchronous: the object lingers in a Terminating
+    state until its finalizers/pods are cleaned up. Creating a replacement
+    during that window fails with 409 AlreadyExists ("object is being
+    deleted"), so callers must wait for the object to actually disappear.
+    """
+    import time
+    start = time.time()
+    while time.time() - start < timeout_seconds:
+        try:
+            api.read_namespaced_deployment(name=name, namespace=namespace)
+        except client.exceptions.ApiException as e:
+            if e.status == 404:
+                return True
+            raise
+        time.sleep(2)
+    return False
 
 
 def wait_for_deployment_ready(api, name, namespace, timeout_seconds=120):

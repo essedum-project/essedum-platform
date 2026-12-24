@@ -98,4 +98,8 @@ public interface UsmRolePermissionsRepository extends JpaRepository<UsmRolePermi
 	@Query("SELECT u from UsmRolePermissions u where u.permission.permission like %:permission%")
 	Page<UsmRolePermissions> findAllUsmRolePermissionsByPermission(@Param("permission")String permission,Pageable page);
 
+	/** Number of the given roles that hold the named permission (exact match), e.g. training:run. */
+	@Query("SELECT COUNT(x) FROM UsmRolePermissions x WHERE x.role.id IN :roles AND x.permission.permission = :permission")
+	long countByRoleIdInAndPermissionName(@Param("roles") List<Integer> roles, @Param("permission") String permission);
+
 }

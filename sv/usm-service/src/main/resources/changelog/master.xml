@@ -42,6 +42,13 @@
 	<include file="changelog/data/2v1/masterdata.xml" context="fresh" />
 	<include file="changelog/test/test.xml" context="test and fresh" />
 	<include file="changelog/data/2v2/masterdata.xml" context="fresh" />
+	<include file="changelog/training/training-master.xml" context="fresh" />
+	<!-- Connection link (compute_target.connection_id, training_run.connection_id) is read by every /targets and run query,
+	     so it must apply on existing databases too, not only on fresh installs. Preconditions make it re-runnable. -->
+	<include file="changelog/training/011-training-connection-link.xml" />
+	<!-- Pipeline link (training_run.pipeline_name) lets a pipeline's Monitor tab find its run; must apply on existing databases too. -->
+	<include file="changelog/training/012-training-run-pipeline-name.xml" />
+	<include file="changelog/training/013-training-pipeline-snapshot.xml" />
 	
 
 	<include file="changelog/cap/constraint.xml" context="fresh" />

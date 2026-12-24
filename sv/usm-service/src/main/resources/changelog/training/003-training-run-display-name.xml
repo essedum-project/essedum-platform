@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Design decision D7: store the user's display name for a run (max 128 characters).
+  Guarded so it is safe to re-run on a partial database.
+-->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <changeSet id="training-003-training_run-display_name" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="training_run" columnName="display_name"/></not>
+        </preConditions>
+        <addColumn tableName="training_run">
+            <column name="display_name" type="VARCHAR(128)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

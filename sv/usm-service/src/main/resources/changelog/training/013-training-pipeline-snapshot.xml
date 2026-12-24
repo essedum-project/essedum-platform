@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+    <changeSet id="training-013-pipeline-snapshot" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN">
+            <dbms type="mysql"/>
+            <not><columnExists tableName="training_run" columnName="pipeline_snapshot"/></not>
+        </preConditions>
+        <addColumn tableName="training_run">
+            <column name="pipeline_snapshot" type="JSON"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

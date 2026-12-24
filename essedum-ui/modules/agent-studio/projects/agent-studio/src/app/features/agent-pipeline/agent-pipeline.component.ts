@@ -55,6 +55,8 @@ import { OptionsDTO } from '@essedum/shared-lib';
 import { MatTreeNestedDataSource } from '@angular/material/tree';
 import { io, Socket } from 'socket.io-client';
 import { environment } from '../../../environments/environment';
+import { MtaasService } from './mtaas-tab/mtaas.service';
+import { MtaasWizardComponent, MtaasWizardData } from './mtaas-tab/mtaas-wizard/mtaas-wizard.component';
 
 interface FileNode {
   name: string;
@@ -446,6 +448,16 @@ export class AgentPipelineComponent implements OnInit, AfterViewInit, OnDestroy 
     const base = (environment as any).langfuseUrl ?? '/langfuse';
     return `${base.replace(/\/$/, '')}/trace/${this.lastLangfuseTraceId}`;
   }
+  /** Real deployment id once BE sends it; until then the pipeline cname, so the monitor calls the API after a successful deploy. */
+  get monitorDeploymentId(): string {
+    if (this.containerDeploymentId) return this.containerDeploymentId;
+    return this.deploymentStatus === 'success' ? (this.currentDeploymentName || this.currentCname) : '';
+  }
+
+  /** Deployment id for the Monitor tab, taken from the live pipeline_status event. */
+  containerDeploymentId = '';
+  /** Training run UUID for the Monitor tab's log stream, taken from the pipeline_status event when present. */
+  containerRunId = '';
   appPort = ''; // Store app port from deployment
 
   // GitHub Push functionality
@@ -705,6 +717,7 @@ export class AgentPipelineComponent implements OnInit, AfterViewInit, OnDestroy 
     private router: Router,
     private route: ActivatedRoute,
     private dialog: MatDialog,
+    private mtaas: MtaasService,
     private agentPipelineService: AgentPipelineService,
     private service: Services,
     private githubService: GitHubService,
@@ -3052,6 +3065,8 @@ export class AgentPipelineComponent implements OnInit, AfterViewInit, OnDestroy 
             this.deploymentStatus = 'success';
             this.deploymentStatusMessage = 'Deployment completed successfully! Playground is now enabled.';
             this.isPlaygroundEnabled = true; // Enable playground only on successful deployment
+            this.containerDeploymentId = data.deployment_id || data.deploymentId || '';
+            this.containerRunId = data.run_id || data.runId || this.containerRunId;
             
             // Call streaming services API after successful deployment
             this.updateStreamingServicesWithPlaygroundUrl();
@@ -5332,6 +5347,25 @@ export class AgentPipelineComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   /**
+   * Admin approval/rejection comment, shown beside the status badge for every
+   * status except DRAFT and PENDING_PROJECT_APPROVAL (where no comment exists yet).
+   */
+  getApprovalComments(): string {
+    const status = this.getApprovalStatus();
+    if (!status || status === 'DRAFT' || status === 'PENDING_PROJECT_APPROVAL') return '';
+    // streamItem may be seeded from the dashboard card (no comments); the fetchPipeline
+    // response stored in this.card carries the admin comment.
+    const item: any = this.streamItem || {};
+    const fetched: any = this.card || {};
+    return (item.comments || fetched.comments || item.approval_comments || fetched.approval_comments || '')
+      .toString().trim();
+  }
+
+  hasApprovalComments(): boolean {
+    return !!this.getApprovalComments();
+  }
+
+  /**
    * Get approval icon for status
    */
   getApprovalStatusIcon(): string {
@@ -5539,6 +5573,41 @@ export class AgentPipelineComponent implements OnInit, AfterViewInit, OnDestroy 
     this.currentCname = (cname || '').trim();
     this.hydrateSessionBranchState();
     void this.syncSessionBranchPrStatus();
+    this.loadLatestPipelineRun();
+  }
+
+  /** Opens the MTaaS wizard tagged with this pipeline so its run can be monitored here. */
+  openTrainingRunWizard(): void {
+    const data: MtaasWizardData = { pipelineName: this.currentCname };
+    this.dialog
+      .open(MtaasWizardComponent, { width: '900px', panelClass: 'wizard-dialog', data })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result?.run?.runId) {
+          this.containerRunId = result.run.runId;
+        }
+      });
+  }
+
+  /** Finds the newest training run started by this pipeline so the Monitor tab can stream its logs. */
+  private loadLatestPipelineRun(): void {
+    this.containerRunId = '';
+    const pipelineName = this.currentCname;
+    if (!pipelineName) {
+      return;
+    }
+    this.mtaas
+      .getRuns({ pipelineName, state: '', templateId: null, page: 0, size: 1 })
+      .subscribe({
+        next: (page) => {
+          if (pipelineName === this.currentCname && page.content.length) {
+            this.containerRunId = page.content[0].runId;
+          }
+        },
+        error: () => {
+          this.containerRunId = '';
+        },
+      });
   }
 
   private getCurrentGitSessionId(): string {

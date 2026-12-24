@@ -62,9 +62,22 @@ public class ICIPMLFederatedModelService implements IICIPMLFederatedModelService
 	public ICIPMLFederatedModel savemodel(ICIPMLFederatedModel model) {
 		ICIPMLFederatedModel savedModel = mlfedmodelRepo.save(model);
 		return savedModel;
-		
+
 	}
-	
+
+	@Override
+	public boolean updateAttributes(Integer modelId, String attributes) {
+		if (modelId == null) {
+			return false;
+		}
+		return mlfedmodelRepo.findById(modelId).map(model -> {
+			// load, change one field, save: nothing else on the row (comments, approval) is touched
+			model.setAttributes(attributes);
+			mlfedmodelRepo.save(model);
+			return true;
+		}).orElse(false);
+	}
+
 
 	@Override
 	public ICIPMLFederatedModelDTO updateModel(ICIPMLFederatedModelDTO fedModelDTO) {		
