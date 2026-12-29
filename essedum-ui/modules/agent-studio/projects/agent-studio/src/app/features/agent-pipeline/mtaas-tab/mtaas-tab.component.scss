@@ -270,7 +270,11 @@
     white-space: nowrap;
 
     &.state-queued    { background: rgba(251, 191, 36, 0.14); color: #fde68a; }
+    &.state-admitted  { background: rgba(34, 211, 238, 0.14); color: #67e8f9; }
     &.state-running   { background: rgba(79, 142, 247, 0.16); color: #7eb8ff; }
+    &.state-evaluating,
+    &.state-retrying  { background: rgba(129, 140, 248, 0.16); color: #a5b4fc; }
+    &.state-needs_review { background: rgba(251, 146, 60, 0.16); color: #fdba74; }
     &.state-succeeded { background: rgba(16, 185, 129, 0.14); color: #34d399; }
     &.state-failed    { background: rgba(239, 68, 68, 0.14);  color: #f87171; }
     &.state-cancelled { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
@@ -303,7 +307,11 @@
 
   .mtaas-state-badge {
     &.state-queued    { background: rgba(217, 119, 6, 0.1);  color: #b45309; }
+    &.state-admitted  { background: rgba(8, 145, 178, 0.1);  color: #0e7490; }
     &.state-running   { background: rgba(79, 70, 229, 0.1);  color: #4338ca; }
+    &.state-evaluating,
+    &.state-retrying  { background: rgba(99, 102, 241, 0.1); color: #4f46e5; }
+    &.state-needs_review { background: rgba(234, 88, 12, 0.1); color: #c2410c; }
     &.state-succeeded { background: rgba(5, 150, 105, 0.1);  color: #047857; }
     &.state-failed    { background: rgba(220, 38, 38, 0.08); color: #b91c1c; }
     &.state-cancelled { background: rgba(100, 116, 139, 0.12); color: #475569; }

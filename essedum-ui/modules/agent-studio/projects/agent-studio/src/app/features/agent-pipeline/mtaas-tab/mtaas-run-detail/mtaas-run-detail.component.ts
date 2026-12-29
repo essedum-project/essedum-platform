@@ -1,10 +1,12 @@
-import { ChangeDetectorRef, Component, Inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { Subscription } from 'rxjs';
 import {
   MtaasProblemDetails,
   MtaasResources,
   MtaasRunDetail,
   MtaasService,
+  isActiveRunState,
   isStoppable,
   mapProblemDetails,
 } from '../mtaas.service';
@@ -15,10 +17,14 @@ import {
   styleUrls: ['./mtaas-run-detail.component.scss'],
   standalone: false,
 })
-export class MtaasRunDetailComponent implements OnInit {
+export class MtaasRunDetailComponent implements OnInit, OnDestroy {
+  private static readonly POLL_MS = 5000;
+
   run: MtaasRunDetail | null = null;
   loading = false;
   problem: MtaasProblemDetails | null = null;
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  private loadSub: Subscription | null = null;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: { runId: string },
@@ -31,6 +37,11 @@ export class MtaasRunDetailComponent implements OnInit {
     this.load();
   }
 
+  ngOnDestroy(): void {
+    this.clearPoll();
+    this.loadSub?.unsubscribe();
+  }
+
   get resources(): MtaasResources | null {
     return this.run
       ? { gpus: this.run.gpus, gpuType: this.run.gpuType, cpu: this.run.cpu, memory: this.run.memory }
@@ -41,21 +52,50 @@ export class MtaasRunDetailComponent implements OnInit {
     return Object.keys(this.run?.params ?? {}).map((key) => ({ key, value: this.run!.params[key] }));
   }
 
-  load(): void {
-    this.loading = true;
-    this.problem = null;
-    this.service.getRun(this.data.runId).subscribe({
+  /** Manual refresh shows the spinner; `silent` auto-refresh (active runs) updates the content in place. */
+  load(silent = false): void {
+    this.clearPoll();
+    this.loadSub?.unsubscribe();
+    if (!silent || !this.run) {
+      this.loading = true;
+      this.problem = null;
+    }
+    this.loadSub = this.service.getRun(this.data.runId).subscribe({
       next: (run) => {
         this.run = run;
         this.loading = false;
+        this.problem = null;
+        this.schedulePoll();
         this.cdr.markForCheck();
       },
       error: (err) => {
-        this.problem = mapProblemDetails(err);
         this.loading = false;
+        if (silent && this.run) {
+          this.schedulePoll(); // keep showing the last state and retry
+        } else {
+          this.problem = mapProblemDetails(err);
+        }
         this.cdr.markForCheck();
       },
     });
+  }
+
+  private schedulePoll(): void {
+    this.clearPoll();
+    if (!this.run || !isActiveRunState(this.run.state)) {
+      return;
+    }
+    this.pollTimer = setTimeout(() => {
+      this.pollTimer = null;
+      this.load(true);
+    }, MtaasRunDetailComponent.POLL_MS);
+  }
+
+  private clearPoll(): void {
+    if (this.pollTimer) {
+      clearTimeout(this.pollTimer);
+      this.pollTimer = null;
+    }
   }
 
   get canStop(): boolean {

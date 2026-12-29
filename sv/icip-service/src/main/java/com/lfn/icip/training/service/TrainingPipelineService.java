@@ -175,7 +175,9 @@ public class TrainingPipelineService {
 			String key = java.net.URI.create(uri).getPath();
 			datasetFile = path(key.substring(key.lastIndexOf('/') + 1));
 		} else {
-			data = export(dataset);
+			StagedDataset staged = stageSelectedDataset(dataset);
+			data = staged.content();
+			datasetFile = staged.fileName();
 		}
 		files.put("inputs/" + datasetFile, data);
 		String root = artifacts.root(projectId, runId);
@@ -184,23 +186,68 @@ public class TrainingPipelineService {
 				execution.mode(), root + "code/", root + "inputs/", datasetFile);
 	}
 
+	private record StagedDataset(String fileName, byte[] content) {}
+
+	/**
+	 * Stages the run's selected dataset without an explicit URI: file-backed datasets (an object in S3/MinIO storage)
+	 * are copied as their original file, every other connector is exported as data.json.
+	 */
+	private StagedDataset stageSelectedDataset(ICIPDataset dataset) {
+		String objectName = datasetObjectName(dataset);
+		if (objectName != null) {
+			try {
+				byte[] raw = datasets.getDataSetService(dataset).getFileDataAsBytes(dataset, objectName);
+				if (raw != null && raw.length > TrainingArtifactStore.MAX_DATA_BYTES) {
+					throw ValidationException.field("dataset.id", "Dataset file exceeds the 64 MiB training snapshot limit");
+				}
+				if (raw != null && raw.length > 0) {
+					return new StagedDataset(safeFileName(objectName), raw);
+				}
+			} catch (ValidationException e) {
+				throw e;
+			} catch (RuntimeException e) {
+				log.warn("Cannot read dataset file {}; exporting the dataset as JSON instead", objectName, e);
+			}
+		}
+		return new StagedDataset("data.json", export(dataset));
+	}
+
+	private String datasetObjectName(ICIPDataset dataset) {
+		String attributes = dataset.getAttributes();
+		if (attributes == null || attributes.isBlank()) {
+			return null;
+		}
+		try {
+			String object = mapper.readTree(attributes).path("object").asText("").trim();
+			return object.isEmpty() || object.endsWith("/") ? null : object;
+		} catch (IOException e) {
+			return null;
+		}
+	}
+
+	static String safeFileName(String objectName) {
+		String name = objectName.substring(objectName.lastIndexOf('/') + 1).replaceAll("[^A-Za-z0-9._-]", "_")
+				.replaceAll("^\\.+", "");
+		return name.isEmpty() ? "data" : name;
+	}
+
 	private byte[] export(ICIPDataset dataset) {
 		try {
 			String exported = datasets.getDataSetService(dataset)
 					.getDatasetData(dataset, new SQLPagination(0, -1, null, 0), DATATYPE.ALL, String.class);
 			if (exported == null || exported.getBytes(StandardCharsets.UTF_8).length > TrainingArtifactStore.MAX_DATA_BYTES) {
-				throw ValidationException.field("pipeline.datasetUri", "Dataset cannot be exported or exceeds 64 MiB; provide a training-storage file");
+				throw ValidationException.field("dataset.id", "Dataset cannot be exported or exceeds the 64 MiB training snapshot limit");
 			}
 			JsonNode data = mapper.readTree(exported);
 			if (data == null || !data.isArray() || data.isEmpty()) {
-				throw ValidationException.field("pipeline.datasetUri",
-						"Dataset connector must export a non-empty JSON array. For other formats, provide a training-storage file");
+				throw ValidationException.field("dataset.id",
+						"The selected dataset has no rows to train on. Pick a dataset that returns data");
 			}
 			return mapper.writeValueAsBytes(data);
 		} catch (SQLException | IOException e) {
 			log.error("Cannot export selected training dataset", e);
-			throw ValidationException.field("pipeline.datasetUri",
-					"Cannot export this dataset. Provide a file in the project's training-storage prefix instead");
+			throw ValidationException.field("dataset.id",
+					"Cannot read the selected dataset; check its connection and try again");
 		}
 	}
 

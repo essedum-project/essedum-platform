@@ -383,6 +383,12 @@ export function isStoppable(state: string | null | undefined): boolean {
   return (MTAAS_STOPPABLE_STATES as string[]).includes(state ?? '');
 }
 
+/** States the backend still moves forward by itself (queue -> admit -> run -> evaluate), so the UI keeps refreshing them. */
+export const MTAAS_ACTIVE_STATES: MtaasRunState[] = ['QUEUED', 'ADMITTED', 'RUNNING', 'EVALUATING', 'RETRYING'];
+export function isActiveRunState(state: string | null | undefined): boolean {
+  return (MTAAS_ACTIVE_STATES as string[]).includes(state ?? '');
+}
+
 /** POST /runs/{id}/stop response (backend ActionResponse); only `state` is used by the UI. */
 export interface MtaasActionResponse {
   operationId?: string;

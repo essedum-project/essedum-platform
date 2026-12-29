@@ -146,7 +146,6 @@ export class MtaasWizardComponent implements OnInit {
       name: ['', Validators.required],
       entrypoint: ['', Validators.required],
       mode: ['SCRIPT', Validators.required],
-      datasetUri: [''],
       paramsJson: ['{}', [Validators.required, jsonObject]],
     });
     this.templateForm = this.fb.group({ templateId: [null, Validators.required] });
@@ -308,7 +307,7 @@ export class MtaasWizardComponent implements OnInit {
       return;
     }
     this.pipelineForm.patchValue({
-      name, mode: 'SCRIPT', entrypoint: '', datasetUri: '',
+      name, mode: 'SCRIPT', entrypoint: '',
       paramsJson: JSON.stringify(pipelineParamDefaults(pipeline.settings), null, 2),
     });
     const files = pipeline.files.filter((f) => f.endsWith('.py'));
@@ -560,11 +559,11 @@ export class MtaasWizardComponent implements OnInit {
       resources: { gpus, gpuType: gpus > 0 && r.gpuType ? r.gpuType : undefined, cpu: r.cpu, memory: r.memory },
       priority: effectivePriority(r.priority, this.priorityCeiling),
       pipelineName: this.pipelineMode ? this.pipelineForm.value.name : this.data?.pipelineName || undefined,
+      // The dataset chosen above is always the run's data; the server stages it (no explicit file URI).
       pipeline: this.pipelineMode ? {
         name: this.pipelineForm.value.name,
         entrypoint: this.pipelineForm.value.entrypoint,
         mode: this.pipelineForm.value.mode,
-        datasetUri: this.pipelineForm.value.datasetUri || undefined,
       } : undefined,
     };
   }

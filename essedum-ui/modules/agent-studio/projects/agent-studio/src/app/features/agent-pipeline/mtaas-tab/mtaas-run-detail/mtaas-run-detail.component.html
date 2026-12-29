@@ -7,8 +7,12 @@
     </div>
   </div>
   <div class="header-actions">
-    <button mat-icon-button (click)="load()" aria-label="Refresh" matTooltip="Refresh"><mat-icon>refresh</mat-icon></button>
-    <button mat-icon-button class="close" (click)="close()" aria-label="Close"><mat-icon>close</mat-icon></button>
+    <button mat-icon-button type="button" class="header-btn" (click)="load()" [disabled]="loading" aria-label="Refresh" matTooltip="Refresh">
+      <mat-icon>refresh</mat-icon>
+    </button>
+    <button mat-icon-button type="button" class="close" (click)="close()" aria-label="Close" matTooltip="Close">
+      <mat-icon>close</mat-icon>
+    </button>
   </div>
 </header>
 
@@ -63,8 +67,8 @@
   <button mat-stroked-button color="warn" type="button" class="stop-btn" *ngIf="canStop" (click)="stop()">
     <mat-icon>stop_circle</mat-icon>&nbsp;Stop run
   </button>
-  <button mat-button type="button" (click)="close()">Close</button>
-  <button mat-flat-button color="primary" type="button" [disabled]="!run" (click)="clone()">
+  <button mat-stroked-button type="button" class="close-btn" (click)="close()">Close</button>
+  <button mat-flat-button color="primary" type="button" class="clone-btn" [disabled]="!run" (click)="clone()">
     <mat-icon>content_copy</mat-icon>&nbsp;Clone as new run
   </button>
 </div>

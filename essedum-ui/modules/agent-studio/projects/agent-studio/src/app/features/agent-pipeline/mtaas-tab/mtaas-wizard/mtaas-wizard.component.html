@@ -126,6 +126,9 @@
             <mat-hint>Content fingerprint recorded with the run</mat-hint>
           </mat-form-field>
         </div>
+        <p class="queue-hint warn" *ngIf="dataParamsForm.get('datasetId')?.hasError('server')" role="alert">
+          {{ dataParamsForm.get('datasetId')?.getError('server') }}
+        </p>
         <p class="queue-hint warn" *ngIf="datasetVersionStale">
           Version {{ dataParamsForm.value.datasetVersion }} is no longer the dataset's current version. Pick the version again.
         </p>
@@ -139,13 +142,10 @@
             <mat-hint>Pre-filled from the saved pipeline; edit or add parameters for this run.</mat-hint>
             <mat-error *ngIf="pipelineForm.get('paramsJson')?.invalid">Enter a valid JSON object, not an array or scalar.</mat-error>
           </mat-form-field>
-          <mat-form-field appearance="fill" class="full">
-            <mat-label>Dataset file URI (optional)</mat-label>
-            <input matInput formControlName="datasetUri" placeholder="s3://training-bucket/project-id/datasets/data.csv">
-            <mat-hint>Leave blank to export the selected dataset as data.json. For other formats, supply a file in this project's training storage.</mat-hint>
-            <mat-error *ngIf="pipelineForm.get('datasetUri')?.hasError('server')">{{ pipelineForm.get('datasetUri')?.getError('server') }}</mat-error>
-          </mat-form-field>
-          <p class="queue-hint muted">The data is copied into the run snapshot (maximum 64 MiB), then staged under /workspace/inputs.</p>
+          <p class="queue-hint muted">
+            The selected dataset is copied into the run snapshot (maximum 64 MiB) and staged under /workspace/inputs;
+            scripts read its path from ESSEDUM_DATASET_PATH.
+          </p>
         </div>
 
         <div class="step-actions">

@@ -2,7 +2,7 @@ import { Location } from '@angular/common';
 import { ChangeDetectorRef, Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
 import { Services } from '@essedum/shared-lib';
 import { finalize, takeUntil } from 'rxjs/operators';
 import { AipGridAction, AipGridColumn } from '../../sharedModule/aip-grid/aip-grid.component';
@@ -12,6 +12,7 @@ import {
   MtaasRunState,
   MtaasService,
   MtaasTemplate,
+  isActiveRunState,
   isStoppable,
   mapProblemDetails,
 } from './mtaas.service';
@@ -91,6 +92,10 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
   private destroy$ = new Subject<void>();
   /** Runs with a stop request in flight, so a double click cannot send two. */
   private stopping = new Set<string>();
+  /** While a listed run is still progressing, the list re-fetches silently so state changes show without a manual refresh. */
+  private static readonly POLL_MS = 5000;
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  private loadSub: Subscription | null = null;
 
   constructor(
     private service: MtaasService,
@@ -127,6 +132,7 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.clearPoll();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -174,11 +180,16 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
     this.filterExpanded = !this.filterExpanded;
   }
 
-  load(): void {
-    this.loading = true;
-    this.error = false;
+  /** `silent` refreshes keep the current rows on screen (no spinner, no error banner) - used by auto-refresh. */
+  load(silent = false): void {
+    this.clearPoll();
+    this.loadSub?.unsubscribe();
+    if (!silent) {
+      this.loading = true;
+      this.error = false;
+    }
     this.persistToUrl();
-    this.service
+    this.loadSub = this.service
       .getRuns({
         state: this.stateFilter,
         templateId: this.templateFilter === '' ? null : this.templateFilter,
@@ -188,7 +199,9 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
-          this.loading = false;
+          if (!silent) {
+            this.loading = false;
+          }
           this.cdr.markForCheck();
         })
       )
@@ -197,11 +210,19 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
           this.runs = res.content;
           this.totalPages = res.totalPages;
           this.totalElements = res.totalElements;
-          this.pageArr = Array.from({ length: this.totalPages }, (_, i) => i);
-          this.hoverStates = this.pageArr.map(() => false);
+          if (this.pageArr.length !== this.totalPages) {
+            this.pageArr = Array.from({ length: this.totalPages }, (_, i) => i);
+            this.hoverStates = this.pageArr.map(() => false);
+          }
+          this.error = false;
           this.rebuildRows();
+          this.schedulePoll();
         },
         error: () => {
+          if (silent) {
+            this.schedulePoll(); // transient failure: keep the rows and try again
+            return;
+          }
           this.runs = [];
           this.rebuildRows();
           this.error = true;
@@ -244,10 +265,12 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
 
   showTemplates(): void {
     this.view = 'templates';
+    this.clearPoll();
   }
 
   showRuns(): void {
     this.view = 'runs';
+    this.load(true);
   }
 
   newRun(data: MtaasWizardData | null = null): void {
@@ -256,18 +279,17 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
       .afterClosed()
       .subscribe((result) => {
         if (result?.run?.runId) {
-          this.openSubmittedRun(result.run.runId);
+          this.showSubmittedRun();
         }
       });
   }
 
-  /** After a submit: show the run list unfiltered from page 1 (the new run is first) and open its detail. */
-  openSubmittedRun(runId: string): void {
+  /** After a submit the wizard already showed the success message: just list the runs unfiltered from page 1 (newest first). */
+  showSubmittedRun(): void {
     this.view = 'runs';
     this.stateFilter = '';
     this.templateFilter = '';
     this.reload();
-    this.viewRun({ runId } as MtaasRun);
   }
 
   viewRun(run: MtaasRun): void {
@@ -279,6 +301,8 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
           this.newRun({ clone: result.clone });
         } else if (result?.stop) {
           this.stopRun(result.stop);
+        } else {
+          this.load(true); // the detail may have shown a newer state than the list
         }
       });
   }
@@ -331,6 +355,28 @@ export class MtaasTabComponent implements OnInit, OnChanges, OnDestroy {
 
   startTemplate(template: MtaasTemplate): void {
     this.newRun({ templateId: template.id });
+  }
+
+  private schedulePoll(): void {
+    this.clearPoll();
+    if (this.view !== 'runs' || !this.runs.some((r) => isActiveRunState(r.state))) {
+      return;
+    }
+    this.pollTimer = setTimeout(() => {
+      this.pollTimer = null;
+      if (typeof document !== 'undefined' && document.hidden) {
+        this.schedulePoll(); // tab in background: wait without hitting the server
+        return;
+      }
+      this.load(true);
+    }, MtaasTabComponent.POLL_MS);
+  }
+
+  private clearPoll(): void {
+    if (this.pollTimer) {
+      clearTimeout(this.pollTimer);
+      this.pollTimer = null;
+    }
   }
 
   /** Run-list state lives in the URL (mtState, mtTemplate, mtPage) so refresh and back keep the same view. */

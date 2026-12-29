@@ -50,11 +50,65 @@
 .detail-actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   gap: 8px;
   padding: 10px 20px;
+  border-top: 1px solid #e2e8f0;
+
+  button {
+    height: 34px;
+    min-width: 88px;
+    padding: 0 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 34px;
+
+    mat-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+      vertical-align: middle;
+    }
+  }
+
+  .close-btn {
+    color: #374151;
+    border-color: #cbd5e1;
+    background: transparent;
+  }
 
   // Keep the destructive action apart from Close / Clone.
   .stop-btn {
     margin-right: auto;
+  }
+}
+
+:host-context(body.header-dark-theme) {
+  .detail-body {
+    color: #e2e8f0;
+
+    h4 { color: #cbd5e1; }
+    .muted { color: #94a3b8; }
+
+    table {
+      th { color: #94a3b8; }
+      th,
+      td { border-bottom-color: rgba(148, 163, 184, 0.15); }
+    }
+  }
+
+  .info-grid .label { color: #94a3b8; }
+
+  .detail-actions {
+    background: #0f172a;
+    border-top-color: rgba(79, 142, 247, 0.12);
+
+    .close-btn {
+      color: #e2e8f0 !important;
+      border-color: rgba(148, 163, 184, 0.4) !important;
+      background: transparent !important;
+
+      &:hover { background: rgba(255, 255, 255, 0.07) !important; }
+    }
   }
 }

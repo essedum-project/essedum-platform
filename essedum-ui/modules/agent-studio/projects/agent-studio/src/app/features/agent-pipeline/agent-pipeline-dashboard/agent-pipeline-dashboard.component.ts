@@ -736,7 +736,7 @@ export class AgentPipelineDashboardComponent implements OnInit, OnChanges, OnDes
       dialogRef.afterClosed().subscribe(result => {
         if (result?.run?.runId) {
           if (this.mtaasTab) {
-            this.mtaasTab.openSubmittedRun(result.run.runId);
+            this.mtaasTab.showSubmittedRun();
           }
         }
       });
