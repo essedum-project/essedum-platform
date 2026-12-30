@@ -20,7 +20,7 @@
         <span class="chip chip--fw">{{ t.framework }}</span>
         <span class="chip" [class.chip--on]="t.enabled" [class.chip--off]="!t.enabled">{{ t.enabled ? 'Enabled' : 'Disabled' }}</span>
       </div>
-      <p class="tpl-desc">{{ t.description }}</p>
+      <p class="tpl-desc" [attr.title]="t.description">{{ t.description }}</p>
       <div class="tpl-res">
         <span class="res-pill"><mat-icon>memory</mat-icon>{{ t.defaultGpus ? t.defaultGpus + ' × ' + (t.defaultGpuType || 'GPU') : 'CPU only' }}</span>
         <span class="res-pill"><mat-icon>developer_board</mat-icon>{{ t.defaultCpu }} vCPU</span>
@@ -30,8 +30,8 @@
         <span class="tag" *ngFor="let tag of t.tags">{{ tag }}</span>
       </div>
       <div class="tpl-actions">
-        <button mat-stroked-button type="button" (click)="details.emit(t)">Details</button>
-        <button mat-flat-button color="primary" type="button" [disabled]="!t.enabled" (click)="startRun.emit(t)">Start run</button>
+        <button mat-stroked-button type="button" class="tpl-btn tpl-btn--details" (click)="details.emit(t)">Details</button>
+        <button mat-flat-button color="primary" type="button" class="tpl-btn tpl-btn--start" [disabled]="!t.enabled" (click)="startRun.emit(t)">Start run</button>
       </div>
     </div>
   </div>

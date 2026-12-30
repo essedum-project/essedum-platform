@@ -14,11 +14,11 @@
 .mtaas-subbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   padding-top: 4px;
 
   &__title {
+    flex: 1 1 auto;
     font-size: 15px;
     font-weight: 600;
   }
