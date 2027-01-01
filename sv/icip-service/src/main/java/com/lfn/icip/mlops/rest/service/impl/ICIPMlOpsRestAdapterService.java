@@ -31,6 +31,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -42,6 +43,7 @@ import com.lfn.icip.dataset.model.ICIPDataset;
 import com.lfn.icip.dataset.model.ICIPDatasource;
 import com.lfn.icip.dataset.service.IICIPDatasourceService;
 import com.lfn.icip.dataset.service.impl.ICIPDatasetPluginsService;
+import com.lfn.icip.icipwebeditor.folder.service.ICIPFolderService;
 import com.lfn.icip.icipwebeditor.model.ICIPMLFederatedModel;
 import com.lfn.icip.icipwebeditor.repository.ICIPMLFederatedModelsRepository;
 import com.lfn.icip.icipwebeditor.service.IICIPMLFederatedModelService;
@@ -72,6 +74,20 @@ public class ICIPMlOpsRestAdapterService {
 
     @Autowired
     private ICIPMLFederatedModelsRepository fedModelRepo;
+
+    /** MinIO read/write for container-deployment models (same connection the Deploy as Container upload uses). */
+    @Autowired
+    @Lazy
+    private ICIPFolderService folderService;
+
+    @Value("${fileserver.minio.url:}")
+    private String minioUrl;
+
+    @Value("${fileserver.minio.access-key:}")
+    private String minioAccessKey;
+
+    @Value("${fileserver.minio.secret-key:}")
+    private String minioSecretKey;
 
     /**
      * The Constant logger.
@@ -435,6 +451,11 @@ public class ICIPMlOpsRestAdapterService {
                 return new ResponseEntity<>(null, HttpStatus.NOT_FOUND);
             }
             ICIPMLFederatedModel iCIPMLFederatedModel = iCIPMLFederatedModels.getFirst();
+            if (iCIPMLFederatedModel.getDatasource() == null || iCIPMLFederatedModel.getDatasource().isBlank()) {
+                // A model registered from a container deployment has no stored datasource; its file is read from the
+                // MinIO the deployment's source was uploaded to.
+                return containerModelFile(iCIPMLFederatedModel, fileName);
+            }
             datasource = datasourceService.getDatasource(iCIPMLFederatedModel.getDatasource(), org);
             datasetForModel.setDatasource(datasource);
             datasetForModel.setOrganization(org);
@@ -472,6 +493,47 @@ public class ICIPMlOpsRestAdapterService {
             return new ResponseEntity<>(fileBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
             logger.error("EXCEPTION:", e);
+            return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * The file of a container-deployment model: the zip its attributes (bucket, path, object) point to, read from MinIO
+     * with the connection the upload used. Only that recorded file can be downloaded, whatever {@code fileName} asks for.
+     */
+    private ResponseEntity<byte[]> containerModelFile(ICIPMLFederatedModel model, String fileName) {
+        try {
+            org.json.JSONObject attributes = new org.json.JSONObject(
+                    model.getAttributes() == null || model.getAttributes().isBlank() ? "{}" : model.getAttributes());
+            String bucket = attributes.optString("bucket", "");
+            String path = attributes.optString("path", "");
+            String object = attributes.optString("object", "");
+            if (bucket.isBlank() || path.isBlank() || object.isBlank()) {
+                logger.error("Model {} has no datasource and no file location to download", model.getModelName());
+                return new ResponseEntity<>(null, HttpStatus.NOT_FOUND);
+            }
+            String key = path + "/" + object;
+            if (!key.equals(fileName) && !(bucket + "/" + key).equals(fileName)) {
+                logger.warn("Refused download of {} for model {}: it is not the file the model records", fileName,
+                        model.getModelName());
+                return new ResponseEntity<>(null, HttpStatus.NOT_FOUND);
+            }
+            if (minioUrl == null || minioUrl.isBlank() || minioAccessKey == null || minioAccessKey.isBlank()
+                    || minioSecretKey == null || minioSecretKey.isBlank()) {
+                logger.error("MinIO is not configured (fileserver.minio.*); cannot download the file of model {}",
+                        model.getModelName());
+                return new ResponseEntity<>(null, HttpStatus.SERVICE_UNAVAILABLE);
+            }
+            byte[] bytes = folderService.getObjectFromMinIO(bucket, key, minioUrl, minioAccessKey, minioSecretKey);
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+            headers.setContentLength(bytes.length);
+            headers.set(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''"
+                    + java.net.URLEncoder.encode(object, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20"));
+            headers.setCacheControl("no-cache, no-store, must-revalidate");
+            return new ResponseEntity<>(bytes, headers, HttpStatus.OK);
+        } catch (Exception e) {
+            logger.error("Could not download the file of model {}: {}", model.getModelName(), e.getMessage(), e);
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }

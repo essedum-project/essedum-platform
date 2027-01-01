@@ -23,6 +23,7 @@ import com.lfn.icip.icipwebeditor.model.dto.ICIPAiAgentScriptDTO;
 import com.lfn.icip.icipwebeditor.service.IICIPAiAgentService;
 import com.lfn.icip.icipwebeditor.service.impl.ICIPBinaryFilesService;
 import io.minio.BucketExistsArgs;
+import io.minio.GetObjectArgs;
 import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
@@ -807,6 +808,22 @@ public class ICIPFolderService {
             logger.error("Failed to export and push to MinIO for cname: {}, org: {}. Error: {}",
                     cname, org, e.getMessage(), e);
             return false;
+        }
+    }
+
+    /**
+     * Reads one object from MinIO with an explicit connection; the counterpart of
+     * {@link #pushZipToMinIO(MultipartFile, byte[], String, String, String, String, String, String, String)}.
+     *
+     * @return the object's bytes
+     * @throws Exception if the connection fails or the object does not exist
+     */
+    public byte[] getObjectFromMinIO(String bucketName, String objectKey, String minioUrl, String minioAccessKey,
+            String minioSecretKey) throws Exception {
+        MinioClient minioClient = buildMinioClient(minioUrl, minioAccessKey, minioSecretKey);
+        try (InputStream in = minioClient.getObject(
+                GetObjectArgs.builder().bucket(bucketName).object(objectKey).build())) {
+            return in.readAllBytes();
         }
     }
 

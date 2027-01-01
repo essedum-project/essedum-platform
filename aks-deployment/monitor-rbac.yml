@@ -1,0 +1,185 @@
+# Access for icip-service (default service account in aipns) to the container deployments it shows in the
+# Deployment monitor tab: read (get/list) everywhere, get on pods/log for the Monitor tab's log stream, plus patch
+# on deployments so Stop/Resume can scale them.
+# Apply once: kubectl apply -f monitor-rbac.yml
+# (Verify with a real request, not `kubectl auth can-i`, which wrongly answers yes for pods/log on AKS:
+#  kubectl get --raw "/api/v1/namespaces/<ns>/pods/<pod>/log?tailLines=1" --as=system:serviceaccount:aipns:default)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployment-monitor-reader
+  namespace: vibe-pipelines
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["patch"]
+  - apiGroups: [""]
+    resources: ["pods", "events"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deployment-monitor-reader
+  namespace: vibe-pipelines
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: aipns
+roleRef:
+  kind: Role
+  name: deployment-monitor-reader
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployment-monitor-reader
+  namespace: vibe-training
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["patch"]
+  - apiGroups: [""]
+    resources: ["pods", "events"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deployment-monitor-reader
+  namespace: vibe-training
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: aipns
+roleRef:
+  kind: Role
+  name: deployment-monitor-reader
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployment-monitor-reader
+  namespace: vibe-agents
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["patch"]
+  - apiGroups: [""]
+    resources: ["pods", "events"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deployment-monitor-reader
+  namespace: vibe-agents
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: aipns
+roleRef:
+  kind: Role
+  name: deployment-monitor-reader
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployment-monitor-reader
+  namespace: vibe-apps
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["patch"]
+  - apiGroups: [""]
+    resources: ["pods", "events"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deployment-monitor-reader
+  namespace: vibe-apps
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: aipns
+roleRef:
+  kind: Role
+  name: deployment-monitor-reader
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployment-monitor-reader
+  namespace: vibe-mcp
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["patch"]
+  - apiGroups: [""]
+    resources: ["pods", "events"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deployment-monitor-reader
+  namespace: vibe-mcp
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: aipns
+roleRef:
+  kind: Role
+  name: deployment-monitor-reader
+  apiGroup: rbac.authorization.k8s.io

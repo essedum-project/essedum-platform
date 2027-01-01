@@ -24,6 +24,17 @@
   p  { margin: 2px 0 0; font-size: 12px; color: #6b7280; }
   .header-actions {
     display: flex; align-items: center; gap: 4px;
+    // The shell's global `.close { top:-28px; right:-8px; border; background }` (common-app-styles.css) would
+    // otherwise push the relatively-positioned icon button out of the header; neutralise it for header buttons.
+    .mat-mdc-icon-button {
+      top: auto; right: auto;
+      width: 36px; height: 36px; padding: 6px; line-height: 1;
+      border: none; border-radius: 50%; background: transparent;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #6b7280;
+      mat-icon { font-size: 20px; width: 20px; height: 20px; }
+      &:hover:not([disabled]) { color: #374151; background: rgba(0,0,0,0.05); }
+    }
   }
   .close {
     color: #9ca3af !important;
@@ -187,6 +198,10 @@
     border-bottom-color: rgba(79,142,247,0.12);
     h2 { color: #f1f5f9; }
     p  { color: #94a3b8; }
+    .header-actions .mat-mdc-icon-button {
+      color: #94a3b8 !important;
+      &:hover:not([disabled]) { color: #e2e8f0 !important; background: rgba(255,255,255,0.08); }
+    }
   }
   .wizard-shell, .agent-setup-screen { background: #0f172a !important; }
   .step-title { color: #cbd5e1; mat-icon { color: #a78bfa !important; } }

@@ -1189,14 +1189,7 @@ ${attrs.loraRank ? `- LoRA Rank: ${attrs.loraRank}\n- LoRA Alpha: ${attrs.loraAl
 ${attrs.maxLen ? `- Max Sequence Length: ${attrs.maxLen}` : ''}
 ${dataSection}
 ## Implementation Requirements
-1. CRITICAL — At the very top of the file (before any other code), include a dependency auto-installation block:
-   \`\`\`python
-   import subprocess, sys
-   _WIZARD_PIPELINE_DEPS = ['pandas', 'numpy', 'scikit-learn', ...ALL other packages...]
-   subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--quiet', '--disable-pip-version-check'] + _WIZARD_PIPELINE_DEPS)
-   \`\`\`
-   List every non-stdlib package used. Do NOT include 'essedum'.
-   NEVER include standard library modules — these are already built into Python and will cause pip to fail: pickle, os, sys, io, json, re, time, datetime, collections, functools, itertools, pathlib, typing, dataclasses, abc, copy, math, random, hashlib, base64, urllib, http, logging, warnings, traceback, inspect, struct, string, enum, contextlib, threading, subprocess, shutil, tempfile, uuid, argparse, configparser, csv, gzip, zipfile, statistics, operator, heapq, bisect, array, queue, socket.
+1. CRITICAL — Do NOT install packages from the script: no \`pip install\` block and no subprocess call to pip. The libraries must already be in the runtime image.
 2. SECURITY — NON-NEGOTIABLE — STRICTLY ENFORCED:
    - The script MUST NOT contain any API keys, passwords, access tokens, secret keys, credentials, connection strings, or any sensitive value.
    - The script MUST NOT import or use boto3, minio, sqlalchemy, psycopg2, pymysql, requests, httpx, or any networking/database/storage library.
@@ -1235,7 +1228,7 @@ ${dataSection}
     logger.info('Model saved to ' + os.path.join(_out_dir, 'model.pkl'))
     Do NOT hard-code an absolute path. Do NOT skip this step.
 10. LOGGING — mandatory:
-    - After pip install block add:
+    - At the top of the file add:
       import logging
       logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(message)s')
       logger = logging.getLogger(__name__)
@@ -1260,6 +1253,9 @@ Return the full Python script inside a fenced \`\`\`python block.`;
    * Guarantees all packages are available in the executor environment.
    */
   private injectDepsIfMissing(code: string): string {
+    // Training pods cannot install packages at run time.
+    if (this.model.kind === 'training-job') return code;
+
     const STDLIB = new Set([
       'os', 'sys', 'io', 'json', 're', 'time', 'datetime', 'collections',
       'functools', 'itertools', 'pathlib', 'typing', 'dataclasses', 'abc',

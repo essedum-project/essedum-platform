@@ -773,7 +773,8 @@ def container_deploy_with_zip():
     env_vars_raw = request.form.get('env_vars', '[]')
     secrets_raw = request.form.get('secrets', '[]')
 
-    file_path = f"ai-pipeline-scripts/{deployment_name}/{deployment_name}.zip"
+    # Random folder per deploy so each deployment's source is kept separately and can be downloaded by key.
+    file_path = f"ai-pipeline-scripts/{uuid.uuid4()}/{deployment_name}.zip"
     try:
         import boto3
         from io import BytesIO

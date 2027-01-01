@@ -1,0 +1,36 @@
+<div class="quota-card">
+  <div class="quota-card__header">
+    <h3>Project quota &amp; queue</h3>
+    <span class="muted" *ngIf="quota">{{ queuedRuns }} run(s) queued</span>
+  </div>
+
+  <ng-container *ngIf="quota; else noQuota">
+    <div class="quota-row">
+      <div class="quota-row__head"><span>GPU in use</span><span>{{ gpuLabel }}</span></div>
+      <mat-progress-bar mode="determinate" [value]="gpuPercent"></mat-progress-bar>
+    </div>
+
+    <div class="quota-stats">
+      <div class="stat">
+        <div class="stat__label">Priority ceiling</div>
+        <div class="stat__value">{{ quota.priorityCeiling }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat__label">Queued runs</div>
+        <div class="stat__value">{{ queuedRuns }}</div>
+      </div>
+      <div class="stat" *ngIf="quota.gpuHoursMonth != null">
+        <div class="stat__label">GPU-hours / month</div>
+        <div class="stat__value">{{ quota.gpuHoursMonth }}</div>
+      </div>
+      <div class="stat" *ngIf="queuePosition != null">
+        <div class="stat__label">Expected queue position</div>
+        <div class="stat__value">#{{ queuePosition }}</div>
+      </div>
+    </div>
+  </ng-container>
+
+  <ng-template #noQuota>
+    <p class="muted">{{ emptyMessage }}</p>
+  </ng-template>
+</div>

@@ -37,6 +37,7 @@
                   </mat-icon>
                   <span class="status-label">{{ approvalStatus }}</span>
                 </div>
+                <span *ngIf="hasApprovalComments()" class="pipeline-approval-comments" [title]="getApprovalComments()">Comments: {{ getApprovalComments() }}</span>
 
                 <!-- Submit for Approval Button -->
                 <div class="approval-button-container" *ngIf="isOwnPipeline()">
@@ -664,6 +665,13 @@
                       </mat-tab-group>
                     </div>
                   </div>
+                </div>
+              </mat-tab>
+
+              <mat-tab class="lfx-u-header-xl">
+                <ng-template mat-tab-label>Monitor</ng-template>
+                <div class="tab-content cdeploy-tab">
+                  <app-deployment-monitor [deploymentId]="monitorDeploymentId" [deployed]="containerDeployStatus === 'success'"></app-deployment-monitor>
                 </div>
               </mat-tab>
             </mat-tab-group>

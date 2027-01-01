@@ -1904,7 +1904,7 @@ export class Services {
   //modal-edit-canvas
   update(streaming_services: StreamingServices): Observable<StreamingServices> {
     try {
-      streaming_services.organization = sessionStorage.getItem('organization');
+      streaming_services.organization = streaming_services.organization || sessionStorage.getItem('organization');
       const body = JSON.stringify(streaming_services);
       if (streaming_services.json_content) {
         const jsonContent = JSON.parse(streaming_services.json_content);
@@ -2208,9 +2208,10 @@ export class Services {
     isLocal?: any,
     datasource?: any,
     params?: any,
-    workerlogId?: any
+    workerlogId?: any,
+    organization?: string
   ): Observable<any> {
-    const org = sessionStorage.getItem('organization');
+    const org = organization || sessionStorage.getItem('organization');
     if (isLocal == undefined || isLocal == null || isLocal == '') {
       isLocal = 'true';
     }
@@ -2253,8 +2254,8 @@ export class Services {
       }));
   }
 
-  deployPipelineAsContainer(cname: string): Observable<any> {
-    const org = sessionStorage.getItem('organization');
+  deployPipelineAsContainer(cname: string, organization?: string): Observable<any> {
+    const org = organization || sessionStorage.getItem('organization');
     return this.https
       .get(this.dataUrl + '/service/v1/pipeline/deploy/' + cname + '/' + org, { responseType: 'text' })
       .pipe(map((response) => response))

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- Dev/test seed: one K8s GPU compute target and a demo quota (project 1, 8 GPUs).
+         Both are skipped when the target already exists. -->
+    <changeSet id="training-002-seed-compute-target" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM compute_target WHERE name = 'k8s-gpu-default'</sqlCheck>
+        </preConditions>
+        <insert tableName="compute_target">
+            <column name="name" value="k8s-gpu-default"/>
+            <column name="type" value="K8S_GPU"/>
+            <column name="executor_url" value="http://py-job-k8s-training-executer:5010"/>
+            <column name="config" value="{&quot;namespace&quot;: &quot;vibe-training&quot;}"/>
+            <column name="status" value="UNREACHABLE"/>
+            <column name="enabled" valueNumeric="1"/>
+            <column name="row_version" valueNumeric="0"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="training-002-seed-demo-quota" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM gpu_quota WHERE project_id = 1 AND compute_target_id = (SELECT id FROM compute_target WHERE name = 'k8s-gpu-default')</sqlCheck>
+        </preConditions>
+        <insert tableName="gpu_quota">
+            <column name="project_id" valueNumeric="1"/>
+            <column name="compute_target_id" valueComputed="(SELECT id FROM compute_target WHERE name = 'k8s-gpu-default')"/>
+            <column name="max_concurrent_gpus" valueNumeric="8"/>
+            <column name="priority_ceiling" valueNumeric="50"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MTaaS training configuration and submission (Frontend Developer 1 stories ANG-M-01..05):
+  - training_run.organization: the dataset is looked up by name + organization at submit.
+  - training_idempotency.request_hash: a reused Idempotency-Key with a different body is a 409.
+  - Named permission training:run for POST /api/aip/training/runs, with its API row and role mappings.
+  Every changeset is guarded so it is safe on a partial database.
+-->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <changeSet id="training-005-training_run-organization" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="training_run" columnName="organization"/></not>
+        </preConditions>
+        <addColumn tableName="training_run">
+            <column name="organization" type="VARCHAR(128)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="training-005-training_idempotency-request_hash" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="training_idempotency" columnName="request_hash"/></not>
+        </preConditions>
+        <addColumn tableName="training_idempotency">
+            <column name="request_hash" type="VARCHAR(64)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <!-- The API row lets a role holding training:run pass the URL-level check (CustomAuthorizationManager);
+         TrainingPermissions then checks the name itself in TrainingRunController.submit. -->
+    <changeSet id="training-005-permission-training-run" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM usm_permissions WHERE module = 'cip' AND permission = 'training:run'</sqlCheck>
+        </preConditions>
+        <sql splitStatements="true" stripComments="true">
+            INSERT INTO usm_permissions (module, permission) VALUES ('cip', 'training:run');
+            INSERT INTO usm_permission_api (api, TYPE, is_whitelisted, DESCRIPTION, permission_id)
+            SELECT '/api/aip/training/runs', 'POST', 0, 'MTaaS submit run', MAX(id) FROM usm_permissions WHERE module = 'cip' AND permission = 'training:run';
+            INSERT INTO usm_role_permissions (permission, role) SELECT MAX(p.id), r.id FROM usm_permissions p, usm_role r WHERE p.module = 'cip' AND p.permission = 'training:run' AND r.project_id IS NULL AND r.name IN ('IT Portfolio Manager', 'Developer', 'Admin', 'Portfolio Admin', 'Project Admin') GROUP BY r.id;
+        </sql>
+    </changeSet>
+</databaseChangeLog>

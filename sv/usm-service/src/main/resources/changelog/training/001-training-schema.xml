@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- ============================================================
+         MTaaS training orchestration schema (MySQL 8).
+         One createTable changeSet per table; foreign keys and indexes follow in their own changeSets.
+         Every changeSet is guarded with tableExists/columnExists so re-running on a partial DB is safe.
+         ============================================================ -->
+
+    <!-- 1. training_template -->
+    <changeSet id="training-001-training_template" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="training_template"/></not></preConditions>
+        <createTable tableName="training_template">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="name" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="version" type="INT"><constraints nullable="false"/></column>
+            <column name="framework" type="VARCHAR(24)"><constraints nullable="false"/></column>
+            <column name="image" type="VARCHAR(512)"><constraints nullable="false"/></column>
+            <column name="entrypoint" type="VARCHAR(512)"/>
+            <column name="param_schema" type="JSON"><constraints nullable="false"/></column>
+            <column name="workflow_def" type="JSON"><constraints nullable="false"/></column>
+            <column name="default_resources" type="JSON"/>
+            <column name="eval_gates" type="JSON"/>
+            <column name="retry_policy" type="JSON"/>
+            <column name="project_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="created_by" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="created_at" type="DATETIME(3)" defaultValueComputed="CURRENT_TIMESTAMP(3)"><constraints nullable="false"/></column>
+            <column name="updated_at" type="DATETIME(3)" defaultValueComputed="CURRENT_TIMESTAMP(3)"><constraints nullable="false"/></column>
+            <column name="active" type="TINYINT(1)" defaultValueNumeric="1"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="training_template" columnNames="name, version" constraintName="uk_template_name_version"/>
+        <createIndex tableName="training_template" indexName="idx_template_project">
+            <column name="project_id"/><column name="active"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- 2. compute_target -->
+    <changeSet id="training-001-compute_target" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="compute_target"/></not></preConditions>
+        <createTable tableName="compute_target">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="name" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="type" type="VARCHAR(24)"><constraints nullable="false"/></column>
+            <column name="executor_url" type="VARCHAR(512)"><constraints nullable="false"/></column>
+            <column name="config" type="JSON"/>
+            <column name="credential_ref" type="VARCHAR(255)"/>
+            <column name="status" type="VARCHAR(16)" defaultValue="UNREACHABLE"><constraints nullable="false"/></column>
+            <column name="last_checked_at" type="DATETIME(3)"/>
+            <column name="enabled" type="TINYINT(1)" defaultValueNumeric="1"><constraints nullable="false"/></column>
+            <column name="row_version" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="created_at" type="DATETIME(3)" defaultValueComputed="CURRENT_TIMESTAMP(3)"><constraints nullable="false"/></column>
+            <column name="updated_at" type="DATETIME(3)" defaultValueComputed="CURRENT_TIMESTAMP(3)"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="compute_target" columnNames="name" constraintName="uk_target_name"/>
+    </changeSet>
+
+    <!-- 3. gpu_quota -->
+    <changeSet id="training-001-gpu_quota" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="gpu_quota"/></not></preConditions>
+        <createTable tableName="gpu_quota">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="project_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="compute_target_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="max_concurrent_gpus" type="INT"><constraints nullable="false"/></column>
+            <column name="priority_ceiling" type="SMALLINT" defaultValueNumeric="50"><constraints nullable="false"/></column>
+            <column name="gpu_hours_month" type="INT"/>
+            <column name="created_at" type="DATETIME(3)" defaultValueComputed="CURRENT_TIMESTAMP(3)"><constraints nullable="false"/></column>
+            <column name="updated_at" type="DATETIME(3)" defaultValueComputed="CURRENT_TIMESTAMP(3)"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="gpu_quota" columnNames="project_id, compute_target_id" constraintName="uk_quota_project_target"/>
+    </changeSet>
+
+    <!-- 4. training_run -->
+    <changeSet id="training-001-training_run" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="training_run"/></not></preConditions>
+        <createTable tableName="training_run">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="run_uuid" type="CHAR(36)"><constraints nullable="false"/></column>
+            <column name="project_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="template_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="template_version" type="INT"><constraints nullable="false"/></column>
+            <column name="compute_target_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="dataset_id" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="dataset_version" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="params" type="JSON"><constraints nullable="false"/></column>
+            <column name="resources" type="JSON"><constraints nullable="false"/></column>
+            <column name="priority" type="SMALLINT" defaultValueNumeric="50"><constraints nullable="false"/></column>
+            <column name="state" type="VARCHAR(24)"><constraints nullable="false"/></column>
+            <column name="current_attempt" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="resume_checkpoint_id" type="BIGINT"/>
+            <column name="failure_reason" type="VARCHAR(1024)"/>
+            <column name="callback_token_hash" type="CHAR(64)"/>
+            <column name="registration_state" type="VARCHAR(24)" defaultValue="NOT_APPLICABLE"><constraints nullable="false"/></column>
+            <column name="registered_model_id" type="BIGINT"/>
+            <column name="registration_failure" type="VARCHAR(1024)"/>
+            <column name="queued_at" type="DATETIME(3)"><constraints nullable="false"/></column>
+            <column name="admitted_at" type="DATETIME(3)"/>
+            <column name="started_at" type="DATETIME(3)"/>
+            <column name="ended_at" type="DATETIME(3)"/>
+            <column name="created_by" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="row_version" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="training_run" columnNames="run_uuid" constraintName="uk_training_run_uuid"/>
+        <createIndex tableName="training_run" indexName="idx_run_queue">
+            <column name="compute_target_id"/><column name="state"/><column name="priority"/><column name="queued_at"/>
+        </createIndex>
+        <createIndex tableName="training_run" indexName="idx_run_project">
+            <column name="project_id"/><column name="state"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- 5. run_attempt -->
+    <changeSet id="training-001-run_attempt" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="run_attempt"/></not></preConditions>
+        <createTable tableName="run_attempt">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="run_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="attempt_no" type="INT"><constraints nullable="false"/></column>
+            <column name="executor_task_id" type="VARCHAR(128)"/>
+            <column name="state" type="VARCHAR(24)"><constraints nullable="false"/></column>
+            <column name="exit_reason" type="VARCHAR(64)"/>
+            <column name="failure_reason" type="VARCHAR(1024)"/>
+            <column name="started_at" type="DATETIME(3)"/>
+            <column name="ended_at" type="DATETIME(3)"/>
+            <column name="created_at" type="DATETIME(3)" defaultValueComputed="CURRENT_TIMESTAMP(3)"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="run_attempt" columnNames="run_id, attempt_no" constraintName="uk_attempt_run_no"/>
+        <createIndex tableName="run_attempt" indexName="idx_attempt_task">
+            <column name="executor_task_id"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- 6. run_step -->
+    <changeSet id="training-001-run_step" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="run_step"/></not></preConditions>
+        <createTable tableName="run_step">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="run_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="attempt_no" type="INT"><constraints nullable="false"/></column>
+            <column name="step_name" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="state" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="cache_key" type="CHAR(64)"/>
+            <column name="cache_hit" type="TINYINT(1)" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="output_uri" type="VARCHAR(1024)"/>
+            <column name="started_at" type="DATETIME(3)"/>
+            <column name="ended_at" type="DATETIME(3)"/>
+        </createTable>
+        <createIndex tableName="run_step" indexName="idx_step_run">
+            <column name="run_id"/><column name="attempt_no"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- 7. run_checkpoint -->
+    <changeSet id="training-001-run_checkpoint" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="run_checkpoint"/></not></preConditions>
+        <createTable tableName="run_checkpoint">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="run_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="global_step" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="epoch" type="INT"/>
+            <column name="uri" type="VARCHAR(1024)"><constraints nullable="false"/></column>
+            <column name="manifest_sha256" type="CHAR(64)"><constraints nullable="false"/></column>
+            <column name="size_bytes" type="BIGINT"/>
+            <column name="metrics" type="JSON"/>
+            <column name="is_best" type="TINYINT(1)" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="deleted_at" type="DATETIME(3)"/>
+            <column name="created_at" type="DATETIME(3)" defaultValueComputed="CURRENT_TIMESTAMP(3)"><constraints nullable="false"/></column>
+        </createTable>
+        <createIndex tableName="run_checkpoint" indexName="idx_ckpt_run_step">
+            <column name="run_id"/><column name="global_step"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- 8. run_metric -->
+    <changeSet id="training-001-run_metric" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="run_metric"/></not></preConditions>
+        <createTable tableName="run_metric">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="run_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="name" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="global_step" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="value" type="DOUBLE"><constraints nullable="false"/></column>
+            <column name="ts" type="DATETIME(3)"><constraints nullable="false"/></column>
+        </createTable>
+        <createIndex tableName="run_metric" indexName="idx_metric_run_name_step">
+            <column name="run_id"/><column name="name"/><column name="global_step"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- 9. step_cache -->
+    <changeSet id="training-001-step_cache" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="step_cache"/></not></preConditions>
+        <createTable tableName="step_cache">
+            <column name="cache_key" type="CHAR(64)"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="project_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="output_uri" type="VARCHAR(1024)"><constraints nullable="false"/></column>
+            <column name="producer_run_id" type="BIGINT"/>
+            <column name="size_bytes" type="BIGINT"/>
+            <column name="last_hit_at" type="DATETIME(3)"/>
+            <column name="created_at" type="DATETIME(3)" defaultValueComputed="CURRENT_TIMESTAMP(3)"><constraints nullable="false"/></column>
+        </createTable>
+        <createIndex tableName="step_cache" indexName="idx_cache_project">
+            <column name="project_id"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- 10. lineage_node (unique index on a 255-char prefix of ref, which Liquibase cannot express: raw SQL) -->
+    <changeSet id="training-001-lineage_node" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="lineage_node"/></not></preConditions>
+        <createTable tableName="lineage_node">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="kind" type="VARCHAR(24)"><constraints nullable="false"/></column>
+            <column name="ref" type="VARCHAR(512)"><constraints nullable="false"/></column>
+            <column name="attributes" type="JSON"/>
+            <column name="created_at" type="DATETIME(3)" defaultValueComputed="CURRENT_TIMESTAMP(3)"><constraints nullable="false"/></column>
+        </createTable>
+        <sql>CREATE UNIQUE INDEX uk_node_kind_ref ON lineage_node (kind, ref(255))</sql>
+    </changeSet>
+
+    <!-- 11. lineage_edge -->
+    <changeSet id="training-001-lineage_edge" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="lineage_edge"/></not></preConditions>
+        <createTable tableName="lineage_edge">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="from_node_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="to_node_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="relation" type="VARCHAR(24)"><constraints nullable="false"/></column>
+            <column name="created_at" type="DATETIME(3)" defaultValueComputed="CURRENT_TIMESTAMP(3)"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="lineage_edge" columnNames="from_node_id, to_node_id, relation" constraintName="uk_edge"/>
+        <createIndex tableName="lineage_edge" indexName="idx_edge_to">
+            <column name="to_node_id"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- 12. training_run_event: append-only event log. idempotency_key is added beyond the design DDL
+         because RunEventIngestor must dedupe replayed SDK events on it. -->
+    <changeSet id="training-001-training_run_event" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="training_run_event"/></not></preConditions>
+        <createTable tableName="training_run_event">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="run_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="sequence" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="type" type="VARCHAR(32)"><constraints nullable="false"/></column>
+            <column name="state" type="VARCHAR(24)"/>
+            <column name="payload" type="JSON"/>
+            <column name="idempotency_key" type="VARCHAR(160)"><constraints nullable="false"/></column>
+            <column name="ts" type="DATETIME(3)"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="training_run_event" columnNames="run_id, sequence" constraintName="uk_event_run_seq"/>
+        <addUniqueConstraint tableName="training_run_event" columnNames="idempotency_key" constraintName="uk_event_idempotency_key"/>
+    </changeSet>
+
+    <!-- 13. training_idempotency: replays stop / resume / registration-retry responses -->
+    <changeSet id="training-001-training_idempotency" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="training_idempotency"/></not></preConditions>
+        <createTable tableName="training_idempotency">
+            <column name="idempotency_key" type="VARCHAR(128)"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="run_id" type="BIGINT"/>
+            <column name="operation" type="VARCHAR(32)"><constraints nullable="false"/></column>
+            <column name="response_json" type="JSON"><constraints nullable="false"/></column>
+            <column name="created_at" type="DATETIME(3)" defaultValueComputed="CURRENT_TIMESTAMP(3)"><constraints nullable="false"/></column>
+        </createTable>
+    </changeSet>
+
+    <!-- ============================================================
+         Foreign keys (added after all tables exist)
+         ============================================================ -->
+    <changeSet id="training-001-foreign-keys" author="essedum-mtaas">
+        <addForeignKeyConstraint constraintName="fk_quota_target" baseTableName="gpu_quota" baseColumnNames="compute_target_id"
+                                 referencedTableName="compute_target" referencedColumnNames="id"/>
+        <addForeignKeyConstraint constraintName="fk_run_template" baseTableName="training_run" baseColumnNames="template_id"
+                                 referencedTableName="training_template" referencedColumnNames="id"/>
+        <addForeignKeyConstraint constraintName="fk_run_target" baseTableName="training_run" baseColumnNames="compute_target_id"
+                                 referencedTableName="compute_target" referencedColumnNames="id"/>
+        <addForeignKeyConstraint constraintName="fk_attempt_run" baseTableName="run_attempt" baseColumnNames="run_id"
+                                 referencedTableName="training_run" referencedColumnNames="id"/>
+        <addForeignKeyConstraint constraintName="fk_step_run" baseTableName="run_step" baseColumnNames="run_id"
+                                 referencedTableName="training_run" referencedColumnNames="id"/>
+        <addForeignKeyConstraint constraintName="fk_ckpt_run" baseTableName="run_checkpoint" baseColumnNames="run_id"
+                                 referencedTableName="training_run" referencedColumnNames="id"/>
+        <addForeignKeyConstraint constraintName="fk_metric_run" baseTableName="run_metric" baseColumnNames="run_id"
+                                 referencedTableName="training_run" referencedColumnNames="id"/>
+        <addForeignKeyConstraint constraintName="fk_edge_from" baseTableName="lineage_edge" baseColumnNames="from_node_id"
+                                 referencedTableName="lineage_node" referencedColumnNames="id"/>
+        <addForeignKeyConstraint constraintName="fk_edge_to" baseTableName="lineage_edge" baseColumnNames="to_node_id"
+                                 referencedTableName="lineage_node" referencedColumnNames="id"/>
+        <addForeignKeyConstraint constraintName="fk_event_run" baseTableName="training_run_event" baseColumnNames="run_id"
+                                 referencedTableName="training_run" referencedColumnNames="id"/>
+    </changeSet>
+
+</databaseChangeLog>

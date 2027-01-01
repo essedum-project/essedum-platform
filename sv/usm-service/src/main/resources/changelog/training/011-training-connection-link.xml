@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Links a connection (mldatasource row) to a compute target, and records the connection a run was submitted with.
+  Picking the connection in the run wizard selects its compute target; no connection credentials are sent anywhere.
+  Guarded so it is safe to re-run on a partial database.
+-->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <changeSet id="training-011-compute_target-connection_id" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="compute_target" columnName="connection_id"/></not>
+        </preConditions>
+        <addColumn tableName="compute_target">
+            <column name="connection_id" type="INT">
+                <constraints nullable="true" unique="true" uniqueConstraintName="uq_compute_target_connection"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="training-011-training_run-connection_id" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="training_run" columnName="connection_id"/></not>
+        </preConditions>
+        <addColumn tableName="training_run">
+            <column name="connection_id" type="INT">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

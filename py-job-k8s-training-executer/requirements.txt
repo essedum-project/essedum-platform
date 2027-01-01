@@ -1,0 +1,7 @@
+flask>=3.0
+flask_swagger_ui
+kubernetes>=29.0.0
+boto3==1.34.117
+requests
+gunicorn
+pytest

@@ -149,6 +149,9 @@ public class ICIPPipelineNewController {
 			@PathVariable(name = "org") String org) {
 		logger.info("Container deploy requested for pipeline: {}", cname);
 		ICIPStreamingServices ss = streamingServicesService.getICIPStreamingServices(cname, org);
+		if (ss == null) {
+			return new ResponseEntity<>("Pipeline " + cname + " not found in " + org, HttpStatus.NOT_FOUND);
+		}
 		return pipelineService.createJob(ss.getType(), cname, ss.getAlias(), org, "container", null,
 				ICIPUtils.generateCorrelationId(), 0, null, "");
 	}

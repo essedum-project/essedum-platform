@@ -20,11 +20,13 @@ spec:
         resources:
           requests:
             cpu: "200m"
-            memory: "384Mi"
+            memory: "512Mi"
           limits:
             cpu: "1000m"
-            memory: "1024Mi"
+            memory: "1536Mi"
         env:
+        - name: JAVA_OPTS
+          value: "-Xms256m -Xmx768m -XX:+UseContainerSupport -XX:MaxRAMPercentage=50.0"
         - name: MYSQL_DATASOURCE_URL
           valueFrom:
             secretKeyRef:
@@ -45,19 +47,38 @@ spec:
         - name: OAUTH2_ISSUER_URI
           value: "${OAUTH2_ISSUER_URI}"
         - name: SSRF_ALLOWED_HOSTS
-          value: "pyjob-executor-service"
+          value: "${SSRF_ALLOWED_HOSTS}"
         - name: OAUTH2_CLIENT_ID
           value: "${OAUTH2_CLIENT_ID}"
         - name: SERVICE_ACCESS_TOKEN
           value: "${SERVICE_ACCESS_TOKEN}"
         - name: SERVICE_PROXY_USER
           value: "${SERVICE_PROXY_USER}"
+        # ── Container pipeline runtime ────────────────────────────────────
+        # Must be absolute URLs. A blank value yields a relative URI and the
+        # deploy fails with "Target host is not specified".
         - name: CONTAINER_PYJOB_URL
           value: "${CONTAINER_PYJOB_URL}"
         - name: CONTAINER_DEPLOYER_URL
           value: "${CONTAINER_DEPLOYER_URL}"
         - name: CONTAINER_REGISTRY_PREFIX
           value: "${CONTAINER_REGISTRY_PREFIX}"
+        - name: CONTAINER_NAMESPACE_PIPELINE
+          value: "${VIBE_PIPELINES_NAMESPACE}"
+        - name: CONTAINER_NAMESPACE_TRAINING
+          value: "${VIBE_TRAINING_NAMESPACE}"
+        # MTaaS training executor (py-job-k8s-training-executer). The token must equal the executor's api-token key.
+        - name: ESSEDUM_TRAINING_DEFAULT_EXECUTOR_URL
+          value: "${CONTAINER_TRAINING_EXECUTOR_URL}"
+        - name: ESSEDUM_TRAINING_EXECUTOR_SERVICE_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: training-executer-secrets
+              key: api-token
+              optional: true  # ICIP still starts without the secret; training calls fail until it exists
+        - name: CONTAINER_MINIO_BUCKET
+          value: "${MINIO_BUCKET}"
+        # ── MinIO (pipeline package upload) ───────────────────────────────
         - name: MINIO_URL
           value: "${K8S_MINIO_ENDPOINT}"
         - name: MINIO_ACCESS_KEY

@@ -26,6 +26,9 @@ public interface IICIPMLFederatedModelService {
 
 	ICIPMLFederatedModel savemodel(ICIPMLFederatedModel model);
 
+	/** Sets only the {@code attributes} JSON of a model (the bucket/path/object the Model Path is read from). */
+	boolean updateAttributes(Integer modelId, String attributes);
+
 	List<ICIPMLFederatedModelDTO> getAllModelsByOrganisation(String org);
 
 	List<ICIPMLFederatedModelDTO> getModelByFedModelNameAndOrg(String fedName, String org);

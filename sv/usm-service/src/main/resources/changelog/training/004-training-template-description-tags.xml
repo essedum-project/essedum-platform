@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MTaaS UI contract: templates carry a description and tags for the catalog.
+  Guarded so it is safe to re-run on a partial database.
+-->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <changeSet id="training-004-training_template-description" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="training_template" columnName="description"/></not>
+        </preConditions>
+        <addColumn tableName="training_template">
+            <column name="description" type="VARCHAR(1024)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="training-004-training_template-tags" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="training_template" columnName="tags"/></not>
+        </preConditions>
+        <addColumn tableName="training_template">
+            <column name="tags" type="JSON">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

@@ -1,8 +1,8 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Location } from '@angular/common';
-import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { of, Subject } from 'rxjs';
+import { switchMap, takeUntil } from 'rxjs/operators';
 import { Services } from '../../../services/service';
 import { io } from 'socket.io-client';
 import { RunHistoryTabComponent } from './tabs/run-history-tab.component';
@@ -49,6 +49,7 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
   codeModifiedSinceDeployed = false;
   savedAfterModify = false;
   private containerLastDeploymentName = '';
+  containerDeploymentId = '';
   private containerLastNamespace = 'vibe-pipelines';
   private _containerPollInterval: any = null;
   private _redeployPending = false;
@@ -87,10 +88,21 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
 
   private load(cname: string): void {
     this.loading = true;
-    // Capture org now — same value used in the API URL — so parse() always has it.
     const org = sessionStorage.getItem('organization') || '';
-    this.services.getStreamingServicesByName(cname).subscribe({
+    let projectName = '';
+    try { projectName = JSON.parse(sessionStorage.getItem('project') || '{}')?.name || ''; } catch { }
+    // New pipelines are stored under the project name, legacy ones under the session organization.
+    this.services.getStreamingServicesByName(cname, projectName || org).pipe(
+      switchMap((ss) => ss?.cid || !projectName || projectName === org
+        ? of(ss) : this.services.getStreamingServicesByName(cname, org)),
+    ).subscribe({
       next: (ss) => {
+        if (!ss?.cid) {
+          this.services.message('Pipeline not found', 'error');
+          this.loading = false;
+          this.router.navigate(['/pipelines']);
+          return;
+        }
         this.model = this.parse(ss, cname, org);
         this.defaultRuntimeFromDB = this.model.defaultRuntime ?? null;
         if (this.runtypesCheck) this.fetchRunTypes();
@@ -103,6 +115,7 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
           if (cd && cd.deploymentName) {
             this.containerLastDeploymentName = cd.deploymentName;
             this.containerLastNamespace = cd.namespace || 'vibe-pipelines';
+            this.containerDeploymentId = cd.deploymentId || '';
             this.containerInternalDnsUrl = cd.internalDnsUrl || '';
             this.containerDeployStatus = 'success';
             this.containerDeployMessage = 'Deployment active';
@@ -300,7 +313,8 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
     const isLocal    = this.selectedRunType?.type  ?? 'true';
     const datasource = this.selectedRunType?.dsName ?? undefined;
     this.persistDefaultRuntime();
-    this.services.runPipeline(alias, cname, 'NativeScript', isLocal, datasource)
+    this.services.runPipeline(alias, cname, 'NativeScript', isLocal, datasource, undefined, undefined,
+      this.model.raw.organization)
       .subscribe({
         next: () => {
           this.running = false;
@@ -335,6 +349,12 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
 
   get containerBusy(): boolean {
     return this.containerDeployStatus === 'deploying' || this.isDeletingContainer;
+  }
+
+  /** Real deployment id once BE sends it; until then the deployment name, so the monitor calls the API after a successful deploy. */
+  get monitorDeploymentId(): string {
+    if (this.containerDeploymentId) return this.containerDeploymentId;
+    return this.containerDeployStatus === 'success' ? this.containerDeploymentName : '';
   }
 
   private get containerDeploymentName(): string {
@@ -464,6 +484,7 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
     this.containerDeployStatus = 'deploying';
     this.containerDeployMessage = 'Preparing pipeline package...';
     this.containerInternalDnsUrl = '';
+    this.containerDeploymentId = '';
     if (!this.containerDeployLogs.some(l => l.includes('Preparing pipeline package'))) {
       this.addContainerLog('Preparing pipeline package...');
     }
@@ -473,7 +494,7 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
     // Backend zips + uploads scripts to MinIO and returns the prepared config;
     // the browser then streams the build/deploy directly from the deployer's
     // WebSocket (sandbox approach, same as agent/mcp pipelines).
-    this.services.deployPipelineAsContainer(this.model.name).subscribe({
+    this.services.deployPipelineAsContainer(this.model.name, this.model.raw.organization).subscribe({
       next: (res: any) => {
         let config: any;
         try {
@@ -556,10 +577,12 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
         this.containerDeployStatus = 'success';
         this.containerDeployMessage = 'Deployment successful';
         this.addContainerLog('FINAL STATUS: SUCCESS');
+        this.containerDeploymentId = data.deployment_id || data.deploymentId || '';
         this.persistContainerDeployment(
           this.containerLastDeploymentName,
           this.containerLastNamespace,
-          data.internal_dns_url || ''
+          data.internal_dns_url || data.url || '',
+          this.containerDeploymentId
         );
       } else {
         this.containerDeployStatus = 'error';
@@ -612,7 +635,7 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
       if (status === 'SUCCESS' || status === 'NOT_FOUND') {
         this.containerDeployStatus = 'idle';
         this.containerInternalDnsUrl = '';
-        this.containerDeployMessage = data.message || (status === 'SUCCESS' ? 'Deployment deleted' : 'No deployment found');
+        this.containerDeploymentId = '';
         this.clearContainerDeployment();
       } else {
         this.containerDeployStatus = 'error';
@@ -626,12 +649,12 @@ export class PipelineEditorComponent implements OnInit, OnDestroy {
     });
   }
 
-  private persistContainerDeployment(deploymentName: string, namespace: string, internalDnsUrl: string): void {
+  private persistContainerDeployment(deploymentName: string, namespace: string, internalDnsUrl: string, deploymentId: string): void {
     if (!this.model) return;
     let parsed: any = {};
     try { parsed = JSON.parse(this.model.raw.json_content || '{}'); } catch {}
     parsed.containerDeployment = {
-      deploymentName, namespace, internalDnsUrl,
+      deploymentName, deploymentId, namespace, internalDnsUrl,
       buildLogs: this.containerDeployLogs.slice(-500),
     };
     this.model.raw.json_content = JSON.stringify(parsed);

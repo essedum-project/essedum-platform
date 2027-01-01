@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Stores the agent pipeline a run was started for, so the pipeline's Monitor tab can find its training run.
+  Null for runs that were not started from a pipeline. Guarded so it is safe to re-run on a partial database.
+-->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- The training schema is MySQL-only; the DBMS guard is on the changeSet because
+         Liquibase only accepts MARK_RAN on changeSet-level preconditions, not file-level ones. -->
+
+    <changeSet id="training-012-training_run-pipeline_name" author="essedum-mtaas">
+        <preConditions onFail="MARK_RAN">
+            <dbms type="mysql"/>
+            <not><columnExists tableName="training_run" columnName="pipeline_name"/></not>
+        </preConditions>
+        <addColumn tableName="training_run">
+            <column name="pipeline_name" type="VARCHAR(128)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

@@ -29,6 +29,11 @@
          ════════════════════════════════════════════════════════════════════ -->
 
     <dependencies>
+        <!-- Resilience4j (MTaaS executor circuit breaker + retry) -->
+        <dependency><groupId>io.github.resilience4j</groupId><artifactId>resilience4j-circuitbreaker</artifactId><version>2.2.0</version></dependency>
+        <dependency><groupId>io.github.resilience4j</groupId><artifactId>resilience4j-retry</artifactId><version>2.2.0</version></dependency>
+        <dependency><groupId>io.github.resilience4j</groupId><artifactId>resilience4j-core</artifactId><version>2.2.0</version></dependency>
+
         <!-- Spring Boot Starters — versions managed by spring-boot-starter-parent (via root) -->
         <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
         <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-security</artifactId></dependency>

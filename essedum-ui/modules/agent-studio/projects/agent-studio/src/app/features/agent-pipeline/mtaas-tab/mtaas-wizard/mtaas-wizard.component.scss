@@ -1,0 +1,122 @@
+@use '../../wizard/wizard-shared' as *;
+
+.two-col > * { flex: 1; min-width: 0; }
+.three-col > * { flex: 1; min-width: 0; }
+
+.type-card.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.queue-hint {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  line-height: 1.45;
+
+  &.muted { color: #64748b; }
+  &.warn { color: #b3261e; }
+}
+
+.params-title {
+  margin: 8px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.review-summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 8px 0 16px;
+  color: #1e293b;
+
+  dt { font-weight: 600; color: #475569; }
+  dd { margin: 0; word-break: break-word; }
+}
+
+.review-blockers {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+
+.request-preview {
+  margin: 8px 0 16px;
+  color: #374151;
+
+  summary { cursor: pointer; font-size: 13px; }
+
+  pre {
+    max-height: 240px;
+    overflow: auto;
+    padding: 8px;
+    font-size: 12px;
+    background: rgba(0, 0, 0, 0.04);
+    border-radius: 4px;
+  }
+}
+
+// Rendered inside the mat-select overlay (outside :host), so inherit the option's theme-aware colour.
+.option-hint {
+  color: inherit;
+  opacity: 0.7;
+  font-size: 12px;
+}
+
+// Dark theme: every text colour above is explicit, so the dark dialog surface needs its own palette.
+:host-context(body.header-dark-theme) {
+  .queue-hint {
+    &.muted { color: #94a3b8; }
+    &.warn { color: #f87171; }
+  }
+  .params-title { color: #cbd5e1; }
+  .review-summary {
+    color: #e2e8f0;
+    dt { color: #94a3b8; }
+  }
+  .request-preview {
+    color: #cbd5e1;
+    pre { background: rgba(255, 255, 255, 0.05); color: #e2e8f0; }
+  }
+
+  .mat-mdc-form-field {
+    --mdc-filled-text-field-hover-label-text-color: #cbd5e1;
+    --mdc-filled-text-field-focus-label-text-color: #c4b5fd;
+    --mdc-filled-text-field-input-text-placeholder-color: #64748b;
+    --mdc-filled-text-field-caret-color: #c4b5fd;
+    --mdc-filled-text-field-hover-active-indicator-color: rgba(148, 163, 184, 0.6);
+    --mat-form-field-subscript-text-color: #94a3b8;
+    --mat-select-enabled-trigger-text-color: #e2e8f0;
+    --mat-select-placeholder-text-color: #64748b;
+    --mat-select-enabled-arrow-color: #94a3b8;
+    --mat-form-field-focus-select-arrow-color: #c4b5fd;
+    --mdc-filled-text-field-error-label-text-color: #f87171;
+    --mat-form-field-error-text-color: #f87171;
+  }
+  // Internal Material elements are outside this component's view encapsulation; still scoped under :host.
+  ::ng-deep {
+    .mat-mdc-form-field-hint,
+    .mat-mdc-form-field-hint-wrapper { color: #94a3b8 !important; font-weight: 400; }
+    .mat-mdc-form-field-error { color: #f87171 !important; }
+    .mat-mdc-floating-label,
+    .mdc-floating-label { color: #94a3b8 !important; }
+    .mdc-text-field--focused .mdc-floating-label { color: #c4b5fd !important; }
+    .mat-mdc-input-element,
+    textarea.mat-mdc-input-element { color: #e2e8f0 !important; caret-color: #c4b5fd; }
+    .mat-mdc-input-element::placeholder { color: #64748b !important; }
+    .mat-mdc-select-value,
+    .mat-mdc-select-value-text { color: #e2e8f0 !important; }
+    .mat-mdc-select-placeholder { color: #64748b !important; }
+    .mat-mdc-select-arrow { color: #94a3b8 !important; }
+  }
+
+  .step-actions .mat-mdc-unelevated-button:disabled,
+  .step-actions .mat-mdc-unelevated-button[disabled] {
+    background: rgba(148, 163, 184, 0.16) !important;
+    color: #64748b !important;
+  }
+  .step-actions .mat-mdc-outlined-button {
+    border-color: rgba(167, 139, 250, 0.5) !important;
+    color: #c4b5fd !important;
+  }
+}

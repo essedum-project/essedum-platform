@@ -158,6 +158,11 @@ spring:
           uri: ${ICIP_SERVICE_URL:http://localhost:8082}
           predicates:
             - Path=/api/aip/app/**
+        # MTaaS training APIs. /training/internal/** (executor callbacks) is intentionally not exposed.
+        - id: icip-training
+          uri: ${ICIP_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/aip/training/templates/**,/api/aip/training/templates,/api/aip/training/targets/**,/api/aip/training/targets,/api/aip/training/quotas,/api/aip/training/quota-capacity,/api/aip/training/queue,/api/aip/training/runs/**,/api/aip/training/runs,/api/aip/training/datasets,/api/aip/training/lineage/**,/api/aip/training/deployments/**
         - id: icip-folder
           uri: ${ICIP_SERVICE_URL:http://localhost:8082}
           predicates:
@@ -276,6 +281,6 @@ gateway:
 # ---- Service-to-Service Access Token ----
 config:
   service-auth:
-    # Default to empty so the gateway starts in local/dev without the env var
-    # (matches the defaulted pattern of every other placeholder in this file).
-    access-token: ${SERVICE_ACCESS_TOKEN:}
+
+    access-token: 'aec127c2-c984-33f6-9a3a-355xd1dof097'
+
