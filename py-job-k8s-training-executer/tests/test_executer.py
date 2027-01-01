@@ -81,6 +81,48 @@ def test_cpu_job_has_no_gpu_selector_or_toleration():
     assert job.spec.template.spec.node_selector is None
 
 
+def pipeline_body(mode="SDK"):
+    root = BODY["outputUri"] + "snapshot/"
+    pipeline = {"name": "my-training", "entrypoint": "train.py:main" if mode == "SDK" else "train.py",
+                "mode": mode, "codeUri": root + "code/", "inputUri": root + "inputs/", "datasetFile": "data.json"}
+    return {**BODY, "pipeline": pipeline, "inputUri": pipeline["inputUri"],
+            "resumeCheckpointUri": BODY["resumeCheckpointUri"] if mode == "SDK" else None}
+
+
+def test_pipeline_job_uses_saved_code_and_data_without_changing_template_job():
+    body = pipeline_body()
+    job = jobspec.build_job(jobspec.validate(body), "pipeline", {})
+    pod = job.spec.template.spec
+    trainer = pod.containers[0]
+    assert trainer.command == ["python", "-m", "essedum_train.pipeline", "SDK", "train.py:main"]
+    assert trainer.working_dir == "/workspace/code"
+    assert pod.security_context.fs_group == 10001
+    env = {v.name: v.value for v in trainer.env}
+    assert env["ESSEDUM_DATASET_PATH"] == "/workspace/inputs/data.json"
+    assert env["ESSEDUM_RESUME_FROM"] == BODY["resumeCheckpointUri"]
+    assert {v.name: v.value for v in pod.init_containers[0].env}["ESSEDUM_CODE_URI"] == body["pipeline"]["codeUri"]
+
+
+@pytest.mark.parametrize("patch", [
+    {"entrypoint": "../train.py:main"}, {"entrypoint": "/train.py:main"},
+    {"entrypoint": "train.py:not-a-function"}, {"codeUri": "s3://essedum-training/99/other/code/"},
+    {"codeUri": BODY["outputUri"] + "snapshot/../../other/"}, {"datasetFile": "../data.json"},
+    {"mode": "SHELL"}, {"name": None}, {"inputUri": None},
+])
+def test_pipeline_validation_rejects_bad_paths_and_cross_project_sources(patch):
+    body = pipeline_body()
+    body["pipeline"] = {**body["pipeline"], **patch}
+    with pytest.raises(jobspec.ValidationError):
+        jobspec.validate(body)
+
+
+def test_script_retries_are_not_checkpoint_resumes():
+    body = pipeline_body("SCRIPT")
+    assert jobspec.validate(body)["entrypoint"][-2:] == ["SCRIPT", "train.py"]
+    with pytest.raises(jobspec.ValidationError):
+        jobspec.validate({**body, "resumeCheckpointUri": BODY["resumeCheckpointUri"]})
+
+
 def _pod(phase="Running", trainer=None, init=None, reason=None, conds=None, deleted=None, t=0):
     cs = [NS(name="trainer", state=trainer)] if trainer else []
     ics = [NS(name="fetch-inputs", state=init)] if init else []
@@ -105,6 +147,7 @@ def _term(code, reason=None):
     (_job(["Complete"]), [_pod("Succeeded", trainer=_term(0))], "SUCCEEDED", None),
     (_job(["Failed"]), [_pod("Failed", trainer=_term(42))], "FAILED_PERMANENT", "UserError"),
     (_job(["Failed"]), [_pod("Failed", trainer=_term(43))], "FAILED_PERMANENT", "EvaluationGateFailed"),
+    (_job(["Failed"]), [_pod("Failed", trainer=_term(44))], "FAILED_PERMANENT", "StorageFull"),
     (_job(["Failed"]), [_pod("Failed", trainer=_term(1))], "FAILED_RETRYABLE", "Error"),
     (_job(["Failed"]), [_pod("Failed", trainer=_term(137, "OOMKilled"))], "FAILED_RETRYABLE", "OOMKilled"),
     (_job(["Failed"]), [_pod("Failed", reason="Evicted")], "FAILED_RETRYABLE", "Evicted"),

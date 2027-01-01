@@ -2,6 +2,8 @@
 
     cd essedum-train && python -m unittest discover -s tests -v
 """
+import errno
+import importlib.util
 import json
 import os
 import sys
@@ -11,12 +13,13 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from essedum_train.checkpoint import Checkpointer  # noqa: E402
+from essedum_train.checkpoint import Checkpointer, CheckpointError  # noqa: E402
 from essedum_train.context import Context, ContextError  # noqa: E402
 from essedum_train.errors import EvaluationGateFailed, PermanentError  # noqa: E402
 from essedum_train.events import EventClient  # noqa: E402
 from essedum_train.metrics import MetricLogger  # noqa: E402
-from essedum_train.run import EXIT_GATE_FAILED, EXIT_OK, EXIT_PERMANENT, EXIT_RETRYABLE, load_callable, run  # noqa: E402
+from essedum_train.run import (  # noqa: E402
+    EXIT_GATE_FAILED, EXIT_OK, EXIT_PERMANENT, EXIT_RETRYABLE, EXIT_STORAGE_FULL, load_callable, run)
 from essedum_train.session import Session  # noqa: E402
 from essedum_train.storage import LocalStorage  # noqa: E402
 
@@ -200,6 +203,28 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(rec.events("EVALUATION")[0]["payload"], {"passed": False, "metrics": {"accuracy": 0.4}})
 
 
+class FakeClientError(Exception):
+    """Same shape as botocore's ClientError (a `response` dict), so these tests need no botocore."""
+
+    def __init__(self, code, message):
+        super().__init__(f"An error occurred ({code}) when calling the PutObject operation: {message}")
+        self.response = {"Error": {"Code": code, "Message": message}}
+
+
+class FailingStorage(LocalStorage):
+    """Every upload fails with the given error, like a bucket whose volume is full."""
+
+    def __init__(self, root, error):
+        super().__init__(root)
+        self.error = error
+
+    def put_bytes(self, uri, data):
+        raise self.error
+
+
+MINIO_FULL = "We encountered an internal error, please try again.: cause(no space left on device)"
+
+
 class RunTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -229,6 +254,94 @@ class RunTests(unittest.TestCase):
         self.assertEqual(self.go(user_error), EXIT_PERMANENT)
         self.assertEqual(self.go(gate), EXIT_GATE_FAILED)
         self.assertEqual(self.go(crash), EXIT_RETRYABLE)
+
+    def go_full(self, train, error):
+        storage = FailingStorage(os.path.join(self.tmp.name, "full"), error)
+        return run(train, ctx=self.ctx, storage=storage, send=Recorder(200), sleep=lambda s: None)
+
+    def test_full_storage_is_not_retried_for_a_foreground_save(self):
+        def train(s):
+            s.save_checkpoint({"model.bin": b"x"}, step=1, wait=True)
+
+        error = FakeClientError("InternalError", MINIO_FULL)
+        self.assertEqual(self.go_full(train, error), EXIT_STORAGE_FULL)
+
+    def test_full_storage_is_not_retried_for_a_background_save(self):
+        # save_async uploads in a thread; the error comes back wrapped as CheckpointError(...) from error.
+        def waits(s):
+            s.save_checkpoint({"model.bin": b"x"}, step=1)
+            s.wait_for_checkpoint()
+
+        def never_waits(s):  # the failure surfaces from close(), which run() calls after train returns
+            s.save_checkpoint({"model.bin": b"x"}, step=1)
+
+        error = FakeClientError("InternalError", MINIO_FULL)
+        self.assertEqual(self.go_full(waits, error), EXIT_STORAGE_FULL)
+        self.assertEqual(self.go_full(never_waits, error), EXIT_STORAGE_FULL)
+
+    def test_full_storage_is_found_through_a_wrapped_error(self):
+        def train(s):
+            try:
+                raise FakeClientError("InternalError", MINIO_FULL)
+            except FakeClientError as inner:
+                raise CheckpointError("checkpoint upload failed") from inner
+
+        self.assertEqual(self.go(train), EXIT_STORAGE_FULL)
+
+    def test_full_storage_error_codes_and_full_local_disk(self):
+        def minio_code(s):
+            raise FakeClientError("XMinioStorageFull", "Storage backend has reached its minimum free drive threshold.")
+
+        def local_disk(s):
+            raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+
+        self.assertEqual(self.go(minio_code), EXIT_STORAGE_FULL)
+        self.assertEqual(self.go(local_disk), EXIT_STORAGE_FULL)
+
+    @unittest.skipUnless(importlib.util.find_spec("botocore"), "botocore is not installed")
+    def test_full_storage_with_the_real_botocore_error(self):
+        from botocore.exceptions import ClientError
+        error = ClientError({"Error": {"Code": "InternalError", "Message": MINIO_FULL}}, "PutObject")
+
+        def train(s):
+            s.save_checkpoint({"model.bin": b"x"}, step=1, wait=True)
+
+        self.assertEqual(self.go_full(train, error), EXIT_STORAGE_FULL)
+
+    def test_other_failures_stay_retryable(self):
+        def other_s3_error(s):
+            raise FakeClientError("InternalError", "We encountered an internal error, please try again.")
+
+        def access_denied(s):
+            raise FakeClientError("AccessDenied", "Access Denied")
+
+        def other_os_error(s):
+            raise OSError(errno.EACCES, "Permission denied")
+
+        def plain_error_that_mentions_it(s):  # only storage errors count, not any exception with the words in it
+            raise RuntimeError("no space left on device")
+
+        def checkpoint_error_without_cause(s):
+            raise CheckpointError("checkpoint upload failed")
+
+        for train in (other_s3_error, access_denied, other_os_error, plain_error_that_mentions_it,
+                      checkpoint_error_without_cause):
+            self.assertEqual(self.go(train), EXIT_RETRYABLE, train.__name__)
+
+    def test_a_cycle_in_the_error_chain_does_not_hang(self):
+        def train(s):
+            first, second = RuntimeError("a"), RuntimeError("b")
+            first.__cause__, second.__cause__ = second, first
+            raise first
+
+        self.assertEqual(self.go(train), EXIT_RETRYABLE)
+
+    def test_a_full_local_disk_still_gives_exit_44_when_the_attempt_log_cannot_be_written(self):
+        def train(s):
+            s.log = lambda message: (_ for _ in ()).throw(OSError(errno.ENOSPC, "No space left on device"))
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+        self.assertEqual(self.go(train), EXIT_STORAGE_FULL)
 
     def test_setup_failure_is_permanent(self):
         self.assertEqual(run(lambda s: None, ctx=None, storage=self.storage, send=Recorder(200)), EXIT_PERMANENT)

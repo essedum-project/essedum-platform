@@ -20,6 +20,7 @@ import {
   pipelineParamDefaults,
   pipelineEntrypointValid,
   MtaasWizardStepKey,
+  MTAAS_DATA_URI_PARAM,
   MTAAS_PRIORITY_DEFAULT,
   MTAAS_PRIORITY_MAX,
   MtaasSubmitRequest,
@@ -174,7 +175,7 @@ export class MtaasWizardComponent implements OnInit {
     merge(this.templateForm.valueChanges, this.dataParamsForm.valueChanges, this.resourcesForm.valueChanges, this.pipelineForm.valueChanges)
       .subscribe(() => (this.submitKey = null));
 
-    this.mtaas.getDatasets().subscribe({
+    this.mtaas.getDatasets(this.projectId).subscribe({
       next: (d) => {
         this.datasets = d;
         this.datasetsError = null;
@@ -473,6 +474,24 @@ export class MtaasWizardComponent implements OnInit {
     return !!v && !!id && this.datasets.some((d) => d.id === id) && !this.datasetVersions.includes(v);
   }
 
+  /**
+   * Set when the selected dataset has no data the trainer can read: nothing in training storage and not a file in
+   * S3/MinIO storage that the server can copy there when the run is submitted.
+   */
+  get datasetLocationProblem(): string | null {
+    const dataset = this.datasets.find((d) => d.id === this.dataParamsForm?.value.datasetId);
+    if (
+      !this.paramsForm?.get(MTAAS_DATA_URI_PARAM) ||
+      !dataset ||
+      dataset.uri ||
+      dataset.stageable ||
+      this.paramsForm.value['demo_data'] === true
+    ) {
+      return null;
+    }
+    return `${dataset.name} is not a file in S3/MinIO storage and has no data files in training storage. Pick another dataset, or use built-in demo data.`;
+  }
+
   get selectedDatasetName(): string {
     const id = this.dataParamsForm?.value.datasetId;
     return this.datasets.find((d) => d.id === id)?.name ?? id ?? '';
@@ -521,6 +540,9 @@ export class MtaasWizardComponent implements OnInit {
     }
     if (this.datasetVersionStale) {
       out.push('The dataset version is no longer current. Pick the dataset again to use its latest version.');
+    }
+    if (this.datasetLocationProblem) {
+      out.push(this.datasetLocationProblem);
     }
     if (this.templateChanged) {
       out.push('The template changed since it was loaded. Reload the template to continue.');
@@ -771,7 +793,7 @@ export class MtaasWizardComponent implements OnInit {
           this.templates[idx] = template;
         }
         this.templateChanged = false;
-        this.paramFields = schemaToFields(template.paramSchema);
+        this.paramFields = schemaToFields(template.paramSchema).filter((f) => f.key !== MTAAS_DATA_URI_PARAM);
         this.dataParamsForm.setControl('params', buildSchemaFormGroup(template.paramSchema));
         if (this.pipelineMode) {
           this.paramsForm.disable();

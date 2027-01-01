@@ -57,5 +57,5 @@ STORAGE_SECRET_KEY = os.environ.get("STORAGE_SECRET_KEY", "")
 
 # Labels / exit codes (training contract v1)
 L_RUN, L_PROJECT, L_ATTEMPT = "essedum/run", "essedum/project", "essedum/attempt"
-EXIT_PERMANENT, EXIT_GATE_FAILED = 42, 43
+EXIT_PERMANENT, EXIT_GATE_FAILED, EXIT_STORAGE_FULL = 42, 43, 44
 TRAINER, FETCHER = "trainer", "fetch-inputs"

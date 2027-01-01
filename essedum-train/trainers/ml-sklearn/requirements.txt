@@ -1,0 +1,12 @@
+# Libraries baked into essedum-train-ml. Saved pipelines start with `pip install <these names>`; pip prints
+# "Requirement already satisfied" for anything listed here and needs no write access or network, so keep these as
+# the plain PyPI distribution names (scikit-learn, not sklearn). A package missing from this list is installed at
+# run time, fails in the non-root pod, and the run stops with "Dependency install failed". Add it here and rebuild.
+#
+# Ranges resolved against Python 3.12 (the base image) with pip --dry-run.
+pandas>=2.2,<3
+numpy>=1.26,<3
+scipy>=1.11,<2
+scikit-learn>=1.5,<2
+xgboost>=2.1,<4
+joblib>=1.3,<2

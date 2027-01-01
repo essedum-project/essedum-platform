@@ -31,6 +31,8 @@ def _classify_failure(job, pod, term):
         return "FAILED_PERMANENT", "UserError", None
     if code == C.EXIT_GATE_FAILED:
         return "FAILED_PERMANENT", "EvaluationGateFailed", None
+    if code == C.EXIT_STORAGE_FULL:  # the trainer found a full bucket or disk; a retry would hit the same wall
+        return "FAILED_PERMANENT", "StorageFull", None
     if reason == "OOMKilled":
         return "FAILED_RETRYABLE", "OOMKilled", "OOM"
     if pod is not None:

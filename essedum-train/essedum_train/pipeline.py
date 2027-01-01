@@ -3,12 +3,16 @@ import importlib.util
 import os
 from pathlib import Path
 import runpy
+import subprocess
 import sys
 import traceback
 
 from essedum_train.errors import EvaluationGateFailed, PermanentError
 
 training = importlib.import_module("essedum_train.run")
+
+RUNTIME_IMAGE_HINT = ("put the package in the runtime template's image (see essedum-train/trainers/ml-sklearn), "
+                      "or choose a template whose image already includes it")
 
 
 def pipeline_file(root, entrypoint):
@@ -20,6 +24,39 @@ def pipeline_file(root, entrypoint):
     if not target.is_relative_to(root.resolve()) or target.suffix != ".py" or not target.is_file():
         raise PermanentError(f"Pipeline entrypoint is not a staged Python file: {relative}")
     return target
+
+
+def _is_pip_command(cmd):
+    """True when a failed subprocess command was a pip call such as `python -m pip install ...` or `pip3 install ...`."""
+    parts = list(cmd) if isinstance(cmd, (list, tuple)) else str(cmd).split()
+    return any(os.path.basename(str(part)) in ("pip", "pip3") for part in parts)
+
+
+def permanent_failure_message(exc):
+    """Explains a failure that no retry can fix, or returns None when the failure may be transient.
+
+    Generated pipeline scripts begin with a `pip install` block. A training pod runs as a non-root user, often has no
+    internet access, and the shipped images do not contain the packages, so that install fails the same way on every
+    attempt. A missing module or a syntax error is equally deterministic. Retrying only repeats the failure three times
+    and ends as a generic `Error`; exit 42 stops at once and says what to fix. Every other exception stays retryable.
+    """
+    if isinstance(exc, subprocess.CalledProcessError) and _is_pip_command(exc.cmd):
+        command = " ".join(str(p) for p in exc.cmd) if isinstance(exc.cmd, (list, tuple)) else str(exc.cmd)
+        if len(command) > 300:
+            command = command[:300] + " ..."
+        return (f"Dependency install failed: `{command}` exited with code {exc.returncode}. A training pod cannot "
+                "reliably install packages when it starts (it runs as a non-root user and may have no internet "
+                f"access), so retrying will not help. To fix it, {RUNTIME_IMAGE_HINT}, or remove the pip install block "
+                "from the script. pip's own output is in the lines above.")
+    if isinstance(exc, ModuleNotFoundError):
+        return (f"Python module '{exc.name}' was not found. If it is a package, {RUNTIME_IMAGE_HINT}. If it is your "
+                "own file, save it with the pipeline. Retrying will not help.")
+    if isinstance(exc, ImportError):
+        return f"Import failed: {exc}. Retrying will not help."
+    if isinstance(exc, SyntaxError):
+        filename = os.path.basename(exc.filename) if exc.filename else "the script"
+        return f"Syntax error in {filename}, line {exc.lineno}: {exc.msg}. Fix the script and run again; retrying will not help."
+    return None
 
 
 def main(argv=None):
@@ -73,6 +110,11 @@ def main(argv=None):
                 if exc.code == training.EXIT_GATE_FAILED:
                     raise EvaluationGateFailed("Pipeline exited with code 43") from exc
                 raise RuntimeError(f"Pipeline exited with code {exc.code}") from exc
+            except Exception as exc:
+                message = permanent_failure_message(exc)
+                if message is None:
+                    raise
+                raise PermanentError(message) from exc
 
         return training.run(invoke)
     except PermanentError as exc:
@@ -85,7 +127,11 @@ def main(argv=None):
             return exc.code
         training._log(str(exc.code))
         return training.EXIT_RETRYABLE
-    except Exception:
+    except Exception as exc:
+        message = permanent_failure_message(exc)
+        if message is not None:
+            training._log(message)
+            return training.EXIT_PERMANENT
         training._log("Pipeline execution failed:\n" + traceback.format_exc())
         return training.EXIT_RETRYABLE
     finally:

@@ -152,7 +152,14 @@ export interface MtaasDataset {
   id: string;
   name: string;
   versions: string[];
+  /** Location in training storage (s3://bucket/projectId/...), or null when there is none yet. */
+  uri?: string | null;
+  /** The dataset is a file in S3/MinIO storage; the server copies it into training storage when the run is submitted. */
+  stageable?: boolean;
 }
+
+/** Template parameter the trainer reads the dataset from; the wizard fills it from the selected dataset. */
+export const MTAAS_DATA_URI_PARAM = 'data_uri';
 
 export interface MtaasPipelineExecution {
   name: string;
@@ -996,7 +1003,7 @@ export class MtaasService {
    * GET /training/datasets?org: the organization's datasets, each with its current content fingerprint as the
    * version, which the run records for lineage. Errors propagate so the wizard can show them.
    */
-  getDatasets(): Observable<MtaasDataset[]> {
+  getDatasets(projectId?: number | null): Observable<MtaasDataset[]> {
     if (this.USE_MOCK) {
       return this.datasetService.getDatasetsByOrg(0, 500).pipe(
         map((list: any) =>
@@ -1009,11 +1016,21 @@ export class MtaasService {
       );
     }
     const org = sessionStorage.getItem('organization') ?? '';
+    const params: Record<string, string> = { org };
+    if (projectId != null) {
+      params['projectId'] = String(projectId);
+    }
     return this.http
-      .get<{ id: string; name: string; version: string }[]>(`${this.baseUrl}/training/datasets`, { params: { org } })
+      .get<{ id: string; name: string; version: string; uri?: string | null; stageable?: boolean }[]>(`${this.baseUrl}/training/datasets`, { params })
       .pipe(
         map((list) =>
-          (list ?? []).map((d) => ({ id: d.id, name: d.name || d.id, versions: d.version ? [d.version] : [] }))
+          (list ?? []).map((d) => ({
+            id: d.id,
+            name: d.name || d.id,
+            versions: d.version ? [d.version] : [],
+            uri: d.uri ?? null,
+            stageable: d.stageable === true,
+          }))
         )
       );
   }
