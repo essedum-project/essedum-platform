@@ -38,7 +38,9 @@
 }
 
 .muted {
-  opacity: 0.65;
+  // Inherit the card text colour so global paragraph colours don't hide it in dark theme.
+  color: inherit;
+  opacity: 0.75;
   font-size: 12px;
 }
 
@@ -105,4 +107,12 @@
 .toggle {
   margin-top: 4px;
   font-size: 12px;
+  // Follow the surrounding text colour so the toggle stays readable in both themes.
+  --mdc-text-button-label-text-color: currentColor;
+  --mat-text-button-state-layer-color: currentColor;
+  color: inherit !important;
+
+  mat-icon {
+    color: inherit;
+  }
 }

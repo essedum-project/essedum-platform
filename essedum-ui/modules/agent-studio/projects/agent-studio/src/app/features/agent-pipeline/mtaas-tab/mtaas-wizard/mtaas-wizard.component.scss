@@ -56,8 +56,10 @@
   }
 }
 
+// Rendered inside the mat-select overlay (outside :host), so inherit the option's theme-aware colour.
 .option-hint {
-  color: rgba(0, 0, 0, 0.54);
+  color: inherit;
+  opacity: 0.7;
   font-size: 12px;
 }
 
@@ -76,7 +78,6 @@
     color: #cbd5e1;
     pre { background: rgba(255, 255, 255, 0.05); color: #e2e8f0; }
   }
-  .option-hint { color: #94a3b8; }
 
   .mat-mdc-form-field {
     --mdc-filled-text-field-hover-label-text-color: #cbd5e1;
